@@ -99,6 +99,12 @@ export default function ExecutiveOverviewPage() {
     enabled: assetCategory === "ALL" || assetCategory === "PV_INVERTER",
   });
 
+  const simEffQ = useQuery({
+    queryKey: ["ov-sim-eff-preview"],
+    queryFn: () => apiFetch("/api/v1/analytics/efficiency?dataset_id=synthetic_pv_benchmark"),
+    enabled: (assetCategory === "ALL" || assetCategory === "PV_INVERTER") && datasetId !== "synthetic_pv_benchmark",
+  });
+
   const txQ = useQuery({
     queryKey: ["tx-home"],
     queryFn: () => apiFetch("/api/v1/multi-asset/transformer-intelligence"),
@@ -136,6 +142,9 @@ export default function ExecutiveOverviewPage() {
   const contribParams: any[] = legacyCharts.contributing_parameters || [];
   const effSupported = Boolean(legacyCharts.efficiency_supported);
   const effTs: any[] = legacyCharts.efficiency_ts || [];
+  const simEffTs: any[] = simEffQ.data?.efficiency?.timeseries || [];
+  const activeEffTs = effSupported && effTs.length > 0 ? effTs : simEffTs;
+  const isEffSimPreview = !(effSupported && effTs.length > 0) && simEffTs.length > 0;
   const tjLimit: number | null = legacyCharts.tj_limit_c ?? null;
   const hasThermalTj = engTs.some((r) => r.junction_temp_c != null);
   const pvoTrace: any[] = legacyCharts.predicted_vs_observed_derating || [];
@@ -602,38 +611,57 @@ export default function ExecutiveOverviewPage() {
           />
 
           {/* Chart 5 (Executive Overview #5): Conversion Efficiency Over Time */}
-          {effSupported && effTs.length > 0 ? (
-            <EChart
-              title="Conversion Efficiency Over Time (%)"
-              subtitle="Formula: η = (P_AC / P_DC) × 100 [%] · Computed strictly where simultaneous P_DC > 1.0 kW"
-              footerNote="Compare efficiency trend against load fraction and ambient temperature before inferring permanent converter degradation."
-              provenance={pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "DERIVED"}
-              height={300}
-              option={{
-                legend: { top: 2 },
-                xAxis: { type: "category", data: effTs.map((r) => String(r.timestamp).slice(0, 16)), name: "UTC Timestamp", nameLocation: "middle", nameGap: 26 },
-                yAxis: { type: "value", name: "Efficiency (%)", min: 82, max: 100 },
-                dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
-                series: [
-                  {
-                    name: "Conversion Efficiency (%)",
-                    type: "line",
-                    showSymbol: false,
-                    itemStyle: { color: "#0F766E" },
-                    lineStyle: { color: "#0F766E", width: 2 },
-                    data: effTs.map((r) => r.efficiency_pct),
-                  },
-                  {
-                    name: "Reference Baseline (%)",
-                    type: "line",
-                    showSymbol: false,
-                    itemStyle: { color: "#0047AB" },
-                    lineStyle: { color: "#0047AB", type: "dashed", width: 1.8 },
-                    data: effTs.map((r) => r.reference_efficiency_pct),
-                  },
-                ],
-              }}
-            />
+          {activeEffTs.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <EChart
+                title={
+                  isEffSimPreview
+                    ? "Conversion Efficiency Over Time (%) — Simulated Preview (synthetic_pv_benchmark)"
+                    : "Conversion Efficiency Over Time (%)"
+                }
+                subtitle={
+                  isEffSimPreview
+                    ? `Measured dc_power_kw absent in ${datasetId} — displaying SIMULATED η = (P_AC / P_DC) × 100 from synthetic_pv_benchmark`
+                    : "Formula: η = (P_AC / P_DC) × 100 [%] · Computed strictly where simultaneous P_DC > 1.0 kW"
+                }
+                footerNote={
+                  isEffSimPreview
+                    ? "STRICT PROVENANCE: Curve originates from synthetic_pv_benchmark (SIMULATED), NOT zenodo_17775544 measured SCADA."
+                    : "Compare efficiency trend against load fraction and ambient temperature before inferring permanent converter degradation."
+                }
+                provenance={isEffSimPreview ? "SIMULATED PREVIEW" : pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "DERIVED"}
+                height={295}
+                option={{
+                  legend: { top: 2 },
+                  xAxis: { type: "category", data: activeEffTs.map((r) => String(r.timestamp).slice(0, 16)), name: "UTC Timestamp", nameLocation: "middle", nameGap: 26 },
+                  yAxis: { type: "value", name: "Efficiency (%)", min: 82, max: 100 },
+                  dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+                  series: [
+                    {
+                      name: isEffSimPreview ? "Simulated Efficiency (%)" : "Conversion Efficiency (%)",
+                      type: "line",
+                      showSymbol: false,
+                      itemStyle: { color: isEffSimPreview ? "#D97706" : "#0F766E" },
+                      lineStyle: { color: isEffSimPreview ? "#D97706" : "#0F766E", width: 2, type: isEffSimPreview ? "dashed" : "solid" },
+                      data: activeEffTs.map((r) => r.efficiency_pct),
+                    },
+                    {
+                      name: "Reference Baseline (%)",
+                      type: "line",
+                      showSymbol: false,
+                      itemStyle: { color: "#0047AB" },
+                      lineStyle: { color: "#0047AB", type: "dashed", width: 1.8 },
+                      data: activeEffTs.map((r) => r.reference_efficiency_pct),
+                    },
+                  ],
+                }}
+              />
+              <div className="flex justify-end">
+                <Link href="/efficiency" className="rounded border border-[#0047AB]/45 px-2.5 py-1 text-xs font-semibold text-[#0047AB] hover:bg-[#0047AB]/10 dark:border-[#82C8E5]/45 dark:text-[#82C8E5]">
+                  Open Conversion Efficiency Workspace →
+                </Link>
+              </div>
+            </div>
           ) : (
             <div className="aegis-card flex flex-col justify-between p-4 text-xs">
               <div>
@@ -642,7 +670,7 @@ export default function ExecutiveOverviewPage() {
                   <ProvenanceBadge provenance="UNKNOWN" />
                 </div>
                 <p className="mt-2 text-[#6D8196] dark:text-[#9EB0C2]">
-                  <strong>WITHHELD — DC Input Telemetry Absent:</strong> Direct conversion efficiency (η = P_AC / P_DC × 100%) requires valid measured <code>dc_power_kw</code> and <code>ac_power_kw</code>. Public dataset <code>zenodo_17775544</code> omits DC bus telemetry (switch Dataset to <code>synthetic_pv_benchmark</code> to inspect simulated efficiency curves).
+                  <strong>WITHHELD — DC Input Telemetry Absent:</strong> Direct conversion efficiency (η = P_AC / P_DC × 100%) requires valid measured <code>dc_power_kw</code> and <code>ac_power_kw</code>. Public dataset <code>zenodo_17775544</code> omits DC bus telemetry.
                 </p>
               </div>
               <div className="mt-3 flex justify-end">

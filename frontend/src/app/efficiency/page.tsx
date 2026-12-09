@@ -37,16 +37,30 @@ export default function EfficiencyAnalysisPage() {
     queryFn: () => apiFetch(`/api/v1/v4/analytics-hub?${hubQs.toString()}`),
   });
 
+  const simFallbackQ = useQuery({
+    queryKey: ["eff-sim-fallback"],
+    queryFn: () => apiFetch("/api/v1/analytics/efficiency?dataset_id=synthetic_pv_benchmark"),
+    enabled: datasetId !== "synthetic_pv_benchmark",
+  });
+
+  const simHubQ = useQuery({
+    queryKey: ["eff-sim-hub", resolution],
+    queryFn: () => apiFetch(`/api/v1/v4/analytics-hub?dataset_id=synthetic_pv_benchmark&resolution=${resolution}`),
+    enabled: datasetId !== "synthetic_pv_benchmark",
+  });
+
   if (q.isLoading) return <LoadingPanel label="Analyzing DC-to-AC conversion efficiency..." />;
   if (q.error) return <ErrorPanel error={q.error} />;
 
   const d = q.data;
   const eff = d.efficiency || {};
-  const activeEff = eff.supported ? eff : eff.simulated_preview || {};
-  const isSimulated = !eff.supported && Boolean(eff.simulated_preview);
+  const simFb = simFallbackQ.data?.efficiency || {};
+  const activeEff = eff.supported ? eff : (eff.simulated_preview || (simFb.supported ? simFb : {}));
+  const isSimulated = !eff.supported && Boolean(activeEff.timeseries?.length);
   const ts: any[] = activeEff.timeseries || [];
   const timestamps = ts.map((r) => String(r.timestamp || "").slice(0, 16));
-  const provBadge = eff.supported ? eff.status : isSimulated ? activeEff.status : "NOT AVAILABLE — REQUIRED INPUT NOT PRESENT";
+  const provBadge = eff.supported ? eff.status : isSimulated ? "SIMULATED PREVIEW (synthetic_pv_benchmark)" : "NOT AVAILABLE — REQUIRED INPUT NOT PRESENT";
+  const activeHubEff = hubQ.data?.efficiency?.supported ? hubQ.data.efficiency : simHubQ.data?.efficiency;
 
   return (
     <div className="space-y-5">
@@ -59,8 +73,8 @@ export default function EfficiencyAnalysisPage() {
       {!eff.supported ? (
         <AlertBanner
           tone="crit"
-          title="CONVERSION EFFICIENCY WITHHELD — Required DC Input Telemetry Absent"
-          message={`${eff.reason} Per AEGIS strict provenance rules, simulated DC power fallbacks are never injected into measured inverter views.`}
+          title="MEASURED CONVERSION EFFICIENCY WITHHELD — Required DC Input Telemetry Absent"
+          message={`${eff.reason} Measured KPIs remain strictly unavailable; an isolated SIMULATED preview from synthetic_pv_benchmark is displayed below for efficiency pipeline verification.`}
         />
       ) : (
         <AlertBanner
@@ -218,21 +232,21 @@ export default function EfficiencyAnalysisPage() {
             </label>
           </div>
 
-          {effTab === "statistical" && hubQ.data?.efficiency?.supported && (
+          {effTab === "statistical" && activeHubEff?.supported && (
             <div className="space-y-4">
-              <StatMetaStrip statData={hubQ.data.efficiency.resolution_stats} />
+              <StatMetaStrip statData={activeHubEff.resolution_stats} />
               <div className="aegis-card p-3 text-[11px] text-amber-700 dark:text-amber-300">
-                <strong>Engineering Caution:</strong> {hubQ.data.efficiency.degradation_disclaimer}
+                <strong>Engineering Caution:</strong> {activeHubEff.degradation_disclaimer}
               </div>
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <StatisticalBandChart title="Daily Efficiency Mean, Median, IQR & OLS Slope" statData={hubQ.data.efficiency.daily_stats} provenance={provBadge} />
-                <StatisticalBandChart title="Weekly Efficiency Mean, Median, IQR & OLS Slope" statData={hubQ.data.efficiency.weekly_stats} provenance={provBadge} />
-                <BoxplotChart title="Daily Efficiency Distribution Box Plot [Min, Q1, Med, Q3, Max]" statData={hubQ.data.efficiency.daily_stats} provenance={provBadge} />
-                <BoxplotChart title="Weekly Efficiency Distribution Box Plot" statData={hubQ.data.efficiency.weekly_stats} provenance={provBadge} />
-                <ScatterRegressionChart title="Efficiency vs Active AC Output Power" scatter={hubQ.data.efficiency.scatters?.eff_vs_ac} provenance={provBadge} />
-                <ScatterRegressionChart title="Efficiency vs Reactive Power" scatter={hubQ.data.efficiency.scatters?.eff_vs_reactive} provenance={provBadge} />
-                <ScatterRegressionChart title="Efficiency vs Ambient Temp" scatter={hubQ.data.efficiency.scatters?.eff_vs_ambient} provenance={provBadge} />
-                <ScatterRegressionChart title="Efficiency vs IGBT Temp Rise (ΔT_IGBT)" scatter={hubQ.data.efficiency.scatters?.eff_vs_delta_t} provenance={provBadge} />
+                <StatisticalBandChart title="Daily Efficiency Mean, Median, IQR & OLS Slope" statData={activeHubEff.daily_stats} provenance={provBadge} />
+                <StatisticalBandChart title="Weekly Efficiency Mean, Median, IQR & OLS Slope" statData={activeHubEff.weekly_stats} provenance={provBadge} />
+                <BoxplotChart title="Daily Efficiency Distribution Box Plot [Min, Q1, Med, Q3, Max]" statData={activeHubEff.daily_stats} provenance={provBadge} />
+                <BoxplotChart title="Weekly Efficiency Distribution Box Plot" statData={activeHubEff.weekly_stats} provenance={provBadge} />
+                <ScatterRegressionChart title="Efficiency vs Active AC Output Power" scatter={activeHubEff.scatters?.eff_vs_ac} provenance={provBadge} />
+                <ScatterRegressionChart title="Efficiency vs Reactive Power" scatter={activeHubEff.scatters?.eff_vs_reactive} provenance={provBadge} />
+                <ScatterRegressionChart title="Efficiency vs Ambient Temp" scatter={activeHubEff.scatters?.eff_vs_ambient} provenance={provBadge} />
+                <ScatterRegressionChart title="Efficiency vs IGBT Temp Rise (ΔT_IGBT)" scatter={activeHubEff.scatters?.eff_vs_delta_t} provenance={provBadge} />
               </div>
             </div>
           )}
