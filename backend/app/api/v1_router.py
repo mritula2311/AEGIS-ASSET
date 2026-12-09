@@ -1082,3 +1082,29 @@ def v4_impacting_parameters(
         )
     )
 
+
+@router.get("/v4/analytics-hub", tags=["AEGIS v4 UI"])
+def v4_analytics_hub(
+    dataset_id: str = Query("zenodo_17775544"),
+    asset_id: str | None = None,
+    date_start: str | None = None,
+    date_end: str | None = None,
+    resolution: str = Query("daily"),
+    parameter: str = Query("ac_power_kw"),
+    heatmap_metric: str = Query("ac_power_kw"),
+    corr_method: str = Query("pearson"),
+):
+    return _strip_paths(
+        v4svc.get_analytics_hub(
+            dataset_id=dataset_id,
+            asset_id=asset_id,
+            date_start=date_start,
+            date_end=date_end,
+            resolution=resolution,
+            parameter=parameter,
+            heatmap_metric=heatmap_metric,
+            corr_method=corr_method,
+        )
+    )
+
+

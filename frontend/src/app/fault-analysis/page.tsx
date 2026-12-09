@@ -1,10 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { useAegisGlobal } from "@/lib/store";
-import { EChart } from "@/components/charts/EChart";
+import { AEGIS_CHART_PALETTE, EChart } from "@/components/charts/EChart";
 import { DataTable } from "@/components/tables/DataTable";
 import { AlertBanner, Badge, ErrorPanel, KpiCard, LoadingPanel, ProvenanceBadge, SectionHeader } from "@/components/ui/primitives";
 import { fmtNum } from "@/lib/utils";
@@ -18,6 +18,7 @@ const REGIME_COLORS: Record<string, string> = {
 
 export default function FaultAndAnomalyAnalysisPage() {
   const { datasetId, assetId } = useAegisGlobal();
+  const [classFilter, setClassFilter] = useState("ALL");
 
   const behQ = useQuery({
     queryKey: ["beh-fault", datasetId],
@@ -32,6 +33,14 @@ export default function FaultAndAnomalyAnalysisPage() {
       ),
   });
 
+  const hubQ = useQuery({
+    queryKey: ["anomaly-hub", datasetId, assetId],
+    queryFn: () =>
+      apiFetch(
+        `/api/v1/v4/analytics-hub?dataset_id=${encodeURIComponent(datasetId)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}`
+      ),
+  });
+
   if (behQ.isLoading || alQ.isLoading) return <LoadingPanel label="Analyzing operating regimes, contextual residuals & active alerts..." />;
   if (behQ.error) return <ErrorPanel error={behQ.error} />;
 
@@ -39,6 +48,10 @@ export default function FaultAndAnomalyAnalysisPage() {
   const regimes: any[] = beh.regimes || [];
   const scatter: any[] = beh.scatter_points || [];
   const alerts: any[] = alQ.data?.alerts || [];
+  const anom = hubQ.data?.persistent_anomalies || {};
+  const anomEvents: any[] = anom.events || [];
+  const taxCounts: Record<string, number> = anom.taxonomy_counts || {};
+  const filteredEvents = classFilter === "ALL" ? anomEvents : anomEvents.filter((e) => e.event_class === classFilter);
 
   return (
     <div className="space-y-5">
@@ -67,8 +80,9 @@ export default function FaultAndAnomalyAnalysisPage() {
           provenance="DERIVED"
           height={310}
           option={{
-            legend: { data: regimes.map((r) => r.regime), top: 4 },
-            xAxis: { type: "value", name: "Irradiance (W/m²)" },
+            legend: { type: "scroll", data: regimes.map((r) => r.regime), top: 2 },
+            grid: { left: 56, right: 22, top: 50, bottom: 48, containLabel: true },
+            xAxis: { type: "value", name: "Irradiance (W/m²)", nameLocation: "middle", nameGap: 26 },
             yAxis: { type: "value", name: "AC Power (kW)" },
             series: regimes.map((r) => ({
               name: r.regime,
@@ -106,6 +120,76 @@ export default function FaultAndAnomalyAnalysisPage() {
           { accessorKey: "lifecycle", header: "Lifecycle" },
           { accessorKey: "title", header: "Finding" },
           { accessorKey: "recommended_action", header: "Recommended Engineer Action" },
+        ]}
+      />
+
+      {/* Section 9: 8-Class Persistent Change & Anomaly Intelligence */}
+      <SectionHeader
+        title="8-Class Persistent Change & Anomaly Taxonomy"
+        subtitle={anom.provenance_note || "Distinguishes transient outliers, EWMA drift, CUSUM regime shifts, degradation patterns & flatline DQ faults"}
+        right={
+          <label className="text-xs text-[#6D8196] dark:text-[#9EB0C2]">
+            Filter Class:{" "}
+            <select
+              value={classFilter}
+              onChange={(e) => setClassFilter(e.target.value)}
+              aria-label="Filter Anomaly Taxonomy Class"
+              className="ml-1 rounded border border-[#6D8196]/45 bg-transparent px-2 py-1 text-xs font-semibold text-slate-800 dark:bg-[#0B111A] dark:text-[#E8F1F8]"
+            >
+              <option value="ALL">ALL CLASSES ({anomEvents.length})</option>
+              {[
+                "SINGLE_POINT_OUTLIER",
+                "SHORT_DURATION_ANOMALY",
+                "REPEATED_ANOMALY",
+                "PERSISTENT_ABNORMAL_CONDITION",
+                "SUDDEN_REGIME_CHANGE",
+                "GRADUAL_TREND_CHANGE",
+                "POSSIBLE_DEGRADATION_PATTERN",
+                "SENSOR_FAULT_OR_DQ_ISSUE",
+              ].map((cls) => (
+                <option key={cls} value={cls}>{cls} ({taxCounts[cls] || 0})</option>
+              ))}
+            </select>
+          </label>
+        }
+      />
+
+      {Object.keys(taxCounts).length > 0 && (
+        <EChart
+          title="8-Class Persistent Anomaly & Drift Event Frequency"
+          provenance={anom.synthetic_flag ? "SIMULATED" : "DERIVED"}
+          height={270}
+          option={{
+            xAxis: { type: "value", name: "Detected Windows" },
+            yAxis: { type: "category", data: Object.keys(taxCounts).reverse(), axisLabel: { fontSize: 10 } },
+            series: [
+              {
+                name: "Event Count",
+                type: "bar",
+                data: Object.entries(taxCounts).reverse().map(([k, v], i) => ({
+                  value: v,
+                  itemStyle: { color: k.includes("PERSISTENT") || k.includes("DEGRADATION") ? "#B91C1C" : AEGIS_CHART_PALETTE[i % AEGIS_CHART_PALETTE.length] },
+                })),
+              },
+            ],
+          }}
+        />
+      )}
+
+      <DataTable
+        data={filteredEvents}
+        pageSize={10}
+        exportName={`aegis_8class_anomalies_${datasetId}`}
+        columns={[
+          { accessorKey: "event_class", header: "Class", cell: (c) => <Badge tone={String(c.getValue()).includes("PERSISTENT") || String(c.getValue()).includes("DEGRADATION") ? "crit" : "warn"}>{String(c.getValue())}</Badge> },
+          { accessorKey: "asset_id", header: "Asset" },
+          { accessorKey: "parameter", header: "Signal" },
+          { accessorKey: "start_time", header: "Start", cell: (c) => String(c.getValue()).slice(0, 16) },
+          { accessorKey: "duration_minutes", header: "Dur (min)" },
+          { accessorKey: "baseline", header: "Baseline" },
+          { accessorKey: "deviation_magnitude", header: "Max Dev" },
+          { accessorKey: "persistence_status", header: "Persistence" },
+          { accessorKey: "requires_investigation", header: "Investigate?", cell: (c) => (c.getValue() ? "YES" : "Monitor") },
         ]}
       />
     </div>

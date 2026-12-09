@@ -64,3 +64,4 @@ Executed via [`tests/e2e_v4_verify.py`](file:///d:/INTERNSHIP%20L&T/PV_Sentinel_
 17. `17_ageing_and_rul.png` (`Ageing & Remaining Useful Life`)
 18. `18_reports_and_exports.png` (`Reports & Traceable Exports`)
 19. `19_executive_overview_light_theme.png` (High-contrast Light Industrial Theme)
+

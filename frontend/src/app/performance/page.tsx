@@ -1,16 +1,30 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { useAegisGlobal } from "@/lib/store";
-import { EChart } from "@/components/charts/EChart";
+import { AEGIS_CHART_PALETTE, EChart } from "@/components/charts/EChart";
+import {
+  BoxplotChart,
+  HeatmapChart,
+  ScatterRegressionChart,
+  StatisticalBandChart,
+  StatMetaStrip,
+} from "@/components/charts/AnalyticsHelpers";
 import { DataTable } from "@/components/tables/DataTable";
-import { AlertBanner, Badge, ErrorPanel, KpiCard, LoadingPanel, SectionHeader } from "@/components/ui/primitives";
+import { AlertBanner, Badge, ErrorPanel, KpiCard, LoadingPanel, ProvenanceBadge, SectionHeader } from "@/components/ui/primitives";
 import { evidenceTone, fmtNum, provenanceTone } from "@/lib/utils";
+
+type PerfTab = "overview" | "electrical" | "statistics" | "rankings" | "heatmaps";
 
 export default function PerformanceAnalyticsPage() {
   const { datasetId, assetId, dateStart, dateEnd } = useAegisGlobal();
+  const [activeTab, setActiveTab] = useState<PerfTab>("overview");
+  const [resolution, setResolution] = useState<"hourly" | "daily" | "weekly" | "monthly">("daily");
+  const [selectedParam, setSelectedParam] = useState("ac_power_kw");
+  const [heatmapMetric, setHeatmapMetric] = useState("ac_power_kw");
+  const [corrMethod, setCorrMethod] = useState<"pearson" | "spearman">("pearson");
 
   const qs = new URLSearchParams({ dataset_id: datasetId });
   if (assetId && assetId !== "All Assets") qs.set("asset_id", assetId);
@@ -22,14 +36,40 @@ export default function PerformanceAnalyticsPage() {
     queryFn: () => apiFetch(`/api/v1/analytics/performance?${qs.toString()}`),
   });
 
+  const hubQs = new URLSearchParams(qs);
+  hubQs.set("resolution", resolution);
+  hubQs.set("parameter", selectedParam);
+  hubQs.set("heatmap_metric", heatmapMetric);
+  hubQs.set("corr_method", corrMethod);
+
+  const hubQ = useQuery({
+    queryKey: ["analytics-hub", datasetId, assetId, dateStart, dateEnd, resolution, selectedParam, heatmapMetric, corrMethod],
+    queryFn: () => apiFetch(`/api/v1/v4/analytics-hub?${hubQs.toString()}`),
+  });
+
   if (q.isLoading) return <LoadingPanel label="Computing electrical & operational analytics from backend..." />;
   if (q.error) return <ErrorPanel error={q.error} />;
   const d = q.data;
+  const hub = hubQ.data || {};
   const ts: any[] = d.timeseries || [];
   const prov = d.provenance || "UNKNOWN";
+  const v4Prov = datasetId === "synthetic_pv_benchmark" ? "SIMULATED" : "MEASURED";
   const has = (col: string) => (d.available_signals || []).includes(col);
 
   const timestamps = ts.map((r) => String(r.timestamp || "").slice(0, 16));
+  const elec = hub.electrical || {};
+  const statSeries = hub.statistical_parameter_series || {};
+  const ranks = hub.rankings || {};
+  const hm = hub.heatmaps || {};
+  const availParams: any[] = hub.available_parameters || [{ value: "ac_power_kw", label: "AC Active Power (kW)" }];
+
+  const tabs: { id: PerfTab; label: string }[] = [
+    { id: "overview", label: "Preserved Overview (11 Charts)" },
+    { id: "electrical", label: "Electrical & Operating Scatters" },
+    { id: "statistics", label: "Multi-Resolution Trends, IQR/MAD & Boxplots" },
+    { id: "rankings", label: "Severity & Unit-Grouped Slopes" },
+    { id: "heatmaps", label: "Heatmaps & Correlations" },
+  ];
 
   return (
     <div className="space-y-5">
@@ -63,6 +103,61 @@ export default function PerformanceAnalyticsPage() {
         />
       )}
 
+      {/* Backend Multi-Resolution Analytics Controls & Section 13 Tab Strip */}
+      <div className="aegis-card flex flex-wrap items-center justify-between gap-3 p-3 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === t.id}
+              onClick={() => setActiveTab(t.id)}
+              className={
+                activeTab === t.id
+                  ? "rounded bg-[#0047AB] px-3 py-1.5 font-semibold text-white"
+                  : "rounded border border-[#6D8196]/40 px-3 py-1.5 font-medium text-slate-700 hover:border-[#0047AB] dark:text-[#CBD5E1]"
+              }
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-[11px] text-[#6D8196] dark:text-[#9EB0C2]">
+            Resolution:{" "}
+            <select
+              value={resolution}
+              onChange={(e) => setResolution(e.target.value as any)}
+              aria-label="Backend Time Resolution"
+              className="ml-1 rounded border border-[#6D8196]/45 bg-transparent px-2 py-1 text-xs font-semibold text-slate-800 dark:bg-[#0B111A] dark:text-[#E8F1F8]"
+            >
+              <option value="hourly">Hourly (UTC)</option>
+              <option value="daily">Daily (UTC)</option>
+              <option value="weekly">Weekly (UTC)</option>
+              <option value="monthly">Monthly (UTC)</option>
+            </select>
+          </label>
+
+          <label className="text-[11px] text-[#6D8196] dark:text-[#9EB0C2]">
+            Parameter:{" "}
+            <select
+              value={selectedParam}
+              onChange={(e) => setSelectedParam(e.target.value)}
+              aria-label="Statistical Analysis Parameter"
+              className="ml-1 rounded border border-[#6D8196]/45 bg-transparent px-2 py-1 text-xs font-semibold text-slate-800 dark:bg-[#0B111A] dark:text-[#E8F1F8]"
+            >
+              {availParams.map((p) => (
+                <option key={p.value} value={p.value}>{p.label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
+
+      {activeTab === "overview" && (
+      <div className="space-y-5">
       {/* Time-series Grid */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <EChart
@@ -277,6 +372,322 @@ export default function PerformanceAnalyticsPage() {
           { accessorKey: "evidence", header: "Evidence", cell: (c) => <Badge tone={evidenceTone(String(c.getValue()))}>{String(c.getValue())}</Badge> },
         ]}
       />
+      </div>
+      )}
+
+      {/* TAB 2: ADVANCED ELECTRICAL ANALYTICS & OPERATING SCATTERS (SECTION 4) */}
+      {activeTab === "electrical" && (
+        <div className="space-y-5">
+          {hubQ.isLoading ? (
+            <LoadingPanel label="Computing electrical & apparent power conventions..." />
+          ) : (
+            <>
+              <AlertBanner
+                tone="info"
+                title="Three-Phase Electrical Metering Convention"
+                message={`${elec.apparent_power_formula || "S = sqrt(P² + Q²), PF = P / S"} · Missing PF, Q, DC V/I channels remain strictly withheld when absent rather than estimated.`}
+              />
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <StatisticalBandChart title={`AC Active Power (${resolution.toUpperCase()} Mean, Median, IQR & OLS)`} statData={elec.active_power} provenance={v4Prov} />
+                <StatisticalBandChart title={`Reactive Power Q (kVAR) (${resolution.toUpperCase()})`} statData={elec.reactive_power} provenance={v4Prov} />
+                <StatisticalBandChart title={`Apparent Power S = sqrt(P² + Q²) (${resolution.toUpperCase()})`} statData={elec.apparent_power} provenance={v4Prov} />
+                <StatisticalBandChart title={`Power Factor PF = P / S (${resolution.toUpperCase()})`} statData={elec.power_factor} provenance={v4Prov} />
+              </div>
+
+              <SectionHeader title="Operating-Condition Scatter Relationships" subtitle="Grouped by inverter identity · Correlation ≠ Causation" />
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+                <ScatterRegressionChart title="Active Power vs POA Irradiance" scatter={elec.scatters?.ac_vs_irradiance} provenance={v4Prov} />
+                <ScatterRegressionChart title="Active Power vs Ambient Temperature" scatter={elec.scatters?.ac_vs_ambient} provenance={v4Prov} />
+                <ScatterRegressionChart title="Active Power vs Reactive Power" scatter={elec.scatters?.ac_vs_reactive} provenance={v4Prov} />
+                <ScatterRegressionChart title="Active Power vs DC Bus Voltage" scatter={elec.scatters?.ac_vs_dc_voltage} provenance={v4Prov} />
+                <ScatterRegressionChart title="Active Power vs DC Current" scatter={elec.scatters?.ac_vs_dc_current} provenance={v4Prov} />
+                <ScatterRegressionChart title="Active Power vs Operating Duration" scatter={elec.scatters?.ac_vs_duration} provenance={v4Prov} />
+                <ScatterRegressionChart title="Active Power vs IGBT Temp Rise (ΔT)" scatter={elec.scatters?.ac_vs_temp_rise} provenance={v4Prov} />
+                <ScatterRegressionChart title="Power Factor vs Active Power" scatter={elec.scatters?.pf_vs_ac} provenance={v4Prov} />
+                <ScatterRegressionChart title="Reactive Power vs Power Factor" scatter={elec.scatters?.reactive_vs_pf} provenance={v4Prov} />
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: UNIVERSAL TIME-RESOLUTION STATS, IQR/MAD BANDS & BOXPLOTS (SECTIONS 1-3) */}
+      {activeTab === "statistics" && (
+        <div className="space-y-5">
+          {hubQ.isLoading ? (
+            <LoadingPanel label="Computing real backend UTC buckets, IQR, MAD & elapsed-time OLS trends..." />
+          ) : (
+            <>
+              <StatMetaStrip statData={statSeries} />
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <StatisticalBandChart statData={statSeries} provenance={v4Prov} height={320} />
+                <BoxplotChart statData={statSeries} provenance={v4Prov} height={320} />
+              </div>
+
+              {statSeries.supported && (statSeries.buckets || []).length > 0 && (
+                <EChart
+                  title={`Rolling IQR & MAD Dispersion Monitor (${statSeries.display_name}, ${resolution.toUpperCase()})`}
+                  provenance="DERIVED"
+                  height={280}
+                  option={{
+                    legend: { top: 2 },
+                    xAxis: { type: "category", data: (statSeries.buckets || []).map((b: any) => b.timestamp) },
+                    yAxis: [{ type: "value", name: `Dispersion (${statSeries.unit || ""})` }, { type: "value", name: "MAD Outlier Count" }],
+                    dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+                    series: [
+                      { name: "Rolling IQR (Q3 - Q1)", type: "line", showSymbol: false, itemStyle: { color: "#0047AB" }, lineStyle: { color: "#0047AB", width: 2 }, data: (statSeries.buckets || []).map((b: any) => b.rolling_iqr) },
+                      { name: "Rolling MAD", type: "line", showSymbol: false, itemStyle: { color: "#0F766E" }, lineStyle: { color: "#0F766E", width: 1.8 }, data: (statSeries.buckets || []).map((b: any) => b.rolling_mad) },
+                      { name: "MAD Outliers / Bucket", type: "bar", yAxisIndex: 1, itemStyle: { color: "#D97706", opacity: 0.7 }, data: (statSeries.buckets || []).map((b: any) => b.anomaly_count) },
+                    ],
+                  }}
+                />
+              )}
+
+              <SectionHeader title="All Available Signals — Robust Statistical Summary Table" subtitle="Valid & missing observation counts preserved with zero silent interpolation" />
+              <DataTable
+                data={hub.summary_statistics_table || []}
+                pageSize={12}
+                exportName={`aegis_robust_stats_${datasetId}_${resolution}`}
+                columns={[
+                  { accessorKey: "display_name", header: "Parameter", cell: (c) => <span className="font-semibold">{String(c.getValue())}</span> },
+                  { accessorKey: "unit", header: "Unit" },
+                  { accessorKey: "valid_count", header: "Valid n" },
+                  { accessorKey: "missing_count", header: "Missing n" },
+                  { accessorKey: "coverage_pct", header: "Coverage %", cell: (c) => `${c.getValue()}%` },
+                  { accessorKey: "mean", header: "Mean" },
+                  { accessorKey: "median", header: "Median" },
+                  { accessorKey: "std", header: "Std Dev" },
+                  { accessorKey: "q1", header: "Q1" },
+                  { accessorKey: "q3", header: "Q3" },
+                  { accessorKey: "iqr", header: "IQR" },
+                  { accessorKey: "mad", header: "MAD" },
+                  { accessorKey: "mad_outlier_count", header: "MAD Outliers" },
+                ]}
+              />
+            </>
+          )}
+        </div>
+      )}
+
+      {/* TAB 4: HORIZONTAL BAR RANKINGS — SEVERITY, UNIT-GROUPED SLOPES, PARAMETER IMPACT (SECTION 7) */}
+      {activeTab === "rankings" && (
+        <div className="space-y-5">
+          {hubQ.isLoading ? (
+            <LoadingPanel label="Computing inverter severity rankings & elapsed-time unit-grouped slopes..." />
+          ) : (
+            <>
+              <div className="aegis-card space-y-1 p-3.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong className="text-[#0047AB] dark:text-[#82C8E5]">
+                    {ranks.severity_methodology?.status || "PROVISIONAL_SCREENING_SCORE"} ({ranks.severity_methodology?.version})
+                  </strong>
+                  <ProvenanceBadge provenance={ranks.severity_methodology?.provenance || "DERIVED"} />
+                </div>
+                <div className="font-mono text-[11px]">Formula: {ranks.severity_methodology?.formula}</div>
+                <div className="text-[11px] text-[#6D8196] dark:text-[#9EB0C2]">{ranks.severity_methodology?.missing_data_rule}</div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <EChart
+                  title="Inverter Provisional Severity Ranking (0-100 Screening Scale)"
+                  provenance={ranks.severity_methodology?.provenance || "DERIVED"}
+                  height={280}
+                  option={{
+                    xAxis: { type: "value", name: "Score", min: 0, max: 100 },
+                    yAxis: { type: "category", data: [...(ranks.severity_ranking || [])].reverse().map((r: any) => `${r.inverter_id} (${r.weight_coverage_pct}% wt)`) },
+                    series: [
+                      {
+                        name: "Provisional Severity Score",
+                        type: "bar",
+                        data: [...(ranks.severity_ranking || [])].reverse().map((r: any, idx: number) => ({
+                          value: r.provisional_severity_score,
+                          itemStyle: { color: (r.provisional_severity_score || 0) >= 40 ? "#B91C1C" : AEGIS_CHART_PALETTE[idx % AEGIS_CHART_PALETTE.length] },
+                        })),
+                      },
+                    ],
+                  }}
+                />
+
+                <EChart
+                  title="Parameter Impact Ranking (Model Importance vs Statistical Corr)"
+                  provenance="DERIVED"
+                  height={280}
+                  option={{
+                    xAxis: { type: "value", name: "Normalized Influence" },
+                    yAxis: {
+                      type: "category",
+                      data: [...(ranks.parameter_impact || [])].slice(0, 10).reverse().map((p: any) => p.display_name),
+                      axisLabel: { fontSize: 10 },
+                    },
+                    series: [
+                      {
+                        name: "Influence Magnitude",
+                        type: "bar",
+                        data: [...(ranks.parameter_impact || [])].slice(0, 10).reverse().map((p: any) => ({
+                          value: p.model_influence,
+                          itemStyle: { color: p.missing_status === "PRESENT" ? "#0047AB" : "#6D8196" },
+                        })),
+                      },
+                    ],
+                  }}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                {Object.entries(ranks.trend_slopes_by_unit || {}).map(([unitKey, rows]: [string, any]) => (
+                  <EChart
+                    key={unitKey}
+                    title={`Elapsed-Time OLS Trend Slopes — Group [${unitKey}]`}
+                    provenance={v4Prov}
+                    height={270}
+                    option={{
+                      xAxis: { type: "value", name: unitKey },
+                      yAxis: {
+                        type: "category",
+                        data: [...rows].reverse().map((r: any) => `${r.inverter_id} · ${r.display_name}`),
+                        axisLabel: { fontSize: 10 },
+                      },
+                      series: [
+                        {
+                          name: `Slope (${unitKey})`,
+                          type: "bar",
+                          data: [...rows].reverse().map((r: any) => ({
+                            value: r.slope,
+                            itemStyle: { color: r.slope < 0 ? "#B91C1C" : "#0F766E" },
+                          })),
+                        },
+                      ],
+                    }}
+                  />
+                ))}
+
+                {(ranks.operating_condition_impact || []).length > 0 && (
+                  <EChart
+                    title="Operating-Condition Impact (Mean AC Output by Irradiance Bin)"
+                    provenance={v4Prov}
+                    height={270}
+                    option={{
+                      xAxis: { type: "value", name: "Mean AC Power (kW)" },
+                      yAxis: { type: "category", data: [...(ranks.operating_condition_impact || [])].reverse().map((o: any) => o.condition) },
+                      series: [
+                        {
+                          name: "Mean AC (kW)",
+                          type: "bar",
+                          data: [...(ranks.operating_condition_impact || [])].reverse().map((o: any, i: number) => ({
+                            value: o.mean_ac_kw,
+                            itemStyle: { color: AEGIS_CHART_PALETTE[i % AEGIS_CHART_PALETTE.length] },
+                          })),
+                        },
+                      ],
+                    }}
+                  />
+                )}
+              </div>
+
+              <DataTable
+                data={ranks.severity_ranking || []}
+                pageSize={8}
+                columns={[
+                  { accessorKey: "inverter_id", header: "Inverter" },
+                  { accessorKey: "provisional_severity_score", header: "Severity Score (0-100)" },
+                  { accessorKey: "weight_coverage_pct", header: "Weight Coverage %", cell: (c) => `${c.getValue()}%` },
+                  { accessorKey: "mean_daytime_derating_pct", header: "Mean Derate %" },
+                  { accessorKey: "evidence_status", header: "Status", cell: (c) => <Badge tone="warn">{String(c.getValue())}</Badge> },
+                  { accessorKey: "missing_indicators", header: "Absent Indicators (Never Zero-Filled)", cell: (c) => (Array.isArray(c.getValue()) ? (c.getValue() as string[]).join(", ") : "None") },
+                ]}
+              />
+            </>
+          )}
+        </div>
+      )}
+
+      {/* TAB 5: ALL 4 SECTION 8 HEATMAPS & CORRELATION MATRICES */}
+      {activeTab === "heatmaps" && (
+        <div className="space-y-5">
+          <div className="aegis-card flex flex-wrap items-center gap-4 p-3 text-xs">
+            <label className="text-[#6D8196] dark:text-[#9EB0C2]">
+              Heatmap Signal:{" "}
+              <select
+                value={heatmapMetric}
+                onChange={(e) => setHeatmapMetric(e.target.value)}
+                aria-label="Heatmap Signal Metric"
+                className="ml-1 rounded border border-[#6D8196]/45 bg-transparent px-2 py-1 text-xs font-semibold text-slate-800 dark:bg-[#0B111A] dark:text-[#E8F1F8]"
+              >
+                {availParams.map((p) => (
+                  <option key={p.value} value={p.value}>{p.label}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-[#6D8196] dark:text-[#9EB0C2]">
+              Correlation Method:{" "}
+              <select
+                value={corrMethod}
+                onChange={(e) => setCorrMethod(e.target.value as any)}
+                aria-label="Correlation Coefficient Method"
+                className="ml-1 rounded border border-[#6D8196]/45 bg-transparent px-2 py-1 text-xs font-semibold text-slate-800 dark:bg-[#0B111A] dark:text-[#E8F1F8]"
+              >
+                <option value="pearson">Pearson Linear (r)</option>
+                <option value="spearman">Spearman Rank (ρ)</option>
+              </select>
+            </label>
+            <span className="text-[11px] text-amber-700 dark:text-amber-300">{hm.correlation?.caution}</span>
+          </div>
+
+          {hubQ.isLoading ? (
+            <LoadingPanel label="Generating 4 analytical heatmaps..." />
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <HeatmapChart
+                  title={`Inverter × Time Heatmap (${hm.metric} [${hm.metric_unit || ""}], ${resolution})`}
+                  rows={hm.inverter_time?.rows || []}
+                  cols={hm.inverter_time?.cols || []}
+                  cells={hm.inverter_time?.cells || []}
+                  provenance={v4Prov}
+                />
+                <HeatmapChart
+                  title={`Parameter Correlation Matrix (${String(hm.correlation?.method || corrMethod).toUpperCase()})`}
+                  rows={hm.correlation?.variables || []}
+                  cols={hm.correlation?.variables || []}
+                  cells={hm.correlation?.cells || []}
+                  minVal={-1}
+                  maxVal={1}
+                  diverging
+                  provenance="DERIVED"
+                />
+                <HeatmapChart
+                  title={`Date × Hour-of-Day Heatmap (${hm.metric} [${hm.metric_unit || ""}])`}
+                  rows={hm.date_hour?.rows || []}
+                  cols={hm.date_hour?.cols || []}
+                  cells={hm.date_hour?.cells || []}
+                  provenance={v4Prov}
+                />
+                <HeatmapChart
+                  title="Inverter × Provisional Severity Indicator Matrix (0–100 Scale)"
+                  rows={hm.severity_matrix?.rows || []}
+                  cols={hm.severity_matrix?.cols || []}
+                  cells={hm.severity_matrix?.cells || []}
+                  minVal={0}
+                  maxVal={100}
+                  provenance="DERIVED"
+                />
+              </div>
+
+              <SectionHeader title="Pairwise Correlation Evidence Table (Sample Counts Included)" />
+              <DataTable
+                data={hm.correlation?.pair_samples || []}
+                pageSize={8}
+                columns={[
+                  { accessorKey: "x", header: "Variable X" },
+                  { accessorKey: "y", header: "Variable Y" },
+                  { accessorKey: "corr", header: `${String(corrMethod).toUpperCase()} Coefficient` },
+                  { accessorKey: "n_samples", header: "Valid Pair Samples (n)" },
+                ]}
+              />
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

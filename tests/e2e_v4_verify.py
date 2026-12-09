@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-BASE_URL = "http://localhost:3005"
+BASE_URL = "http://localhost:3000"
 CHROME_EXE = Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 OUT_DIR = Path(__file__).resolve().parents[1] / "deliverables" / "screenshots"
 
@@ -117,6 +117,92 @@ def main() -> None:
         page.get_by_title("Toggle Dark / Light Theme").click()
         page.wait_for_timeout(400)
         page.screenshot(path=str(OUT_DIR / "19_executive_overview_light_theme.png"), full_page=False)
+        # Switch back to Dark Theme for remaining analytics screenshots
+        page.get_by_title("Toggle Dark / Light Theme").click()
+        page.wait_for_timeout(300)
+
+        # 6. Multi-Resolution Performance Tabs, Resolution/Correlation Switching & Full-Screen Modal
+        page.goto(f"{BASE_URL}/performance", wait_until="domcontentloaded")
+        wait_settled(page, 2500)
+        perf_txt = page.inner_text("body")
+        assert "AC Active Power vs Time" in perf_txt
+
+        # Verify Full-Screen Modal works on Preserved Overview chart
+        page.locator('button[title="Open Full-Screen Chart"]').first.click()
+        page.wait_for_timeout(400)
+        assert page.get_by_role("button", name="Close Full-Screen Chart").is_visible()
+        page.screenshot(path=str(OUT_DIR / "26_fullscreen_chart_modal.png"), full_page=False)
+        page.get_by_role("button", name="Close Full-Screen Chart").click()
+        page.wait_for_timeout(300)
+
+        # Electrical Tab
+        page.get_by_role("tab", name="Electrical & Operating Scatters").click()
+        wait_settled(page, 1800)
+        assert "Three-Phase Electrical Metering Convention" in page.inner_text("body")
+        page.screenshot(path=str(OUT_DIR / "20b_performance_electrical_scatters.png"), full_page=False)
+
+        # Multi-Resolution Trends Tab + Resolution Switch to Weekly & Hourly
+        page.get_by_role("tab", name="Multi-Resolution Trends, IQR/MAD & Boxplots").click()
+        page.get_by_text("Never silently interpolated").wait_for(timeout=15000)
+        page.get_by_label("Backend Time Resolution").select_option("weekly")
+        page.get_by_text("WEEKLY Mean, Median, IQR Band").wait_for(timeout=15000)
+        wait_settled(page, 800)
+        stat_txt = page.inner_text("body")
+        assert "Never silently interpolated" in stat_txt
+        page.screenshot(path=str(OUT_DIR / "20_performance_stats_trends.png"), full_page=False)
+        page.get_by_label("Backend Time Resolution").select_option("daily")
+        page.get_by_text("DAILY Mean, Median, IQR Band").wait_for(timeout=15000)
+
+        # Rankings & Unit-Grouped Slopes Tab
+        page.get_by_role("tab", name="Severity & Unit-Grouped Slopes").click()
+        page.get_by_text("PROVISIONAL_SCREENING_SCORE").wait_for(timeout=15000)
+        wait_settled(page, 800)
+        rk_txt = page.inner_text("body")
+        assert "PROVISIONAL_SCREENING_SCORE" in rk_txt
+        page.screenshot(path=str(OUT_DIR / "21_performance_rankings_slopes.png"), full_page=False)
+
+        # Heatmaps Tab + Pearson -> Spearman Switch
+        page.get_by_role("tab", name="Heatmaps & Correlations").click()
+        page.get_by_label("Correlation Coefficient Method").wait_for(timeout=10000)
+        page.get_by_label("Correlation Coefficient Method").select_option("spearman")
+        page.get_by_text("Parameter Correlation Matrix (SPEARMAN)").wait_for(timeout=15000)
+        wait_settled(page, 800)
+        hm_txt = page.inner_text("body")
+        assert "SPEARMAN" in hm_txt.upper()
+        page.screenshot(path=str(OUT_DIR / "22_performance_heatmaps_spearman.png"), full_page=False)
+
+        # 7. Switch global Dataset Selector -> synthetic_pv_benchmark to inspect Thermal Relationships & Efficiency Statistical Bands & 8-Class Anomalies
+        page.goto(f"{BASE_URL}/thermal", wait_until="domcontentloaded")
+        wait_settled(page, 1800)
+        page.get_by_label("Global Dataset Selector").select_option("synthetic_pv_benchmark")
+        page.get_by_role("tab", name="Power vs Tj / ΔT_IGBT Scatters").wait_for(timeout=15000)
+        page.get_by_role("tab", name="Power vs Tj / ΔT_IGBT Scatters").click()
+        page.get_by_text("ΔT_IGBT = T_j - T_air", exact=False).wait_for(timeout=15000)
+        wait_settled(page, 800)
+        assert "ΔT_IGBT = T_j - T_air" in page.inner_text("body")
+        page.screenshot(path=str(OUT_DIR / "23_thermal_synthetic_relationships.png"), full_page=False)
+
+        page.goto(f"{BASE_URL}/efficiency", wait_until="domcontentloaded")
+        wait_settled(page, 1800)
+        page.get_by_label("Global Dataset Selector").select_option("synthetic_pv_benchmark")
+        page.get_by_role("tab", name="Daily/Weekly Mean, Median, IQR/MAD & Operating Scatters").wait_for(timeout=15000)
+        page.get_by_role("tab", name="Daily/Weekly Mean, Median, IQR/MAD & Operating Scatters").click()
+        page.get_by_text("Engineering Caution:", exact=False).wait_for(timeout=15000)
+        wait_settled(page, 800)
+        assert "statistical" in page.inner_text("body").lower()
+        page.screenshot(path=str(OUT_DIR / "24_efficiency_statistical_bands.png"), full_page=False)
+
+        page.goto(f"{BASE_URL}/fault-analysis", wait_until="domcontentloaded")
+        wait_settled(page, 1800)
+        page.get_by_label("Global Dataset Selector").select_option("synthetic_pv_benchmark")
+        page.get_by_text("8-Class Persistent Change & Anomaly Taxonomy").wait_for(timeout=15000)
+        wait_settled(page, 800)
+        assert "8-Class Persistent Change & Anomaly Taxonomy" in page.inner_text("body")
+        page.screenshot(path=str(OUT_DIR / "25_fault_8class_anomalies.png"), full_page=False)
+
+        # Restore measured default dataset
+        page.get_by_label("Global Dataset Selector").select_option("zenodo_17775544")
+        wait_settled(page, 1000)
 
         browser.close()
 

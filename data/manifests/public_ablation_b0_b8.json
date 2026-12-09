@@ -32,7 +32,7 @@
     "invalid_model_executions": 22,
     "detection_delay_steps": 0,
     "tool_call_count": 2,
-    "runtime_ms": 0.068,
+    "runtime_ms": 0.078,
     "reproducible": true
   },
   {

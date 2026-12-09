@@ -45,11 +45,13 @@ export default function ExecutiveOverviewPage() {
     queryFn: () => apiFetch(`/api/v1/v4/asset-health-overview?${v4Qs.toString()}`),
   });
 
+  const dateQs = `${dateStart ? `&date_start=${encodeURIComponent(dateStart)}` : ""}${dateEnd ? `&date_end=${encodeURIComponent(dateEnd)}` : ""}`;
+
   const pvFcQ = useQuery({
     queryKey: ["v4-fc-home", datasetId, assetCategory, assetId, dateStart, dateEnd],
     queryFn: () =>
       apiFetch(
-        `/api/v1/v4/derating-forecast-series?dataset_id=${encodeURIComponent(datasetId)}&asset_category=${encodeURIComponent(assetCategory)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}`
+        `/api/v1/v4/derating-forecast-series?dataset_id=${encodeURIComponent(datasetId)}&asset_category=${encodeURIComponent(assetCategory)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}${dateQs}`
       ),
   });
 
@@ -57,7 +59,7 @@ export default function ExecutiveOverviewPage() {
     queryKey: ["overview-legacy", datasetId, assetId, dateStart, dateEnd],
     queryFn: () =>
       apiFetch(
-        `/api/v1/overview?dataset_id=${encodeURIComponent(datasetId)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}`
+        `/api/v1/overview?dataset_id=${encodeURIComponent(datasetId)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}${dateQs}`
       ),
     enabled: assetCategory === "ALL" || assetCategory === "PV_INVERTER",
   });
@@ -92,6 +94,11 @@ export default function ExecutiveOverviewPage() {
   const meta = pvFcQ.data?.prediction_metadata || {};
 
   const assess = pvLegacyQ.data?.operating_assessment;
+  const legacyCharts = pvLegacyQ.data?.charts || {};
+  const engTs: any[] = legacyCharts.engineering_ts || [];
+  const irrRel: any[] = legacyCharts.irradiance_temp_power || [];
+  const derTimeline: any[] = legacyCharts.derating_events_timeline || [];
+  const contribParams: any[] = legacyCharts.contributing_parameters || [];
   const txSeries: any[] = txQ.data?.telemetry_series || [];
   const bessSeries: any[] = bessQ.data?.cycle_series || [];
 
@@ -236,6 +243,108 @@ export default function ExecutiveOverviewPage() {
                   showSymbol: false,
                   lineStyle: { opacity: 0.35, color: "#4F46E5", type: "dotted" },
                   data: [...padFut, ...fcast.map((r) => r.ci_low_pct)],
+                },
+              ],
+            }}
+          />
+
+          {/* Preserved Historical Executive Overview Charts */}
+          <EChart
+            title="Estimated Power Loss Over Time (Historical)"
+            provenance={pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "DERIVED"}
+            height={300}
+            option={{
+              legend: { top: 2 },
+              xAxis: { type: "category", data: engTs.map((r) => String(r.timestamp).slice(0, 16)) },
+              yAxis: { type: "value", name: "Power Loss (kW)" },
+              dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+              series: [
+                {
+                  name: "Power Loss (kW)",
+                  type: "line",
+                  showSymbol: false,
+                  itemStyle: { color: "#B91C1C" },
+                  lineStyle: { color: "#B91C1C", width: 2 },
+                  areaStyle: { opacity: 0.16, color: "#B91C1C" },
+                  data: engTs.map((r) => r.power_loss_kw),
+                },
+              ],
+            }}
+          />
+
+          <EChart
+            title="Irradiance, Ambient Temperature & Inverter Output Relationship"
+            provenance={pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "MEASURED"}
+            height={300}
+            option={{
+              tooltip: { trigger: "item" },
+              legend: { top: 2 },
+              xAxis: { type: "value", name: "POA Irradiance (W/m²)" },
+              yAxis: { type: "value", name: "Actual AC Power (kW)" },
+              series: [
+                {
+                  name: "Measured Operating Points",
+                  type: "scatter",
+                  symbolSize: 5,
+                  itemStyle: { color: "#0047AB", opacity: 0.65 },
+                  data: irrRel.map((r) => [r.irradiance_wm2, r.ac_power_kw]),
+                },
+                {
+                  name: "Expected Baseline (kW)",
+                  type: "scatter",
+                  symbolSize: 4,
+                  itemStyle: { color: "#D97706", opacity: 0.7 },
+                  data: irrRel.map((r) => [r.irradiance_wm2, r.expected_ac_kw]),
+                },
+              ],
+            }}
+          />
+
+          <EChart
+            title="Derating Severity & Episode Energy Loss Timeline"
+            provenance={pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "DERIVED"}
+            height={300}
+            option={{
+              legend: { top: 2 },
+              xAxis: { type: "category", data: derTimeline.map((e) => String(e.start).slice(5, 16)) },
+              yAxis: [{ type: "value", name: "Peak Derating (%)" }, { type: "value", name: "Energy Loss (kWh)" }],
+              series: [
+                {
+                  name: "Peak Derating (%)",
+                  type: "bar",
+                  itemStyle: { color: "#D97706" },
+                  data: derTimeline.map((e) => e.peak_derating_pct),
+                },
+                {
+                  name: "Lost Energy (kWh)",
+                  type: "line",
+                  yAxisIndex: 1,
+                  itemStyle: { color: "#B91C1C" },
+                  lineStyle: { color: "#B91C1C", width: 2 },
+                  data: derTimeline.map((e) => e.energy_loss_kwh),
+                },
+              ],
+            }}
+          />
+
+          <EChart
+            title="Top Contributing Parameters & Statistical Associations"
+            provenance="DERIVED"
+            height={300}
+            option={{
+              legend: { top: 2 },
+              xAxis: { type: "value", name: "|Correlation| with Derating" },
+              yAxis: {
+                type: "category",
+                data: [...contribParams].reverse().map((p) => p.display_name),
+                axisLabel: { fontSize: 10 },
+              },
+              series: [
+                {
+                  name: "|Correlation| Magnitude",
+                  type: "bar",
+                  itemStyle: { color: "#0047AB" },
+                  data: [...contribParams].reverse().map((p) => p.abs_importance),
                 },
               ],
             }}

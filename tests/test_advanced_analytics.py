@@ -1,0 +1,206 @@
+"""Unit and dataset-integrity tests for engineering/analytics_engine.py."""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from engineering.analytics_engine import (
+    compute_analytics_hub_bundle,
+    compute_elapsed_time_trend,
+    compute_electrical_analytics,
+    compute_expanded_efficiency_analytics,
+    compute_expanded_thermal_analytics,
+    compute_heatmaps,
+    compute_horizontal_rankings,
+    compute_summary_distribution,
+    compute_time_resolution_stats,
+    detect_persistent_anomalies,
+)
+
+
+def _make_synthetic_frame(n_hours: int = 120, include_thermal_dc: bool = True) -> pd.DataFrame:
+    ts = pd.date_range("2025-01-01T00:00:00Z", periods=n_hours, freq="1h")
+    rows = []
+    for inv_idx, inv in enumerate(["INV-1", "INV-2"]):
+        t_h = np.arange(n_hours, dtype=float)
+        diurnal = np.maximum(0.0, np.sin((t_h % 24) / 24.0 * np.pi))
+        irr = 800.0 * diurnal + 20.0
+        amb = 25.0 + 5.0 * diurnal
+        p_ac = np.maximum(0.5, 45.0 * diurnal - 0.05 * t_h * (inv_idx + 1))
+        for i in range(n_hours):
+            row = {
+                "timestamp": ts[i],
+                "inverter_id": inv,
+                "irradiance_wm2": float(irr[i]),
+                "ambient_temp_c": float(amb[i]),
+                "ac_power_kw": float(p_ac[i]),
+            }
+            if include_thermal_dc:
+                p_dc = float(p_ac[i] / 0.97)
+                tj = float(amb[i] + 0.55 * p_ac[i] + 5.0)
+                th = float(amb[i] + 0.30 * p_ac[i] + 2.0)
+                row.update({
+                    "dc_power_kw": p_dc,
+                    "dc_voltage_v": 650.0,
+                    "dc_current_a": p_dc * 1000.0 / 650.0,
+                    "power_factor": 0.99,
+                    "junction_temp_c": tj,
+                    "heatsink_temp_c": th,
+                    "data_origin": "SYNTHETIC_PROXY",
+                })
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def test_time_resolution_aggregations_no_silent_interpolation() -> None:
+    df = _make_synthetic_frame(n_hours=24 * 14, include_thermal_dc=False)
+    # Remove an entire day cleanly -> verify NaN exclusion, zero silent interpolation
+    df.loc[df["timestamp"].dt.day == 5, "ac_power_kw"] = np.nan
+
+    for res in ["hourly", "daily", "weekly", "monthly"]:
+        out = compute_time_resolution_stats(df, "ac_power_kw", resolution=res)
+        assert out["supported"] is True
+        assert out["resolution"] == res
+        assert out["metadata"]["missing_observations"] == 48  # 2 inverters * 24 hours
+        assert "Never silently interpolated" in out["metadata"]["missing_value_treatment"]
+        assert len(out["buckets"]) >= 1
+        assert len(out["boxplots"]) >= 1
+        first_box = out["boxplots"][0]["box"]
+        assert len(first_box) == 5
+        assert first_box[0] <= first_box[1] <= first_box[2] <= first_box[3] <= first_box[4]
+
+
+def test_elapsed_time_ols_slope_and_low_sample_warning() -> None:
+    ts = pd.date_range("2025-01-01T00:00:00Z", periods=48, freq="1h")
+    # Exact linear ramp of +2.0 units per day (2.0 / 24 per hour)
+    y = pd.Series(10.0 + (np.arange(48) / 24.0) * 2.0)
+    res_full = compute_elapsed_time_trend(ts, y, param_name="ambient_temp_c", min_samples=24)
+    assert res_full["supported"] is True
+    assert res_full["slope_per_day"] == pytest.approx(2.0, abs=1e-4)
+    assert res_full["slope_per_hour"] == pytest.approx(2.0 / 24.0, abs=1e-4)
+    assert res_full["slope_unit"] == "°C/day"
+    assert res_full["trend_direction"] == "INCREASING"
+    assert res_full["warning"] is None
+
+    # Low sample warning when n < 24
+    res_short = compute_elapsed_time_trend(ts[:10], y[:10], param_name="ambient_temp_c", min_samples=24)
+    assert res_short["supported"] is True
+    assert res_short["trend_direction"] == "LOW_SAMPLE_WARNING"
+    assert res_short["warning"] is not None
+
+
+def test_summary_distribution_iqr_and_mad() -> None:
+    s = pd.Series([10.0, 12.0, 14.0, 16.0, 18.0, 100.0, np.nan])
+    d = compute_summary_distribution(s, "ac_power_kw")
+    assert d["supported"] is True
+    assert d["valid_count"] == 6
+    assert d["missing_count"] == 1
+    assert d["median"] == pytest.approx(15.0)
+    assert d["iqr"] == pytest.approx(d["q3"] - d["q1"])
+    assert d["mad"] > 0
+    assert d["iqr_outlier_count"] >= 1
+
+
+def test_electrical_apparent_power_and_missing_withholding() -> None:
+    # Public measured without PF / DC -> reactive, apparent, PF scatters must be unsupported
+    df_pub = _make_synthetic_frame(n_hours=48, include_thermal_dc=False)
+    elec_pub = compute_electrical_analytics(df_pub, resolution="daily")
+    assert elec_pub["active_power"]["supported"] is True
+    assert elec_pub["reactive_power"]["supported"] is False
+    assert elec_pub["apparent_power"]["supported"] is False
+    assert elec_pub["power_factor"]["supported"] is False
+    assert elec_pub["scatters"]["ac_vs_irradiance"]["supported"] is True
+    assert elec_pub["scatters"]["ac_vs_dc_voltage"]["supported"] is False
+
+    # Synthetic/DC+PF frame -> S = sqrt(P^2 + Q^2) and PF = P / S identity holds
+    df_syn = _make_synthetic_frame(n_hours=48, include_thermal_dc=True)
+    elec_syn = compute_electrical_analytics(df_syn, resolution="daily")
+    assert elec_syn["apparent_power"]["supported"] is True
+    assert elec_syn["reactive_power"]["supported"] is True
+    p_mean = elec_syn["active_power"]["summary"]["mean"]
+    q_mean = elec_syn["reactive_power"]["summary"]["mean"]
+    s_mean = elec_syn["apparent_power"]["summary"]["mean"]
+    assert s_mean == pytest.approx(np.hypot(p_mean, q_mean), rel=0.05)
+
+
+def test_thermal_and_efficiency_strict_withholding_vs_simulated_tag() -> None:
+    df_pub = _make_synthetic_frame(n_hours=48, include_thermal_dc=False)
+    th_pub = compute_expanded_thermal_analytics(df_pub, is_synthetic=False)
+    eff_pub = compute_expanded_efficiency_analytics(df_pub, is_synthetic=False)
+    assert th_pub["thermal_supported"] is False
+    assert th_pub["scatters"]["ac_vs_tj"]["supported"] is False
+    assert th_pub["scatters"]["ac_vs_delta_t_igbt"]["supported"] is False
+    assert eff_pub["supported"] is False
+
+    df_syn = _make_synthetic_frame(n_hours=48, include_thermal_dc=True)
+    th_syn = compute_expanded_thermal_analytics(df_syn, cfg={"tj_max_c": 115.0}, is_synthetic=True)
+    eff_syn = compute_expanded_efficiency_analytics(df_syn, is_synthetic=True)
+    assert th_syn["thermal_supported"] is True
+    assert th_syn["provenance"] == "SIMULATED"
+    assert th_syn["series_stats"]["delta_t_igbt_c"]["supported"] is True
+    assert th_syn["series_stats"]["delta_t_jc_c"]["supported"] is True
+    assert th_syn["series_stats"]["delta_t_ha_c"]["supported"] is True
+    assert eff_syn["supported"] is True
+    assert eff_syn["provenance"] == "SIMULATED"
+    assert eff_syn["resolution_stats"]["summary"]["mean"] == pytest.approx(97.0, abs=0.5)
+
+
+def test_heatmaps_and_unit_grouped_rankings() -> None:
+    df_syn = _make_synthetic_frame(n_hours=72, include_thermal_dc=True)
+    rankings = compute_horizontal_rankings(df_syn, dataset_id="synthetic_pv_benchmark", dq_events_count=2, is_synthetic=True)
+    assert len(rankings["severity_ranking"]) == 2
+    assert "formula" in rankings["severity_methodology"]
+    assert rankings["severity_methodology"]["provenance"] == "SIMULATED"
+    # Verify unit isolation in slope rankings
+    for unit_key, rows in rankings["trend_slopes_by_unit"].items():
+        for r in rows:
+            assert r["slope_unit"] == unit_key
+
+    hm_p = compute_heatmaps(df_syn, resolution="daily", corr_method="pearson", severity_rows=rankings["severity_ranking"])
+    hm_s = compute_heatmaps(df_syn, resolution="daily", corr_method="spearman", severity_rows=rankings["severity_ranking"])
+    assert hm_p["correlation"]["method"] == "pearson"
+    assert hm_s["correlation"]["method"] == "spearman"
+    assert len(hm_p["inverter_time"]["cells"]) > 0
+    assert len(hm_p["date_hour"]["cells"]) > 0
+    assert len(hm_p["severity_matrix"]["cells"]) > 0
+
+
+def test_eight_class_persistent_anomaly_taxonomy() -> None:
+    ts = pd.date_range("2025-02-01T00:00:00Z", periods=120, freq="5min")
+    base = np.full(120, 40.0) + np.sin(np.arange(120) / 5.0) * 0.5
+    # 1. Single point outlier
+    base[10] = 95.0
+    # 2. Short duration anomaly (2 pts)
+    base[25:27] = 95.0
+    # 3. Persistent abnormal condition (8 pts)
+    base[40:48] = 98.0
+    # 4. Flatline sensor fault (15 identical values)
+    base[60:75] = 40.0
+    # 5. Sudden regime step shift at end (for CUSUM/EWMA)
+    base[90:] = 65.0
+
+    derating = np.full(120, 1.0)
+    # Possible degradation pattern on derating (>15% for >=6 pts)
+    derating[50:60] = 35.0
+
+    df = pd.DataFrame({
+        "timestamp": ts,
+        "inverter_id": "INV-1",
+        "irradiance_wm2": np.full(120, 750.0),
+        "ambient_temp_c": np.full(120, 28.0),
+        "ac_power_kw": base,
+        "derating_pct": derating,
+    })
+    out = detect_persistent_anomalies(df, dataset_id="synthetic_pv_benchmark", is_synthetic=True)
+    classes = set(out["taxonomy_counts"].keys())
+    assert "SINGLE_POINT_OUTLIER" in classes
+    assert "SHORT_DURATION_ANOMALY" in classes or "REPEATED_ANOMALY" in classes
+    assert "PERSISTENT_ABNORMAL_CONDITION" in classes
+    assert "POSSIBLE_DEGRADATION_PATTERN" in classes
+    assert "SENSOR_FAULT_OR_DQ_ISSUE" in classes
+    assert "SUDDEN_REGIME_CHANGE" in classes or "GRADUAL_TREND_CHANGE" in classes
+
+    hub = compute_analytics_hub_bundle(df, dataset_id="synthetic_pv_benchmark", is_synthetic=True)
+    assert "summary_statistics_table" in hub
+    assert "persistent_anomalies" in hub

@@ -631,3 +631,101 @@ def get_v4_impacting_parameters(
         },
     }
 
+
+def get_analytics_hub(
+    dataset_id: str = "zenodo_17775544",
+    asset_id: str | None = None,
+    date_start: str | None = None,
+    date_end: str | None = None,
+    resolution: str = "daily",
+    parameter: str = "ac_power_kw",
+    heatmap_metric: str = "ac_power_kw",
+    corr_method: str = "pearson",
+) -> dict[str, Any]:
+    """Unified cached endpoint backing Sections 1-12 multi-resolution stats, electrical, thermal, efficiency, heatmaps & anomalies."""
+    key = (
+        f"v4_analytics_hub::{dataset_id}::{asset_id or 'ALL'}::{date_start or ''}::{date_end or ''}::"
+        f"{resolution}::{parameter}::{heatmap_metric}::{corr_method}"
+    )
+
+    def _build() -> dict[str, Any]:
+        from engineering.analytics_engine import UNIT_MAP, compute_analytics_hub_bundle
+        from storage.db import DataQualityEvent
+
+        df_full, manifest = psvc.compute_enriched_dataset(dataset_id)
+        use_all = asset_id in (None, "", "All Assets")
+        sub = psvc._filter_df(df_full, asset_id=None if use_all else asset_id, date_start=date_start, date_end=date_end).copy()
+        selected_inv = "ALL" if use_all else str(asset_id)
+        cfg = esvc._asset_config_for(None if use_all else str(asset_id), sub)
+        is_synth = manifest.get("source_type") == "SYNTHETIC_PROXY"
+        db = get_db()
+        dq_rows = db.fetch_table(DataQualityEvent, limit=200)
+        dq_count = sum(1 for r in dq_rows if str(r.get("dataset_id", "")) == dataset_id)
+
+        bundle = compute_analytics_hub_bundle(
+            sub,
+            dataset_id=dataset_id,
+            cfg=cfg,
+            resolution=resolution,
+            parameter=parameter,
+            heatmap_metric=heatmap_metric,
+            corr_method=corr_method,
+            dq_events_count=dq_count,
+            is_synthetic=is_synth,
+        )
+
+        # Operating-condition bin impact (Irradiance & Ambient Temp vs Mean Power / Derating)
+        op_impact: list[dict[str, Any]] = []
+        if "irradiance_wm2" in sub and sub["irradiance_wm2"].notna().sum() >= 20 and "ac_power_kw" in sub:
+            work_op = sub[["irradiance_wm2", "ambient_temp_c", "ac_power_kw"]].dropna(subset=["irradiance_wm2", "ac_power_kw"]).copy()
+            for lbl, lo, hi in [
+                ("Low Irr (<250 W/m²)", 0, 250),
+                ("Moderate Irr (250-600)", 250, 600),
+                ("High Irr (600-850)", 600, 850),
+                ("Peak Irr (>=850 W/m²)", 850, 2000),
+            ]:
+                m = work_op[(work_op["irradiance_wm2"] >= lo) & (work_op["irradiance_wm2"] < hi)]
+                if len(m) >= 5:
+                    op_impact.append({
+                        "condition": lbl,
+                        "mean_ac_kw": round(float(m["ac_power_kw"].mean()), 3),
+                        "mean_ambient_c": round(float(m["ambient_temp_c"].mean()), 2) if "ambient_temp_c" in m and m["ambient_temp_c"].notna().any() else None,
+                        "sample_count": int(len(m)),
+                    })
+
+        # Parameter impact comparison (Model Influence vs Statistical vs Physical vs Unavailable)
+        imp = get_v4_impacting_parameters(dataset_id=dataset_id, asset_category="PV_INVERTER", asset_id=selected_inv)
+        param_impact = [
+            {
+                "parameter_name": p["parameter_name"],
+                "display_name": p["display_name"],
+                "unit": p["unit"],
+                "provenance": p["provenance"],
+                "model_influence": p["model_influence"],
+                "direction": p["direction_of_influence"],
+                "relationship_type": p["relationship_type"],
+                "evidence_status": p["evidence_status"],
+                "missing_status": p["missing_input_status"],
+            }
+            for p in imp.get("parameters", [])
+        ]
+
+        avail_params = [
+            {"value": col, "label": f"{UNIT_MAP[col][0]} ({UNIT_MAP[col][1]})"}
+            for col in UNIT_MAP
+            if col in sub.columns and sub[col].notna().any()
+        ]
+        for derived_c in ["reactive_power_kvar", "apparent_power_kva", "power_factor", "efficiency_pct", "delta_t_igbt_c", "delta_t_jc_c", "delta_t_ha_c", "thermal_headroom_c"]:
+            if any(row["parameter"] == derived_c and row.get("supported") for row in bundle["summary_statistics_table"]):
+                if not any(a["value"] == derived_c for a in avail_params) and derived_c in UNIT_MAP:
+                    avail_params.append({"value": derived_c, "label": f"{UNIT_MAP[derived_c][0]} ({UNIT_MAP[derived_c][1]})"})
+
+        bundle["selected_inverter"] = selected_inv or "ALL"
+        bundle["available_parameters"] = avail_params
+        bundle["rankings"]["operating_condition_impact"] = op_impact
+        bundle["rankings"]["parameter_impact"] = param_impact
+        return bundle
+
+    return BACKEND_CACHE.get_or_set(key, _build)
+
+

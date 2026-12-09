@@ -95,6 +95,20 @@ def test_api_all_read_endpoints_and_no_fabricated_coords():
     imp = client.get("/api/v1/v4/impacting-parameters?dataset_id=zenodo_17775544&asset_category=PV_INVERTER").json()
     assert len(imp["parameters"]) > 0 and "why_this_prediction" in imp
 
+    # Multi-resolution analytics hub: strict missing-input withholding on measured vs SIMULATED on synthetic
+    hub_pub = client.get("/api/v1/v4/analytics-hub?dataset_id=zenodo_17775544&resolution=daily&corr_method=spearman").json()
+    assert hub_pub["provenance"] == "MEASURED"
+    assert hub_pub["thermal"]["thermal_supported"] is False
+    assert hub_pub["efficiency"]["supported"] is False
+    assert hub_pub["heatmaps"]["correlation"]["method"] == "spearman"
+    assert len(hub_pub["rankings"]["severity_ranking"]) == 3
+
+    hub_syn = client.get("/api/v1/v4/analytics-hub?dataset_id=synthetic_pv_benchmark&resolution=hourly").json()
+    assert hub_syn["provenance"] == "SIMULATED"
+    assert hub_syn["thermal"]["thermal_supported"] is True
+    assert hub_syn["efficiency"]["supported"] is True
+    assert len(hub_syn["persistent_anomalies"]["events"]) >= 1
+
 
 def test_rbac_auth_prediction_and_isolated_module_rejection():
     eng_h = _login_headers("engineer", "aegis-engineer")

@@ -1,16 +1,25 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { useAegisGlobal } from "@/lib/store";
 import { AEGIS_CHART_PALETTE, EChart } from "@/components/charts/EChart";
+import {
+  BoxplotChart,
+  ScatterRegressionChart,
+  StatisticalBandChart,
+  StatMetaStrip,
+} from "@/components/charts/AnalyticsHelpers";
 import { DataTable } from "@/components/tables/DataTable";
 import { AlertBanner, Badge, ErrorPanel, KpiCard, LoadingPanel, SectionHeader } from "@/components/ui/primitives";
 import { fmtNum, provenanceTone } from "@/lib/utils";
 
 export default function EfficiencyAnalysisPage() {
   const { datasetId, assetId, dateStart, dateEnd } = useAegisGlobal();
+  const [effTab, setEffTab] = useState<"overview" | "statistical">("overview");
+  const [resolution, setResolution] = useState<"hourly" | "daily" | "weekly" | "monthly">("daily");
+
   const qs = new URLSearchParams({ dataset_id: datasetId });
   if (assetId && assetId !== "All Assets") qs.set("asset_id", assetId);
   if (dateStart) qs.set("date_start", dateStart);
@@ -19,6 +28,13 @@ export default function EfficiencyAnalysisPage() {
   const q = useQuery({
     queryKey: ["efficiency-ws", datasetId, assetId, dateStart, dateEnd],
     queryFn: () => apiFetch(`/api/v1/analytics/efficiency?${qs.toString()}`),
+  });
+
+  const hubQs = new URLSearchParams(qs);
+  hubQs.set("resolution", resolution);
+  const hubQ = useQuery({
+    queryKey: ["eff-hub", datasetId, assetId, dateStart, dateEnd, resolution],
+    queryFn: () => apiFetch(`/api/v1/v4/analytics-hub?${hubQs.toString()}`),
   });
 
   if (q.isLoading) return <LoadingPanel label="Analyzing DC-to-AC conversion efficiency..." />;
@@ -136,6 +152,63 @@ export default function EfficiencyAnalysisPage() {
               { accessorKey: "mean_loss_kw", header: "Mean Total Losses (kW)" },
             ]}
           />
+
+          {/* Section 6 Expanded Multi-Resolution Statistical Efficiency & Relationships */}
+          <div className="aegis-card flex flex-wrap items-center justify-between gap-3 p-3 text-xs">
+            <div className="flex flex-wrap gap-1.5" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={effTab === "overview"}
+                onClick={() => setEffTab("overview")}
+                className={effTab === "overview" ? "rounded bg-[#0047AB] px-3 py-1.5 font-semibold text-white" : "rounded border border-[#6D8196]/40 px-3 py-1.5 font-medium text-slate-700 dark:text-[#CBD5E1]"}
+              >
+                Overview Complete (4 Preserved Charts Above)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={effTab === "statistical"}
+                onClick={() => setEffTab("statistical")}
+                className={effTab === "statistical" ? "rounded bg-[#0047AB] px-3 py-1.5 font-semibold text-white" : "rounded border border-[#6D8196]/40 px-3 py-1.5 font-medium text-slate-700 dark:text-[#CBD5E1]"}
+              >
+                Daily/Weekly Mean, Median, IQR/MAD & Operating Scatters
+              </button>
+            </div>
+            <label className="text-[11px] text-[#6D8196] dark:text-[#9EB0C2]">
+              Resolution:{" "}
+              <select
+                value={resolution}
+                onChange={(e) => setResolution(e.target.value as any)}
+                aria-label="Efficiency Aggregation Resolution"
+                className="ml-1 rounded border border-[#6D8196]/45 bg-transparent px-2 py-1 text-xs font-semibold text-slate-800 dark:bg-[#0B111A] dark:text-[#E8F1F8]"
+              >
+                <option value="hourly">Hourly</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </label>
+          </div>
+
+          {effTab === "statistical" && hubQ.data?.efficiency?.supported && (
+            <div className="space-y-4">
+              <StatMetaStrip statData={hubQ.data.efficiency.resolution_stats} />
+              <div className="aegis-card p-3 text-[11px] text-amber-700 dark:text-amber-300">
+                <strong>Engineering Caution:</strong> {hubQ.data.efficiency.degradation_disclaimer}
+              </div>
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <StatisticalBandChart title="Daily Efficiency Mean, Median, IQR & OLS Slope" statData={hubQ.data.efficiency.daily_stats} provenance={provBadge} />
+                <StatisticalBandChart title="Weekly Efficiency Mean, Median, IQR & OLS Slope" statData={hubQ.data.efficiency.weekly_stats} provenance={provBadge} />
+                <BoxplotChart title="Daily Efficiency Distribution Box Plot [Min, Q1, Med, Q3, Max]" statData={hubQ.data.efficiency.daily_stats} provenance={provBadge} />
+                <BoxplotChart title="Weekly Efficiency Distribution Box Plot" statData={hubQ.data.efficiency.weekly_stats} provenance={provBadge} />
+                <ScatterRegressionChart title="Efficiency vs Active AC Output Power" scatter={hubQ.data.efficiency.scatters?.eff_vs_ac} provenance={provBadge} />
+                <ScatterRegressionChart title="Efficiency vs Reactive Power" scatter={hubQ.data.efficiency.scatters?.eff_vs_reactive} provenance={provBadge} />
+                <ScatterRegressionChart title="Efficiency vs Ambient Temp" scatter={hubQ.data.efficiency.scatters?.eff_vs_ambient} provenance={provBadge} />
+                <ScatterRegressionChart title="Efficiency vs IGBT Temp Rise (ΔT_IGBT)" scatter={hubQ.data.efficiency.scatters?.eff_vs_delta_t} provenance={provBadge} />
+              </div>
+            </div>
+          )}
         </>
       )}
 

@@ -1,6 +1,6 @@
 {
-  "base_url": "http://localhost:3005",
-  "screenshots_captured": 19,
+  "base_url": "http://localhost:3000",
+  "screenshots_captured": 27,
   "routes_verified": [
     {
       "route": "/derating",
