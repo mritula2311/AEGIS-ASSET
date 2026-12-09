@@ -1,0 +1,293 @@
+{
+  "dataset_id": "synthetic_pv_benchmark",
+  "dataset_version": "2.0.0",
+  "name": "PV Sentinel Synthetic Thermal & Fault Benchmark",
+  "source_type": "SYNTHETIC_PROXY",
+  "doi": null,
+  "license": "Synthetic Benchmark",
+  "retrieved_utc": "2026-12-08T09:43:31.937713+00:00",
+  "raw_row_count": 12000,
+  "canonical_row_count": 12000,
+  "start_timestamp": "2026-11-01 00:00:00+00:00",
+  "end_timestamp": "2026-11-17 15:50:00+00:00",
+  "assets": [
+    "INV-01",
+    "INV-02",
+    "INV-03",
+    "INV-04",
+    "INV-05"
+  ],
+  "checksums": {
+    "source": "80d5bc7c9f4d0d9528a2713340468cd6"
+  },
+  "weather_alignment": null,
+  "processed_csv": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\data\\synthetic\\synthetic_pv_benchmark\\canonical_telemetry.csv",
+  "quality_event_count": 9,
+  "signals": [
+    {
+      "signal_name": "device_id",
+      "canonical_name": "device_id",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Derived/passthrough",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "device_name",
+      "canonical_name": "device_name",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Derived/passthrough",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "rated_power_kw",
+      "canonical_name": "rated_power_kw",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "irradiance_wm2",
+      "canonical_name": "irradiance_wm2",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "ambient_temp_c",
+      "canonical_name": "ambient_temp_c",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "relative_humidity_pct",
+      "canonical_name": "relative_humidity_pct",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "wind_speed_ms",
+      "canonical_name": "wind_speed_ms",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "wind_speed_kmh / 3.6 where source unit is km/h; direct copy where source unit is m/s",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "dc_voltage_v",
+      "canonical_name": "dc_voltage_v",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "dc_current_a",
+      "canonical_name": "dc_current_a",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "dc_power_kw",
+      "canonical_name": "dc_power_kw",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "ac_voltage_v",
+      "canonical_name": "ac_voltage_v",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "ac_current_a",
+      "canonical_name": "ac_current_a",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "ac_power_kw",
+      "canonical_name": "ac_power_kw",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "pv_power_w / 1000.0 (unit normalization W -> kW)",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "grid_frequency_hz",
+      "canonical_name": "grid_frequency_hz",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "power_factor",
+      "canonical_name": "power_factor",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "heatsink_temp_c",
+      "canonical_name": "heatsink_temp_c",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "junction_temp_c",
+      "canonical_name": "junction_temp_c",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "estimated_losses_kw",
+      "canonical_name": "estimated_losses_kw",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "max(0, dc_power_kw - ac_power_kw) when both DC and AC power are measured",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "scenario_label",
+      "canonical_name": "scenario_label",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "ac_power_lag_1",
+      "canonical_name": "ac_power_lag_1",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Previous consecutive interval AC power per inverter (lagged, inference-available)",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "tj_lag_1",
+      "canonical_name": "tj_lag_1",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "tj_rolling_std_6",
+      "canonical_name": "tj_rolling_std_6",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "power_ramp_kw",
+      "canonical_name": "power_ramp_kw",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "ac_power_kw - ac_power_lag_1 per inverter",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "temp_rise_c",
+      "canonical_name": "temp_rise_c",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "efficiency_pct",
+      "canonical_name": "efficiency_pct",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "100 * ac_power_kw / dc_power_kw when dc_power_kw > 0.2 kW",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "fault_label",
+      "canonical_name": "fault_label",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "anomaly_label",
+      "canonical_name": "anomaly_label",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "delta_tj_6",
+      "canonical_name": "delta_tj_6",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "damage_increment",
+      "canonical_name": "damage_increment",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "cumulative_damage_pct",
+      "canonical_name": "cumulative_damage_pct",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "pv_power_kw",
+      "canonical_name": "pv_power_kw",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "Source column",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "hour_utc",
+      "canonical_name": "hour_utc",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "timestamp.dt.hour (UTC hour of day)",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "month_utc",
+      "canonical_name": "month_utc",
+      "unit": "",
+      "provenance": "SYNTHETIC_PROXY",
+      "derivation": "timestamp.dt.month (UTC calendar month)",
+      "missing_pct": 0.0
+    }
+  ],
+  "parameter_registry_path": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\data\\manifests\\parameter_registry_synthetic_pv_benchmark.json"
+}

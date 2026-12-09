@@ -1,0 +1,9 @@
+{
+  "dataset_id": "synthetic_pv_benchmark",
+  "target": "junction_temp_c",
+  "target_provenance": "SYNTHETIC_PROXY",
+  "preferred_generalization_model": "synthetic_pv_benchmark__ols_regressor",
+  "best_chronological_model": "synthetic_pv_benchmark__ols_regressor",
+  "selection_rationale": "Preferred for cross-asset deployment: `Linear Regression (OLS)` (LOIO Mean MAE=1.788) because unseen-inverter generalization outweighs raw in-sample chronological fit (`Linear Regression (OLS)`, MAE=1.7391). Tree ensembles without physical scaling degraded on smaller/unseen rack areas; DL models require 12-step sequence continuity.",
+  "generated_utc": "2026-12-09T04:33:29.564708+00:00"
+}

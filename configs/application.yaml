@@ -1,0 +1,9 @@
+name: AEGIS Asset Intelligence
+version: 3.2.0
+decision_support_only: true
+allow_ot_actuation: false
+public_data_only: true
+theme_palette:
+  primary: '#0047AB'
+  accent: '#82C8E5'
+  slate: '#6D8196'

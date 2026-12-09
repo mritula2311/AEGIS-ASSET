@@ -1,0 +1,89 @@
+{
+  "id": "synthetic_pv_benchmark__gpr_regressor",
+  "name": "Gaussian Process Regressor (Uncertainty-Aware)",
+  "version": "3.0.0",
+  "asset_type": "PV_INVERTER",
+  "category": "Probabilistic ML",
+  "dataset_id": "synthetic_pv_benchmark",
+  "target_name": "junction_temp_c",
+  "target_provenance": "SYNTHETIC_PROXY",
+  "features": [
+    "irradiance_wm2",
+    "ambient_temp_c",
+    "heatsink_temp_c",
+    "ac_power_kw",
+    "dc_power_kw",
+    "dc_voltage_v",
+    "dc_current_a",
+    "estimated_losses_kw",
+    "efficiency_pct",
+    "relative_humidity_pct",
+    "wind_speed_ms",
+    "power_factor",
+    "grid_frequency_hz",
+    "power_ramp_kw",
+    "hour_utc"
+  ],
+  "feature_engineering_version": "2.0.0",
+  "leakage_audit_excluded": [
+    "tj_lag_1",
+    "tj_rolling_std_6",
+    "temp_rise_c",
+    "delta_tj_6",
+    "damage_increment",
+    "cumulative_damage_pct"
+  ],
+  "random_seed": 42,
+  "dependency_versions": {
+    "python": "3.12.10",
+    "scikit_learn": "1.9.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "lightgbm": "4.7.0",
+    "torch": "2.14.1+cu130",
+    "pandas": "2.3.3",
+    "numpy": "2.4.4",
+    "joblib": "1.5.3"
+  },
+  "intended_application": "Track B: Synthetic thermal proxy benchmark for controlled residual & CPDU testing.",
+  "metrics": {
+    "mae": 1.7508,
+    "rmse": 2.1961,
+    "r2": 0.8378,
+    "bias": 0.1239,
+    "median_ae": 1.4651,
+    "max_error": 7.012,
+    "regime_mae": {
+      "low_irr_lt_100": 1.7361,
+      "mid_irr_100_500": 1.7945,
+      "high_irr_ge_500": 1.702
+    },
+    "per_asset_test_mae": {
+      "INV-01": 1.6746,
+      "INV-02": 1.776,
+      "INV-03": 1.7607,
+      "INV-04": 1.7743,
+      "INV-05": 1.7682
+    },
+    "loio_mae_by_asset": {
+      "INV-01": 1.8255,
+      "INV-02": 1.8249,
+      "INV-03": 1.8406,
+      "INV-04": 1.792,
+      "INV-05": 1.7994
+    },
+    "loio_mean_mae": 1.8165,
+    "mean_pred_std": 2.3959,
+    "pi95_coverage": 0.9658,
+    "pi95_width": 9.392,
+    "train_s": 5.523,
+    "inference_ms": 48.27,
+    "train_rows": 600,
+    "test_rows": 2400,
+    "artifact_size_kb": 2900.82
+  },
+  "validation_protocol": "Chronological 80/20 + LOIO (600-pt GPR)",
+  "artifact_path": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\models\\artifacts\\synthetic_pv_benchmark\\synthetic_pv_benchmark__gpr_regressor.joblib",
+  "limitations": "Target junction_temp_c is a synthetic proxy; metrics measure synthetic proxy recovery, NOT measured field Tj accuracy. Subsampled 600-point GPR fit for O(N^3) scalability.",
+  "trained_at": "2026-12-09T04:32:13.415624+00:00"
+}

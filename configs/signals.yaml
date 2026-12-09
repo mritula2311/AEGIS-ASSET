@@ -1,0 +1,27 @@
+pv_inverter:
+- ac_power_kw
+- dc_power_kw
+- dc_voltage_v
+- dc_current_a
+- irradiance_wm2
+- ambient_temp_c
+- heatsink_temp_c
+- junction_temp_c
+- power_factor
+power_transformer:
+- top_oil_temp_c
+- winding_hotspot_temp_c
+- load_factor_pu
+- ambient_temp_c
+- dga_h2_ppm
+- dga_c2h2_ppm
+- oil_moisture_ppm
+bess:
+- pack_voltage_v
+- pack_current_a
+- soc_pct
+- cell_temp_max_c
+- cell_temp_min_c
+- cell_voltage_spread_mv
+- soh_pct
+- measured_capacity_ah

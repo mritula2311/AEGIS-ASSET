@@ -1,0 +1,199 @@
+{
+  "campaign_time_period_validation": {
+    "train_campaign": {
+      "window": "2023-11-03 to 2024-02-09 (Winter)",
+      "rows": 45804
+    },
+    "spring_campaign_holdout": {
+      "window": "2024-04-18 to 2024-05-04 (Spring)",
+      "metrics": {
+        "Physics Baseline": {
+          "mae": 1.0966,
+          "rmse": 1.687,
+          "r2": 0.8404,
+          "rows": 9644
+        },
+        "Linear (Ridge)": {
+          "mae": 1.5026,
+          "rmse": 2.057,
+          "r2": 0.7627,
+          "rows": 9644
+        },
+        "Random Forest": {
+          "mae": 0.9414,
+          "rmse": 1.4344,
+          "r2": 0.8846,
+          "rows": 9644
+        },
+        "HistGradientBoosting": {
+          "mae": 0.8641,
+          "rmse": 1.2701,
+          "r2": 0.9095,
+          "rows": 9644
+        },
+        "Hybrid Residual": {
+          "mae": 0.8089,
+          "rmse": 1.2362,
+          "r2": 0.9143,
+          "rows": 9644
+        }
+      }
+    },
+    "summer_campaign_holdout": {
+      "window": "2024-06-07 to 2024-06-25 (Summer)",
+      "metrics": {
+        "Physics Baseline": {
+          "mae": 1.0854,
+          "rmse": 1.6155,
+          "r2": 0.8554,
+          "rows": 11042
+        },
+        "Linear (Ridge)": {
+          "mae": 1.5798,
+          "rmse": 2.1354,
+          "r2": 0.7474,
+          "rows": 11042
+        },
+        "Random Forest": {
+          "mae": 1.1766,
+          "rmse": 1.6946,
+          "r2": 0.8409,
+          "rows": 11042
+        },
+        "HistGradientBoosting": {
+          "mae": 1.119,
+          "rmse": 1.6217,
+          "r2": 0.8543,
+          "rows": 11042
+        },
+        "Hybrid Residual": {
+          "mae": 0.985,
+          "rmse": 1.5322,
+          "r2": 0.8699,
+          "rows": 11042
+        }
+      }
+    }
+  },
+  "held_out_inverter_validation": {
+    "Physics Baseline (kW)": {
+      "loio_mean_mae": 1.3144,
+      "loio_mae_by_asset": {
+        "INV-1": 1.559,
+        "INV-2": 1.398,
+        "INV-3": 0.9863
+      }
+    },
+    "Linear Regression (Ridge)": {
+      "loio_mean_mae": 1.4497,
+      "loio_mae_by_asset": {
+        "INV-1": 1.582,
+        "INV-2": 1.1524,
+        "INV-3": 1.6146
+      }
+    },
+    "Random Forest Regressor": {
+      "loio_mean_mae": 1.0855,
+      "loio_mae_by_asset": {
+        "INV-1": 0.8263,
+        "INV-2": 0.7602,
+        "INV-3": 1.6701
+      }
+    },
+    "Gradient Boosting Regressor": {
+      "loio_mean_mae": 1.1453,
+      "loio_mae_by_asset": {
+        "INV-1": 0.9246,
+        "INV-2": 0.8321,
+        "INV-3": 1.6793
+      }
+    },
+    "HistGradientBoosting Regressor": {
+      "loio_mean_mae": 1.0969,
+      "loio_mae_by_asset": {
+        "INV-1": 0.8581,
+        "INV-2": 0.7766,
+        "INV-3": 1.6561
+      }
+    },
+    "Gaussian Process Regressor (Uncertainty-Aware)": {
+      "loio_mean_mae": 0.9648,
+      "loio_mae_by_asset": {
+        "INV-1": 0.884,
+        "INV-2": 0.8123,
+        "INV-3": 1.198
+      }
+    },
+    "Hybrid (Physics + ML Residual)": {
+      "loio_mean_mae": 0.6196,
+      "loio_mae_by_asset": {
+        "INV-1": 0.6777,
+        "INV-2": 0.614,
+        "INV-3": 0.5671
+      }
+    }
+  },
+  "external_public_dataset_24791229": {
+    "status": "VERIFIED_EXTERNAL_METEOROLOGY",
+    "record_id": "24791229",
+    "doi": "10.5281/zenodo.24791229",
+    "license": "cc-by-4.0",
+    "checksum_verified": true,
+    "archive_files": [
+      "01_Input_Data/Data_Dictionary.csv",
+      "01_Input_Data/Data_Validation.csv",
+      "01_Input_Data/chennai.csv",
+      "01_Input_Data/coimbatore.csv",
+      "01_Input_Data/kanniyakumari.csv",
+      "01_Input_Data/madurai.csv",
+      "01_Input_Data/vellore.csv",
+      "02_Manuscript_Tables/Table_01.csv",
+      "02_Manuscript_Tables/Table_02.csv",
+      "02_Manuscript_Tables/Table_03.csv",
+      "02_Manuscript_Tables/Table_04.csv",
+      "02_Manuscript_Tables/Table_05a.csv",
+      "02_Manuscript_Tables/Table_05b.csv",
+      "02_Manuscript_Tables/Table_06.csv",
+      "02_Manuscript_Tables/Table_07.csv",
+      "02_Manuscript_Tables/Table_08.csv",
+      "02_Manuscript_Tables/Table_Index.csv",
+      "03_Experimental_Results/Table_04.csv",
+      "03_Experimental_Results/Table_05a.csv",
+      "03_Experimental_Results/Table_05b.csv",
+      "03_Experimental_Results/Table_06.csv",
+      "03_Experimental_Results/Table_07.csv",
+      "03_Experimental_Results/Table_08.csv",
+      "04_Original_Figures/Figure_Index.csv"
+    ],
+    "schema_and_aegmo_check": {
+      "inspected_file": "01_Input_Data/chennai.csv",
+      "sample_rows": 5000,
+      "columns": [
+        "YEAR",
+        "MO",
+        "DY",
+        "HR",
+        "ALLSKY_SFC_SW_DWN",
+        "CLRSKY_SFC_SW_DWN",
+        "ALLSKY_SFC_SW_DNI",
+        "ALLSKY_SFC_SW_DIFF",
+        "SZA",
+        "T2M",
+        "RH2M",
+        "WS10M",
+        "ALLSKY_KT"
+      ],
+      "aegmo_blocked_models": [
+        "pv_power_physics_baseline",
+        "pv_power_ml_suite",
+        "efficiency_loss_calculator",
+        "thermal_rc_physics",
+        "thermal_ml_hybrid_suite",
+        "anomaly_detection_suite",
+        "fault_classifier_suite",
+        "rainflow_igbt_fatigue"
+      ],
+      "note": "External meteorological dataset only; inverter AC power & Tj models properly blocked as MODEL_NOT_APPLICABLE."
+    }
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "dataset_id": "zenodo_17775544",
+  "dataset_version": "2.0.0",
+  "name": "PV Inverter Production and Meteorological Data (Primary)",
+  "source_type": "MEASURED_PUBLIC",
+  "doi": "10.5281/zenodo.17775544",
+  "license": "cc-by-4.0",
+  "retrieved_utc": "2026-12-08T09:43:27.159084+00:00",
+  "raw_row_count": 459342,
+  "canonical_row_count": 67096,
+  "start_timestamp": "2023-11-03 00:00:00+00:00",
+  "end_timestamp": "2024-06-25 23:50:00+00:00",
+  "assets": [
+    "INV-1",
+    "INV-2",
+    "INV-3"
+  ],
+  "checksums": {
+    "inverters_03.11.2023-09.02.2024.csv": "2f21cad2776a3700d69955fdb2890c5d",
+    "inverters_07.06.2024-25.06.2024.csv": "3c8491b96d0826184dda11d17239f26f",
+    "inverters_18.04.2024-04.05.2024.csv": "b93c2f0786d5c3d8b93faa0307cd3c7a",
+    "weather_data_01.06.2023-01.06.2024.csv": "c7b8422a03a46b9b592d851a82efd96b",
+    "weather_data_01.06.2023-30.06.2023.csv": "df838fec394b0d3449553bb3108f1b6b",
+    "weather_data_01.06.2024-26.06.2024.csv": "918b44faf4a4ceea8ccf2678d7a48ed0",
+    "weather_data_01.10.2023-05.06.2024.csv": "4e6868bde680521b70c49e8ef2098182"
+  },
+  "weather_alignment": {
+    "solcast_original_timestamp_example": "2023-06-01T00:05:00+02:00",
+    "solcast_original_timezone_basis": "ISO-8601 with explicit +02:00 offset converted to UTC",
+    "open_meteo_original_timestamp_example": "2023-06-01T00:00",
+    "open_meteo_original_timezone_basis": "Naive local/shifted timestamp without offset",
+    "normalised_timezone": "UTC",
+    "alignment_method": "pd.merge_asof nearest timestamp in UTC",
+    "resampling_method": "15-second inverter telemetry resampled to 5-minute mean intervals",
+    "measured_open_meteo_offset_hours": 4.0,
+    "overlap_days_inspected": 279,
+    "join_tolerance_minutes": 45,
+    "justification": "Reproducible solar-noon comparison across 273 clear overlapping days (>400 W/m2): Open-Meteo naive `time` peak lagged Solcast explicit UTC by median +4.0 hours.",
+    "missing_weather_coverage_pct": 0.903
+  },
+  "processed_csv": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\data\\processed\\zenodo_17775544\\canonical_telemetry.csv",
+  "quality_event_count": 21,
+  "signals": [
+    {
+      "signal_name": "ac_power_kw",
+      "canonical_name": "ac_power_kw",
+      "unit": "kW",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "pv_power_w / 1000.0 (unit normalization W -> kW)",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "ambient_temp_c",
+      "canonical_name": "ambient_temp_c",
+      "unit": "\u00b0C",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "Measured 2m air temperature",
+      "missing_pct": 0.903
+    },
+    {
+      "signal_name": "irradiance_wm2",
+      "canonical_name": "irradiance_wm2",
+      "unit": "W/m\u00b2",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "Solcast GTI / Open-Meteo GTI aligned in UTC",
+      "missing_pct": 0.903
+    },
+    {
+      "signal_name": "irradiance_ghi_wm2",
+      "canonical_name": "irradiance_ghi_wm2",
+      "unit": "W/m\u00b2",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "Solcast/Open-Meteo GHI",
+      "missing_pct": 0.903
+    },
+    {
+      "signal_name": "clearsky_gti_wm2",
+      "canonical_name": "clearsky_gti_wm2",
+      "unit": "",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "Derived/passthrough",
+      "missing_pct": 17.36
+    },
+    {
+      "signal_name": "relative_humidity_pct",
+      "canonical_name": "relative_humidity_pct",
+      "unit": "%",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "Measured relative humidity",
+      "missing_pct": 0.903
+    },
+    {
+      "signal_name": "wind_speed_ms",
+      "canonical_name": "wind_speed_ms",
+      "unit": "m/s",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "wind_speed_kmh / 3.6 where source unit is km/h; direct copy where source unit is m/s",
+      "missing_pct": 0.903
+    },
+    {
+      "signal_name": "cloud_cover_pct",
+      "canonical_name": "cloud_cover_pct",
+      "unit": "%",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "Cloud opacity / cover percentage",
+      "missing_pct": 0.903
+    },
+    {
+      "signal_name": "weather_resolution_min",
+      "canonical_name": "weather_resolution_min",
+      "unit": "",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "Derived/passthrough",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "rack_area_m2",
+      "canonical_name": "rack_area_m2",
+      "unit": "",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "Derived/passthrough",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "pv_power_kw",
+      "canonical_name": "pv_power_kw",
+      "unit": "kW",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "Alias of measured ac_power_kw",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "power_provenance",
+      "canonical_name": "power_provenance",
+      "unit": "",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "Derived/passthrough",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "weather_provenance",
+      "canonical_name": "weather_provenance",
+      "unit": "",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "Derived/passthrough",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "hour_utc",
+      "canonical_name": "hour_utc",
+      "unit": "",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "Derived/passthrough",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "month_utc",
+      "canonical_name": "month_utc",
+      "unit": "",
+      "provenance": "MEASURED_PUBLIC",
+      "derivation": "Derived/passthrough",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "ac_power_lag_1",
+      "canonical_name": "ac_power_lag_1",
+      "unit": "kW",
+      "provenance": "DERIVED_FROM_MEASURED",
+      "derivation": "Previous consecutive interval AC power per inverter (lagged, inference-available)",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "power_ramp_kw",
+      "canonical_name": "power_ramp_kw",
+      "unit": "kW",
+      "provenance": "DERIVED_FROM_MEASURED",
+      "derivation": "ac_power_kw - ac_power_lag_1 per inverter",
+      "missing_pct": 0.0
+    },
+    {
+      "signal_name": "specific_yield_kw_per_m2",
+      "canonical_name": "specific_yield_kw_per_m2",
+      "unit": "kW/m\u00b2",
+      "provenance": "DERIVED_FROM_MEASURED",
+      "derivation": "ac_power_kw / rack_area_m2 (when physical rack area metadata exists)",
+      "missing_pct": 0.0
+    }
+  ],
+  "parameter_registry_path": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\data\\manifests\\parameter_registry_zenodo_17775544.json"
+}

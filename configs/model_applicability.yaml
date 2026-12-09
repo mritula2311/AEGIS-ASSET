@@ -1,0 +1,283 @@
+PV_INVERTER:
+- model_family: pv_power_physics_baseline
+  display_name: PV Array Physics Baseline
+  category: Electrical / Performance
+  required_signals:
+  - irradiance_wm2
+  - ambient_temp_c
+  - ac_power_kw
+  required_config:
+  - rack_area_m2
+  optional_signals:
+  - wind_speed_ms
+  assumptions:
+  - Plane-of-array / GTI irradiance alignment
+  - Nominal module efficiency ~16.5%
+  prohibited_claims:
+  - Does not diagnose internal IGBT junction temperature
+- model_family: pv_power_ml_suite
+  display_name: PV Power Context Regression Suite (RF / GB / HistGB / GPR / Hybrid)
+  category: Electrical / Performance
+  required_signals:
+  - irradiance_wm2
+  - ambient_temp_c
+  - ac_power_kw
+  required_config: []
+  optional_signals:
+  - relative_humidity_pct
+  - wind_speed_ms
+  - cloud_cover_pct
+  - rack_area_m2
+  assumptions:
+  - Stationary array configuration during monitoring window
+  prohibited_claims:
+  - Cannot infer thermal degradation without thermal telemetry
+- model_family: efficiency_loss_calculator
+  display_name: Deterministic Conversion Efficiency & Loss Model
+  category: Electrical Engineering
+  required_signals:
+  - dc_power_kw
+  - ac_power_kw
+  required_config: []
+  optional_signals:
+  - dc_voltage_v
+  - dc_current_a
+  assumptions:
+  - Time-synchronized DC and AC power sensors
+  prohibited_claims:
+  - Total losses (P_dc - P_ac) must not be equated with IGBT semiconductor losses
+- model_family: thermal_rc_physics
+  display_name: Steady-State / Dynamic Thermal RC Model
+  category: Thermal Engineering
+  required_signals:
+  - heatsink_temp_c
+  - estimated_losses_kw
+  required_config:
+  - rth_jc_c_per_kw
+  optional_signals:
+  - ambient_temp_c
+  assumptions:
+  - Lumped thermal impedance R_th(j-c) valid within rated cooling regime
+  prohibited_claims:
+  - Blocked unless calibrated thermal RC parameters exist (or explicitly flagged as
+    uncalibrated demo)
+- model_family: thermal_ml_hybrid_suite
+  display_name: Inverter Junction Temperature ML & Hybrid Residual Suite
+  category: Thermal ML
+  required_signals:
+  - irradiance_wm2
+  - ambient_temp_c
+  - heatsink_temp_c
+  - junction_temp_c
+  required_config: []
+  optional_signals:
+  - ac_power_kw
+  - dc_power_kw
+  - estimated_losses_kw
+  - wind_speed_ms
+  assumptions:
+  - Target junction_temp_c provenance determines whether metrics reflect field truth
+    or synthetic proxy
+  prohibited_claims:
+  - Never report synthetic proxy MAE/R² as real measured IGBT junction-temperature
+    accuracy
+- model_family: anomaly_detection_suite
+  display_name: Unsupervised Anomaly Detection (IsolationForest / Statistical / Rolling)
+  category: Anomaly Detection
+  required_signals:
+  - ac_power_kw
+  required_config: []
+  optional_signals:
+  - irradiance_wm2
+  - ambient_temp_c
+  - heatsink_temp_c
+  - junction_temp_c
+  assumptions:
+  - Majority of baseline window represents normal operating envelope
+  prohibited_claims:
+  - Anomaly score alone is not proof of permanent physical degradation (requires CPDU
+    persistence & quality gate)
+- model_family: fault_classifier_suite
+  display_name: Supervised Fault Classification (RF / GB)
+  category: Fault Diagnosis
+  required_signals:
+  - scenario_label
+  - ac_power_kw
+  required_config: []
+  optional_signals:
+  - heatsink_temp_c
+  - junction_temp_c
+  - grid_frequency_hz
+  - power_factor
+  assumptions:
+  - Multi-class labels present with >= 2 classes and sufficient support
+  prohibited_claims:
+  - Synthetic fault labels cannot validate real field fault diagnosis accuracy
+- model_family: rainflow_igbt_fatigue
+  display_name: Rainflow Thermal Cycle & IGBT Fatigue Model
+  category: Reliability / RUL
+  required_signals:
+  - junction_temp_c
+  required_config:
+  - fatigue_curve_available
+  optional_signals: []
+  assumptions:
+  - Validated Coffin-Manson / Bayerer lifetime curve for exact IGBT module
+  prohibited_claims:
+  - Component RUL and absolute Miner damage are blocked unless fatigue curve parameters
+    are verified
+POWER_TRANSFORMER:
+- model_family: iec60076_7_dynamic_thermal
+  display_name: IEC 60076-7 Dynamic Top-Oil & Hot-Spot Model
+  category: Thermal Engineering
+  required_signals:
+  - ambient_temp_c
+  - load_factor_pu
+  required_config:
+  - delta_theta_hr_c
+  - k21
+  - k22
+  - tau_o_min
+  - tau_w_min
+  - y_winding_exp
+  - cooling_mode
+  optional_signals:
+  - top_oil_temp_c
+  assumptions:
+  - Valid IEC 60076-7 heat-run test parameters matching transformer cooling mode
+  prohibited_claims:
+  - Never apply ONAN exponents to ONAF/OFAF or transfer Sierra Brava 1100 kVA Table
+    1 parameters unverified
+- model_family: iec60076_7_insulation_ageing
+  display_name: IEC 60076-7 Arrhenius / Montsinger Cellulose Ageing
+  category: Ageing & Degradation
+  required_signals:
+  - ambient_temp_c
+  - load_factor_pu
+  required_config:
+  - delta_theta_hr_c
+  - k21
+  - k22
+  - tau_o_min
+  - tau_w_min
+  - y_winding_exp
+  - cooling_mode
+  - insulation_type
+  optional_signals:
+  - top_oil_temp_c
+  - winding_hotspot_temp_c
+  assumptions:
+  - Uses absolute Kelvin T_H + 273.15; thermally upgraded 110 C vs non-upgraded 98
+    C reference
+  prohibited_claims:
+  - Cannot compute cellulose insulation RUL from top-oil temperature forecasting alone
+- model_family: transformer_dga_screening
+  display_name: Oil Condition & DGA Gas Screening
+  category: Dielectric & Oil Health
+  required_signals:
+  - top_oil_temp_c
+  - dga_h2_ppm
+  - dga_c2h2_ppm
+  required_config:
+  - oil_type
+  optional_signals:
+  - dga_ch4_ppm
+  - dga_c2h4_ppm
+  - oil_moisture_ppm
+  assumptions:
+  - Periodic lab or online DGA gas telemetry calibrated in ppm
+  prohibited_claims:
+  - Never infer dissolved gases or moisture from oil temperature alone
+- model_family: transformer_loading_capability
+  display_name: Nameplate & Thermal Loading Capability (Derating)
+  category: Operating Capability
+  required_signals:
+  - top_oil_temp_c
+  required_config:
+  - rated_kva
+  optional_signals:
+  - load_factor_pu
+  assumptions:
+  - Instantaneous kVA limit from verified thermal ceilings
+  prohibited_claims:
+  - Capability derating is not irreversible cellulose DP ageing
+BESS:
+- model_family: bess_coulomb_soh
+  display_name: Partial-Discharge Coulomb-Counting SOH_Q (Ledro 2026)
+  category: State of Health
+  required_signals:
+  - pack_current_a
+  - soc_pct
+  required_config:
+  - nominal_capacity_ah
+  - chemistry
+  optional_signals:
+  - cell_temp_max_c
+  assumptions:
+  - Valid over discharge segments with C-rate <= 0.5 C and dSOC >= 3%
+  prohibited_claims:
+  - Cannot compute SOH_R impedance fade or PCS converter damage
+- model_family: bess_ecm_ekf_soc
+  display_name: 2-RC Equivalent Circuit Model + EKF SOC (Wang 2026)
+  category: State Estimation
+  required_signals:
+  - pack_voltage_v
+  - pack_current_a
+  required_config:
+  - chemistry
+  - nominal_capacity_ah
+  - r0_ohm
+  - r1_ohm
+  - c1_f
+  - r2_ohm
+  - c2_f
+  optional_signals:
+  - cell_temp_max_c
+  assumptions:
+  - Requires chemistry-matched OCV-SOC curve and HPPC RC parameters
+  prohibited_claims:
+  - Never apply NMC 2-RC parameters to LFP or LTO without OCV & HPPC calibration
+- model_family: bess_imbalance_and_resistance
+  display_name: Cell Voltage/Thermal Imbalance & DC Resistance Indicator
+  category: Pack Diagnostics
+  required_signals:
+  - pack_voltage_v
+  - pack_current_a
+  required_config: []
+  optional_signals:
+  - cell_voltage_spread_mv
+  - cell_temp_max_c
+  - cell_temp_min_c
+  assumptions:
+  - Pack weakest series cell bottlenecks usable energy
+  prohibited_claims:
+  - High imbalance is not standalone RUL without capacity/resistance fade trajectory
+- model_family: bess_bms_capability_derating
+  display_name: BMS Thermal, SOC & SOH Power Capability Ceiling (Wang 2026 Eq. 18)
+  category: Operating Capability
+  required_signals:
+  - cell_temp_max_c
+  - soc_pct
+  required_config:
+  - rated_power_kw
+  optional_signals:
+  - pack_voltage_v
+  assumptions:
+  - Instantaneous BMS dispatch envelope P_available(t)
+  prohibited_claims:
+  - BMS capability derating is temporary/operational, NOT irreversible SOH loss
+- model_family: bess_pcs_subsystem_reliability
+  display_name: Bidirectional PCS Power Semiconductor & Capacitor Subsystem
+  category: PCS Converter Subsystem
+  required_signals:
+  - pcs_heatsink_temp_c
+  - pcs_junction_temp_c
+  - pcs_ac_power_kw
+  required_config:
+  - pcs_igbt_bayerer_params
+  - pcs_rth_jc_c_per_kw
+  optional_signals: []
+  assumptions:
+  - Evaluated as an independent converter asset boundary, separate from battery cells
+  prohibited_claims:
+  - Cell capacity SOH never applies to PCS IGBTs/capacitors

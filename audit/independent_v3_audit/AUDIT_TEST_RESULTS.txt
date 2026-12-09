@@ -1,0 +1,19 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.1.1, pluggy-1.7.0 -- C:\Users\MRITULA SHANKAR\AppData\Local\Programs\Python\Python312\python.exe
+cachedir: .pytest_cache
+hypothesis profile 'default' -> database=DirectoryBasedExampleDatabase(WindowsPath('D:/INTERNSHIP L&T/PV_Sentinel_Agentic_AI_Prototype/aegis_asset_intelligence/.hypothesis/examples'))
+rootdir: D:\INTERNSHIP L&T\PV_Sentinel_Agentic_AI_Prototype\aegis_asset_intelligence
+plugins: anyio-4.13.0, hypothesis-6.112.1, langsmith-0.16.9
+collecting ... collected 9 items
+
+tests/test_aegis_platform.py::test_dynamic_inventory_classification_handles_singular_and_plural PASSED [ 11%]
+tests/test_aegis_platform.py::test_zenodo_raw_checksums_and_processed_alignment PASSED [ 22%]
+tests/test_aegis_platform.py::test_engineering_calculations_cusum_ewma_and_safety_blocks PASSED [ 33%]
+tests/test_aegis_platform.py::test_multi_asset_module_isolation PASSED   [ 44%]
+tests/test_aegis_platform.py::test_aegmo_applicability_and_voi PASSED    [ 55%]
+tests/test_aegis_platform.py::test_leakage_audit_dl_sequences_and_model_cards PASSED [ 66%]
+tests/test_aegis_platform.py::test_track_c_ablation_b0_to_b8 PASSED      [ 77%]
+tests/test_aegis_platform.py::test_langgraph_supervisor_retry_lifecycle_and_reports PASSED [ 88%]
+tests/test_aegis_platform.py::test_streamlit_all_14_pages_and_multi_asset_modes PASSED [100%]
+
+============================= 9 passed in 16.84s ==============================

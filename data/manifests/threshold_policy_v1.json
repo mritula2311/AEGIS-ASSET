@@ -1,0 +1,49 @@
+{
+  "policy_version": "1.0.0",
+  "policy_source": "AEGIS Governed Engineering Threshold Policy (configurable; not OEM site calibration)",
+  "min_expected_power_kw": {
+    "value": 2.0,
+    "unit": "kW",
+    "rationale": "Minimum expected AC output floor to exclude nighttime/low-irradiance division amplification."
+  },
+  "derating_suspected_pct": {
+    "value": 8.0,
+    "unit": "%",
+    "rationale": "Screening threshold where (P_expected - P_actual)/P_expected exceeds typical daytime irradiance noise."
+  },
+  "derating_confirmed_pct": {
+    "value": 15.0,
+    "unit": "%",
+    "rationale": "Confirmed active output reduction requiring mechanism discrimination and persistence check."
+  },
+  "derating_severe_pct": {
+    "value": 25.0,
+    "unit": "%",
+    "rationale": "Severe AC output derating/curtailment threshold raising HIGH alert priority."
+  },
+  "min_consecutive_intervals": {
+    "value": 3,
+    "unit": "intervals",
+    "rationale": "Persistence count required to separate sustained derating events from transient cloud passage."
+  },
+  "efficiency_drop_warn_pct": {
+    "value": 2.0,
+    "unit": "percentage points",
+    "rationale": "Efficiency drop vs rolling clean high-load baseline efficiency indicating elevated conversion losses."
+  },
+  "efficiency_drop_crit_pct": {
+    "value": 4.0,
+    "unit": "percentage points",
+    "rationale": "Critical conversion efficiency degradation threshold when DC and AC power are both measured."
+  },
+  "cpdu_qmin": {
+    "value": 0.7,
+    "unit": "0-1 quality score",
+    "rationale": "Minimum sensor quality gate score before attributing output loss to physical degradation."
+  },
+  "synthetic_demo_tj_limit_c": {
+    "value": 115.0,
+    "unit": "\u00b0C",
+    "rationale": "SYNTHETIC_PROXY benchmark reference limit only; NEVER applied to field assets without datasheet T_j,max."
+  }
+}

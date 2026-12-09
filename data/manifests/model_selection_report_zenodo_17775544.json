@@ -1,0 +1,9 @@
+{
+  "dataset_id": "zenodo_17775544",
+  "target": "ac_power_kw",
+  "target_provenance": "MEASURED_PUBLIC",
+  "preferred_generalization_model": "zenodo_17775544__hybrid_residual",
+  "best_chronological_model": "zenodo_17775544__gb_regressor",
+  "selection_rationale": "Preferred for cross-asset deployment: `Hybrid (Physics + ML Residual)` (LOIO Mean MAE=0.6259) because unseen-inverter generalization outweighs raw in-sample chronological fit (`Gradient Boosting Regressor`, MAE=0.9657). Tree ensembles without physical scaling degraded on smaller/unseen rack areas; DL models require 12-step sequence continuity.",
+  "generated_utc": "2026-12-09T04:30:15.716637+00:00"
+}

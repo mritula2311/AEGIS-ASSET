@@ -1,0 +1,16 @@
+primary_pv:
+  dataset_id: zenodo_17775544
+  provenance: MEASURED_PUBLIC
+  rows: 67096
+synthetic_pv:
+  dataset_id: synthetic_pv_benchmark
+  provenance: SYNTHETIC_PROXY
+  rows: 12000
+transformer_benchmark:
+  dataset_id: transformer_etth2
+  provenance: MEASURED_PUBLIC
+  rows: 17420
+bess_benchmark:
+  dataset_id: bess_nasa_22964185
+  provenance: MEASURED_PUBLIC
+  rows: 636

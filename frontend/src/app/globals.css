@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import "@xyflow/react/dist/style.css";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --bg-page: #f2f6fa;
+  --bg-surface: #ffffff;
+  --bg-elevated: #e7eff6;
+  --border-subtle: rgba(109, 129, 150, 0.32);
+  --text-primary: #0f172a;
+  --text-muted: #6d8196;
+  --accent-primary: #0047ab;
+  --accent-secondary: #82c8e5;
+  --accent-steel: #6d8196;
+}
+
+html.dark {
+  --bg-page: #0b111a;
+  --bg-surface: #121b28;
+  --bg-elevated: #1a2637;
+  --border-subtle: rgba(109, 129, 150, 0.30);
+  --text-primary: #e8f1f8;
+  --text-muted: #9eb0c2;
+  --accent-primary: #0047ab;
+  --accent-secondary: #82c8e5;
+  --accent-steel: #6d8196;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.aegis-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  box-shadow: 0 2px 8px rgba(0, 71, 171, 0.08);
+}
+
+.aegis-elevated {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+}
+
+/* Steel-slate industrial scrollbars */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #6d8196; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #82c8e5; }

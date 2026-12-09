@@ -1,0 +1,59 @@
+{
+  "id": "synthetic_pv_benchmark__isolation_forest",
+  "name": "Isolation Forest Anomaly Detector",
+  "version": "3.0.0",
+  "asset_type": "PV_INVERTER",
+  "category": "Anomaly Detection",
+  "dataset_id": "synthetic_pv_benchmark",
+  "target_name": null,
+  "target_provenance": "SYNTHETIC_PROXY",
+  "features": [
+    "irradiance_wm2",
+    "ambient_temp_c",
+    "heatsink_temp_c",
+    "ac_power_kw",
+    "dc_power_kw",
+    "dc_voltage_v",
+    "dc_current_a",
+    "estimated_losses_kw",
+    "efficiency_pct",
+    "relative_humidity_pct",
+    "wind_speed_ms",
+    "power_factor",
+    "grid_frequency_hz",
+    "power_ramp_kw",
+    "hour_utc",
+    "junction_temp_c"
+  ],
+  "feature_engineering_version": "2.0.0",
+  "leakage_audit_excluded": [
+    "tj_lag_1",
+    "tj_rolling_std_6",
+    "temp_rise_c",
+    "delta_tj_6",
+    "damage_increment",
+    "cumulative_damage_pct"
+  ],
+  "random_seed": 42,
+  "dependency_versions": {
+    "python": "3.12.10",
+    "scikit_learn": "1.9.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "lightgbm": "4.7.0",
+    "torch": "2.14.1+cu130",
+    "pandas": "2.3.3",
+    "numpy": "2.4.4",
+    "joblib": "1.5.3"
+  },
+  "intended_application": "Unsupervised multivariate anomaly screening prior to CPDU gating.",
+  "metrics": {
+    "flagged_rows": 497,
+    "flagged_pct": 4.14,
+    "artifact_size_kb": 1255.38
+  },
+  "validation_protocol": "Unsupervised envelope scoring",
+  "artifact_path": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\models\\artifacts\\synthetic_pv_benchmark\\synthetic_pv_benchmark__isolation_forest.joblib",
+  "limitations": "Fit on NORMAL baseline rows only. Anomalies require CPDU persistence and quality gating before indicating degradation.",
+  "trained_at": "2026-12-09T04:33:30.171034+00:00"
+}

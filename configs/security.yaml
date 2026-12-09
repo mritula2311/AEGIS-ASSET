@@ -1,0 +1,7 @@
+rbac_roles:
+- Viewer
+- Reliability Engineer
+- Lead Reviewer
+- Platform Administrator
+jwt_algorithm: HS256
+redact_filesystem_paths: true

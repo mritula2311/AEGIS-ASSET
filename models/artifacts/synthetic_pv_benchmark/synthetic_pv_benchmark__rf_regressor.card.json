@@ -1,0 +1,108 @@
+{
+  "id": "synthetic_pv_benchmark__rf_regressor",
+  "name": "Random Forest Regressor",
+  "version": "3.0.0",
+  "asset_type": "PV_INVERTER",
+  "category": "ML Regression",
+  "dataset_id": "synthetic_pv_benchmark",
+  "target_name": "junction_temp_c",
+  "target_provenance": "SYNTHETIC_PROXY",
+  "features": [
+    "irradiance_wm2",
+    "ambient_temp_c",
+    "heatsink_temp_c",
+    "ac_power_kw",
+    "dc_power_kw",
+    "dc_voltage_v",
+    "dc_current_a",
+    "estimated_losses_kw",
+    "efficiency_pct",
+    "relative_humidity_pct",
+    "wind_speed_ms",
+    "power_factor",
+    "grid_frequency_hz",
+    "power_ramp_kw",
+    "hour_utc"
+  ],
+  "feature_engineering_version": "2.0.0",
+  "leakage_audit_excluded": [
+    "tj_lag_1",
+    "tj_rolling_std_6",
+    "temp_rise_c",
+    "delta_tj_6",
+    "damage_increment",
+    "cumulative_damage_pct"
+  ],
+  "random_seed": 42,
+  "dependency_versions": {
+    "python": "3.12.10",
+    "scikit_learn": "1.9.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "lightgbm": "4.7.0",
+    "torch": "2.14.1+cu130",
+    "pandas": "2.3.3",
+    "numpy": "2.4.4",
+    "joblib": "1.5.3"
+  },
+  "intended_application": "Track B: Synthetic thermal proxy benchmark for controlled residual & CPDU testing.",
+  "metrics": {
+    "mae": 1.7852,
+    "rmse": 2.2393,
+    "r2": 0.8314,
+    "bias": -0.0066,
+    "median_ae": 1.4998,
+    "max_error": 7.5896,
+    "regime_mae": {
+      "low_irr_lt_100": 1.7828,
+      "mid_irr_100_500": 1.8114,
+      "high_irr_ge_500": 1.7307
+    },
+    "per_asset_test_mae": {
+      "INV-01": 1.7107,
+      "INV-02": 1.8297,
+      "INV-03": 1.76,
+      "INV-04": 1.8254,
+      "INV-05": 1.8003
+    },
+    "loio_mae_by_asset": {
+      "INV-01": 1.8126,
+      "INV-02": 1.862,
+      "INV-03": 1.9826,
+      "INV-04": 1.8359,
+      "INV-05": 1.8052
+    },
+    "loio_mean_mae": 1.8597,
+    "expanding_window_maes": [
+      2.1351,
+      1.8029,
+      1.9095
+    ],
+    "train_s": 0.753,
+    "inference_ms": 48.07,
+    "train_rows": 9600,
+    "test_rows": 2400,
+    "artifact_size_kb": 21338.2
+  },
+  "validation_protocol": "Chronological 80/20 + 3-Fold Expanding + LOIO",
+  "artifact_path": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\models\\artifacts\\synthetic_pv_benchmark\\synthetic_pv_benchmark__rf_regressor.joblib",
+  "limitations": "Target junction_temp_c is a synthetic proxy; metrics measure synthetic proxy recovery, NOT measured field Tj accuracy.",
+  "trained_at": "2026-12-09T04:30:25.409751+00:00",
+  "feature_importance": {
+    "irradiance_wm2": 0.00696,
+    "ambient_temp_c": 0.01377,
+    "heatsink_temp_c": 0.8635,
+    "ac_power_kw": 0.00347,
+    "dc_power_kw": 0.00354,
+    "dc_voltage_v": 0.01373,
+    "dc_current_a": 0.00449,
+    "estimated_losses_kw": 0.00791,
+    "efficiency_pct": 0.00886,
+    "relative_humidity_pct": 0.01397,
+    "wind_speed_ms": 0.01449,
+    "power_factor": 0.01331,
+    "grid_frequency_hz": 0.01432,
+    "power_ramp_kw": 0.01152,
+    "hour_utc": 0.00615
+  }
+}

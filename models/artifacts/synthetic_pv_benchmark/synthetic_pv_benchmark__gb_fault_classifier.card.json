@@ -1,0 +1,108 @@
+{
+  "id": "synthetic_pv_benchmark__gb_fault_classifier",
+  "name": "Gradient Boosting Fault Classifier",
+  "version": "3.0.0",
+  "asset_type": "PV_INVERTER",
+  "category": "Fault Classification",
+  "dataset_id": "synthetic_pv_benchmark",
+  "target_name": "scenario_label",
+  "target_provenance": "SYNTHETIC_PROXY",
+  "features": [
+    "irradiance_wm2",
+    "ambient_temp_c",
+    "heatsink_temp_c",
+    "ac_power_kw",
+    "dc_power_kw",
+    "dc_voltage_v",
+    "dc_current_a",
+    "estimated_losses_kw",
+    "efficiency_pct",
+    "relative_humidity_pct",
+    "wind_speed_ms",
+    "power_factor",
+    "grid_frequency_hz",
+    "power_ramp_kw",
+    "hour_utc",
+    "junction_temp_c"
+  ],
+  "feature_engineering_version": "2.0.0",
+  "leakage_audit_excluded": [
+    "tj_lag_1",
+    "tj_rolling_std_6",
+    "temp_rise_c",
+    "delta_tj_6",
+    "damage_increment",
+    "cumulative_damage_pct"
+  ],
+  "random_seed": 42,
+  "dependency_versions": {
+    "python": "3.12.10",
+    "scikit_learn": "1.9.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "lightgbm": "4.7.0",
+    "torch": "2.14.1+cu130",
+    "pandas": "2.3.3",
+    "numpy": "2.4.4",
+    "joblib": "1.5.3"
+  },
+  "intended_application": "Synthetic fault signature classification benchmark only.",
+  "metrics": {
+    "accuracy": 0.9808,
+    "balanced_accuracy": 0.7211,
+    "macro_precision": 0.813,
+    "macro_recall": 0.7211,
+    "macro_f1": 0.7606,
+    "train_s": 19.102,
+    "test_rows": 2400,
+    "artifact_size_kb": 495.69
+  },
+  "validation_protocol": "Chronological 80/20 holdout",
+  "artifact_path": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\models\\artifacts\\synthetic_pv_benchmark\\synthetic_pv_benchmark__gb_fault_classifier.joblib",
+  "limitations": "Trained on synthetic injected fault scenarios; NOT field-validated fault tickets.",
+  "trained_at": "2026-12-09T04:33:50.963767+00:00",
+  "confusion_matrix": [
+    [
+      23,
+      0,
+      0,
+      7,
+      0
+    ],
+    [
+      1,
+      17,
+      0,
+      6,
+      0
+    ],
+    [
+      0,
+      0,
+      24,
+      0,
+      0
+    ],
+    [
+      1,
+      1,
+      0,
+      2287,
+      11
+    ],
+    [
+      0,
+      0,
+      0,
+      19,
+      3
+    ]
+  ],
+  "labels": [
+    "COOLING_DEGRADATION",
+    "DC_ARC_SIGNATURE",
+    "GRID_DISTURBANCE",
+    "NORMAL",
+    "SENSOR_DRIFT"
+  ]
+}

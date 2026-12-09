@@ -1,0 +1,92 @@
+{
+  "id": "zenodo_17775544__rf_regressor",
+  "name": "Random Forest Regressor",
+  "version": "3.0.0",
+  "asset_type": "PV_INVERTER",
+  "category": "ML Regression",
+  "dataset_id": "zenodo_17775544",
+  "target_name": "ac_power_kw",
+  "target_provenance": "MEASURED_PUBLIC",
+  "features": [
+    "irradiance_wm2",
+    "irradiance_ghi_wm2",
+    "ambient_temp_c",
+    "relative_humidity_pct",
+    "wind_speed_ms",
+    "cloud_cover_pct",
+    "rack_area_m2",
+    "hour_utc",
+    "month_utc"
+  ],
+  "feature_engineering_version": "2.0.0",
+  "leakage_audit_excluded": [
+    "tj_lag_1",
+    "tj_rolling_std_6",
+    "temp_rise_c",
+    "delta_tj_6",
+    "damage_increment",
+    "cumulative_damage_pct"
+  ],
+  "random_seed": 42,
+  "dependency_versions": {
+    "python": "3.12.10",
+    "scikit_learn": "1.9.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "lightgbm": "4.7.0",
+    "torch": "2.14.1+cu130",
+    "pandas": "2.3.3",
+    "numpy": "2.4.4",
+    "joblib": "1.5.3"
+  },
+  "intended_application": "Track A: Weather-conditioned AC PV power prediction on measured public telemetry.",
+  "metrics": {
+    "mae": 1.0239,
+    "rmse": 1.7221,
+    "r2": 0.8427,
+    "bias": 0.1864,
+    "median_ae": 0.4799,
+    "max_error": 10.2214,
+    "regime_mae": {
+      "low_irr_lt_100": 0.1198,
+      "mid_irr_100_500": 1.6281,
+      "high_irr_ge_500": 1.0971
+    },
+    "per_asset_test_mae": {
+      "INV-1": 1.2955,
+      "INV-2": 1.1805,
+      "INV-3": 0.5939
+    },
+    "loio_mae_by_asset": {
+      "INV-1": 0.8629,
+      "INV-2": 0.7876,
+      "INV-3": 1.659
+    },
+    "loio_mean_mae": 1.1032,
+    "expanding_window_maes": [
+      0.4121,
+      0.7076,
+      0.8201
+    ],
+    "train_s": 0.471,
+    "inference_ms": 65.38,
+    "train_rows": 26838,
+    "test_rows": 13420,
+    "artifact_size_kb": 48086.84
+  },
+  "validation_protocol": "Chronological 80/20 + 3-Fold Expanding + LOIO",
+  "artifact_path": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\models\\artifacts\\zenodo_17775544\\zenodo_17775544__rf_regressor.joblib",
+  "limitations": "Models predict real measured PV AC power from meteorology; internal IGBT Tj is unmeasured in Zenodo 17775544.",
+  "trained_at": "2026-12-09T04:27:07.374071+00:00",
+  "feature_importance": {
+    "irradiance_wm2": 0.06479,
+    "irradiance_ghi_wm2": 0.74545,
+    "ambient_temp_c": 0.00833,
+    "relative_humidity_pct": 0.01325,
+    "wind_speed_ms": 0.01117,
+    "cloud_cover_pct": 0.00968,
+    "rack_area_m2": 0.09548,
+    "hour_utc": 0.04754,
+    "month_utc": 0.00432
+  }
+}

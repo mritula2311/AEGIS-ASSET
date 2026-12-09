@@ -1,0 +1,3021 @@
+{
+  "generated_utc": "2026-12-09T05:26:53.167997+00:00",
+  "seed": 42,
+  "pv_inverter": {
+    "asset_type": "PV_INVERTER",
+    "generated_utc": "2026-12-09T05:31:51.960786+00:00",
+    "track_a_measured_public": {
+      "dataset_id": "zenodo_17775544",
+      "rows": 67096,
+      "provenance": "MEASURED_PUBLIC",
+      "models": [
+        {
+          "id": "zenodo_17775544__catboost_regressor",
+          "name": "CatBoost Regressor",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 0.9915,
+            "rmse": 1.6396,
+            "r2": 0.8574,
+            "bias": 0.1507,
+            "median_ae": 0.5126,
+            "max_error": 9.9577,
+            "regime_mae": {
+              "low_irr_lt_100": 0.1756,
+              "mid_irr_100_500": 1.5481,
+              "high_irr_ge_500": 1.0505
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.2139,
+              "INV-2": 1.1382,
+              "INV-3": 0.6206
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 0.9271,
+              "INV-2": 0.8293,
+              "INV-3": 1.6701
+            },
+            "loio_mean_mae": 1.1422,
+            "expanding_window_maes": [
+              0.4575,
+              0.6993,
+              0.7731
+            ],
+            "train_s": 0.746,
+            "inference_ms": 9.41,
+            "train_rows": 26838,
+            "test_rows": 13420,
+            "artifact_size_kb": 112.17
+          }
+        },
+        {
+          "id": "zenodo_17775544__conformal_histgb",
+          "name": "Split Conformal HistGB (90% Nominal PI)",
+          "category": "Uncertainty Quantification",
+          "metrics": {
+            "mae": 1.1976,
+            "rmse": 1.7801,
+            "r2": 0.8319,
+            "bias": -0.0961,
+            "median_ae": 0.8882,
+            "max_error": 9.6328,
+            "regime_mae": {
+              "low_irr_lt_100": 0.1933,
+              "mid_irr_100_500": 1.5032,
+              "high_irr_ge_500": 1.5055
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.3528,
+              "INV-2": 1.3151,
+              "INV-3": 0.9236
+            },
+            "pi90_coverage": 0.8474,
+            "pi90_width": 4.2797,
+            "conformal_q_hat": 2.1398,
+            "cal_rows": 6710,
+            "test_rows": 13420,
+            "artifact_size_kb": 505.52
+          }
+        },
+        {
+          "id": "zenodo_17775544__cusum_ewma_drift",
+          "name": "CUSUM & EWMA Drift Detector",
+          "category": "Statistical Drift Detection",
+          "metrics": {
+            "ewma_flagged": 14970,
+            "cusum_flagged": 36519,
+            "change_points": 690,
+            "artifact_size_kb": 0.06
+          }
+        },
+        {
+          "id": "zenodo_17775544__elasticnet_regressor",
+          "name": "Elastic Net Regression",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.4698,
+            "rmse": 2.0143,
+            "r2": 0.7848,
+            "bias": 0.2357,
+            "median_ae": 1.0668,
+            "max_error": 9.2911,
+            "regime_mae": {
+              "low_irr_lt_100": 0.7638,
+              "mid_irr_100_500": 1.6457,
+              "high_irr_ge_500": 1.7104
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.3131,
+              "INV-2": 1.1204,
+              "INV-3": 1.9781
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 1.6055,
+              "INV-2": 1.1773,
+              "INV-3": 1.5625
+            },
+            "loio_mean_mae": 1.4484,
+            "expanding_window_maes": [
+              1.0391,
+              1.0993,
+              1.2404
+            ],
+            "train_s": 0.134,
+            "inference_ms": 1.92,
+            "train_rows": 26838,
+            "test_rows": 13420,
+            "artifact_size_kb": 2.11
+          }
+        },
+        {
+          "id": "zenodo_17775544__et_regressor",
+          "name": "Extra Trees Regressor",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 0.9895,
+            "rmse": 1.6699,
+            "r2": 0.8521,
+            "bias": 0.1123,
+            "median_ae": 0.451,
+            "max_error": 9.0766,
+            "regime_mae": {
+              "low_irr_lt_100": 0.1231,
+              "mid_irr_100_500": 1.5737,
+              "high_irr_ge_500": 1.0564
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.269,
+              "INV-2": 1.123,
+              "INV-3": 0.5746
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 0.8607,
+              "INV-2": 0.5908,
+              "INV-3": 1.6525
+            },
+            "loio_mean_mae": 1.0347,
+            "expanding_window_maes": [
+              0.3976,
+              0.6684,
+              0.7532
+            ],
+            "train_s": 0.269,
+            "inference_ms": 29.17,
+            "train_rows": 26838,
+            "test_rows": 13420,
+            "artifact_size_kb": 71888.75
+          }
+        },
+        {
+          "id": "zenodo_17775544__gb_regressor",
+          "name": "Gradient Boosting Regressor",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 0.9657,
+            "rmse": 1.6141,
+            "r2": 0.8618,
+            "bias": 0.1521,
+            "median_ae": 0.4868,
+            "max_error": 9.7806,
+            "regime_mae": {
+              "low_irr_lt_100": 0.207,
+              "mid_irr_100_500": 1.4999,
+              "high_irr_ge_500": 1.0103
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.1697,
+              "INV-2": 1.1379,
+              "INV-3": 0.5878
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 0.9393,
+              "INV-2": 0.8397,
+              "INV-3": 1.6692
+            },
+            "loio_mean_mae": 1.1494,
+            "expanding_window_maes": [
+              0.4647,
+              0.7144,
+              1.2709
+            ],
+            "train_s": 4.826,
+            "inference_ms": 55.1,
+            "train_rows": 26838,
+            "test_rows": 13420,
+            "artifact_size_kb": 226.08
+          }
+        },
+        {
+          "id": "zenodo_17775544__gpr_regressor",
+          "name": "Gaussian Process Regressor (Uncertainty-Aware)",
+          "category": "Probabilistic ML",
+          "metrics": {
+            "mae": 1.2123,
+            "rmse": 1.78,
+            "r2": 0.832,
+            "bias": -0.1323,
+            "median_ae": 0.7574,
+            "max_error": 9.5204,
+            "regime_mae": {
+              "low_irr_lt_100": 0.4803,
+              "mid_irr_100_500": 1.6698,
+              "high_irr_ge_500": 1.2913
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.4793,
+              "INV-2": 1.3249,
+              "INV-3": 0.8311
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 0.8395,
+              "INV-2": 0.8168,
+              "INV-3": 1.4426
+            },
+            "loio_mean_mae": 1.033,
+            "mean_pred_std": 1.446,
+            "pi95_coverage": 0.908,
+            "pi95_width": 5.6684,
+            "train_s": 3.762,
+            "inference_ms": 462.55,
+            "train_rows": 600,
+            "test_rows": 13420,
+            "artifact_size_kb": 2872.2
+          }
+        },
+        {
+          "id": "zenodo_17775544__gru_dl",
+          "name": "GRU Temporal Regressor (PyTorch)",
+          "category": "Temporal Deep Learning",
+          "metrics": {
+            "mae": 1.4997,
+            "rmse": 2.1265,
+            "r2": 0.7545,
+            "bias": 0.5751,
+            "median_ae": 1.1401,
+            "max_error": 9.9307,
+            "per_asset_test_mae": {
+              "INV-1": 1.5535,
+              "INV-2": 1.4394,
+              "INV-3": 1.5063
+            },
+            "param_count": 22657,
+            "train_s": 11.784,
+            "inference_ms": 18.01,
+            "seq_len": 12,
+            "best_epoch": 5,
+            "device": "cuda",
+            "train_sequences": 18934,
+            "test_sequences": 12020,
+            "artifact_size_kb": 91.99
+          }
+        },
+        {
+          "id": "zenodo_17775544__histgb_regressor",
+          "name": "HistGradientBoosting Regressor",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 0.9938,
+            "rmse": 1.6431,
+            "r2": 0.8568,
+            "bias": 0.1309,
+            "median_ae": 0.5175,
+            "max_error": 10.3488,
+            "regime_mae": {
+              "low_irr_lt_100": 0.219,
+              "mid_irr_100_500": 1.5248,
+              "high_irr_ge_500": 1.0483
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.2311,
+              "INV-2": 1.1349,
+              "INV-3": 0.6137
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 0.87,
+              "INV-2": 0.7971,
+              "INV-3": 1.6556
+            },
+            "loio_mean_mae": 1.1076,
+            "expanding_window_maes": [
+              0.4353,
+              0.6698,
+              0.7628
+            ],
+            "train_s": 3.364,
+            "inference_ms": 56.04,
+            "train_rows": 26838,
+            "test_rows": 13420,
+            "artifact_size_kb": 505.66
+          }
+        },
+        {
+          "id": "zenodo_17775544__hybrid_residual",
+          "name": "Hybrid (Physics + ML Residual)",
+          "category": "Hybrid Physics-ML",
+          "metrics": {
+            "mae": 1.1784,
+            "rmse": 1.868,
+            "r2": 0.8149,
+            "bias": 0.1077,
+            "median_ae": 0.6008,
+            "max_error": 9.8126,
+            "regime_mae": {
+              "low_irr_lt_100": 0.2141,
+              "mid_irr_100_500": 1.9542,
+              "high_irr_ge_500": 1.175
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.4971,
+              "INV-2": 1.3035,
+              "INV-3": 0.7325
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 0.6828,
+              "INV-2": 0.6329,
+              "INV-3": 0.5619
+            },
+            "loio_mean_mae": 0.6259,
+            "train_s": 1.582,
+            "inference_ms": 60.88,
+            "train_rows": 26838,
+            "test_rows": 13420,
+            "artifact_size_kb": 507.35
+          }
+        },
+        {
+          "id": "zenodo_17775544__isolation_forest",
+          "name": "Isolation Forest Anomaly Detector",
+          "category": "Anomaly Detection",
+          "metrics": {
+            "flagged_rows": 2734,
+            "flagged_pct": 4.07,
+            "artifact_size_kb": 1404.07
+          }
+        },
+        {
+          "id": "zenodo_17775544__lasso_regressor",
+          "name": "Lasso Regression",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.4697,
+            "rmse": 2.0292,
+            "r2": 0.7816,
+            "bias": 0.2851,
+            "median_ae": 1.0491,
+            "max_error": 9.2724,
+            "regime_mae": {
+              "low_irr_lt_100": 0.7444,
+              "mid_irr_100_500": 1.6569,
+              "high_irr_ge_500": 1.7129
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.2841,
+              "INV-2": 1.1056,
+              "INV-3": 2.022
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 1.5967,
+              "INV-2": 1.1715,
+              "INV-3": 1.5926
+            },
+            "loio_mean_mae": 1.4536,
+            "expanding_window_maes": [
+              1.0013,
+              1.0982,
+              1.3663
+            ],
+            "train_s": 0.232,
+            "inference_ms": 1.75,
+            "train_rows": 26838,
+            "test_rows": 13420,
+            "artifact_size_kb": 2.11
+          }
+        },
+        {
+          "id": "zenodo_17775544__lightgbm_regressor",
+          "name": "LightGBM Regressor",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 0.9821,
+            "rmse": 1.6138,
+            "r2": 0.8619,
+            "bias": 0.1164,
+            "median_ae": 0.5367,
+            "max_error": 10.0639,
+            "regime_mae": {
+              "low_irr_lt_100": 0.2209,
+              "mid_irr_100_500": 1.4758,
+              "high_irr_ge_500": 1.053
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.2146,
+              "INV-2": 1.1328,
+              "INV-3": 0.5971
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 0.8702,
+              "INV-2": 0.7955,
+              "INV-3": 1.6557
+            },
+            "loio_mean_mae": 1.1071,
+            "expanding_window_maes": [
+              0.4308,
+              0.6921,
+              0.832
+            ],
+            "train_s": 0.393,
+            "inference_ms": 14.54,
+            "train_rows": 26838,
+            "test_rows": 13420,
+            "artifact_size_kb": 391.11
+          }
+        },
+        {
+          "id": "zenodo_17775544__linear_regressor",
+          "name": "Ridge Regression",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.4819,
+            "rmse": 2.0201,
+            "r2": 0.7836,
+            "bias": 0.0924,
+            "median_ae": 1.0892,
+            "max_error": 9.3694,
+            "regime_mae": {
+              "low_irr_lt_100": 0.9948,
+              "mid_irr_100_500": 1.5697,
+              "high_irr_ge_500": 1.6688
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.2964,
+              "INV-2": 1.1186,
+              "INV-3": 2.0332
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 1.5772,
+              "INV-2": 1.1488,
+              "INV-3": 1.6187
+            },
+            "loio_mean_mae": 1.4482,
+            "expanding_window_maes": [
+              1.2924,
+              1.1387,
+              1.4195
+            ],
+            "train_s": 0.011,
+            "inference_ms": 1.65,
+            "train_rows": 26838,
+            "test_rows": 13420,
+            "artifact_size_kb": 2.04
+          }
+        },
+        {
+          "id": "zenodo_17775544__lof_detector",
+          "name": "Local Outlier Factor (Novelty Detector)",
+          "category": "Anomaly Detection",
+          "metrics": {
+            "flagged_pct_sampled": 6.52,
+            "artifact_size_kb": 907.84
+          }
+        },
+        {
+          "id": "zenodo_17775544__lstm_dl",
+          "name": "LSTM Temporal Regressor (PyTorch)",
+          "category": "Temporal Deep Learning",
+          "metrics": {
+            "mae": 1.4479,
+            "rmse": 2.0947,
+            "r2": 0.7618,
+            "bias": 0.0169,
+            "median_ae": 1.0012,
+            "max_error": 10.1715,
+            "per_asset_test_mae": {
+              "INV-1": 1.8149,
+              "INV-2": 1.5882,
+              "INV-3": 0.9384
+            },
+            "param_count": 30193,
+            "train_s": 9.998,
+            "inference_ms": 82.87,
+            "seq_len": 12,
+            "best_epoch": 3,
+            "device": "cuda",
+            "train_sequences": 18934,
+            "test_sequences": 12020,
+            "artifact_size_kb": 121.43
+          }
+        },
+        {
+          "id": "zenodo_17775544__ocsvm_detector",
+          "name": "One-Class SVM Anomaly Detector",
+          "category": "Anomaly Detection",
+          "metrics": {
+            "flagged_pct_sampled": 39.93,
+            "artifact_size_kb": 13.04
+          }
+        },
+        {
+          "id": "zenodo_17775544__ols_regressor",
+          "name": "Linear Regression (OLS)",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.482,
+            "rmse": 2.0202,
+            "r2": 0.7836,
+            "bias": 0.0924,
+            "median_ae": 1.0892,
+            "max_error": 9.3695,
+            "regime_mae": {
+              "low_irr_lt_100": 0.995,
+              "mid_irr_100_500": 1.5697,
+              "high_irr_ge_500": 1.6687
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.2964,
+              "INV-2": 1.1186,
+              "INV-3": 2.0333
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 1.5771,
+              "INV-2": 1.1488,
+              "INV-3": 1.6189
+            },
+            "loio_mean_mae": 1.4483,
+            "expanding_window_maes": [
+              1.292,
+              1.1388,
+              1.4219
+            ],
+            "train_s": 0.02,
+            "inference_ms": 2.39,
+            "train_rows": 26838,
+            "test_rows": 13420,
+            "artifact_size_kb": 2.15
+          }
+        },
+        {
+          "id": "zenodo_17775544__patchtst_dl",
+          "name": "PatchTST Patch Transformer (PyTorch)",
+          "category": "Temporal Deep Learning",
+          "metrics": {
+            "mae": 1.4199,
+            "rmse": 1.9763,
+            "r2": 0.788,
+            "bias": 0.1722,
+            "median_ae": 1.1092,
+            "max_error": 9.6069,
+            "per_asset_test_mae": {
+              "INV-1": 1.5484,
+              "INV-2": 1.4325,
+              "INV-3": 1.2783
+            },
+            "param_count": 39745,
+            "train_s": 19.802,
+            "inference_ms": 14.86,
+            "seq_len": 12,
+            "best_epoch": 6,
+            "device": "cuda",
+            "train_sequences": 18934,
+            "test_sequences": 12020,
+            "artifact_size_kb": 191.29
+          }
+        },
+        {
+          "id": "zenodo_17775544__physics_baseline",
+          "name": "Physics Baseline (kW)",
+          "category": "Physics Baseline",
+          "metrics": {
+            "mae": 1.2376,
+            "rmse": 1.8547,
+            "r2": 0.8176,
+            "bias": 0.8287,
+            "median_ae": 0.8395,
+            "max_error": 9.9725,
+            "regime_mae": {
+              "low_irr_lt_100": 0.098,
+              "mid_irr_100_500": 1.9991,
+              "high_irr_ge_500": 1.3299
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.3376,
+              "INV-2": 1.2946,
+              "INV-3": 1.08
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 1.559,
+              "INV-2": 1.398,
+              "INV-3": 0.9863
+            },
+            "loio_mean_mae": 1.3144,
+            "train_rows": 26838,
+            "test_rows": 13420,
+            "artifact_size_kb": 0.28
+          }
+        },
+        {
+          "id": "zenodo_17775544__quantile_gb",
+          "name": "Quantile Gradient Boosting (80% PI)",
+          "category": "Uncertainty Quantification",
+          "metrics": {
+            "mae": 1.0108,
+            "rmse": 1.6366,
+            "r2": 0.8579,
+            "bias": 0.1209,
+            "median_ae": 0.613,
+            "max_error": 9.3817,
+            "regime_mae": {
+              "low_irr_lt_100": 0.1314,
+              "mid_irr_100_500": 1.4914,
+              "high_irr_ge_500": 1.1483
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.2436,
+              "INV-2": 1.1096,
+              "INV-3": 0.6776
+            },
+            "pi80_coverage": 0.8365,
+            "pi80_width": 5.7638,
+            "train_rows": 26838,
+            "test_rows": 13420,
+            "artifact_size_kb": 585.93
+          }
+        },
+        {
+          "id": "zenodo_17775544__rf_regressor",
+          "name": "Random Forest Regressor",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.0239,
+            "rmse": 1.7221,
+            "r2": 0.8427,
+            "bias": 0.1864,
+            "median_ae": 0.4799,
+            "max_error": 10.2214,
+            "regime_mae": {
+              "low_irr_lt_100": 0.1198,
+              "mid_irr_100_500": 1.6281,
+              "high_irr_ge_500": 1.0971
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.2955,
+              "INV-2": 1.1805,
+              "INV-3": 0.5939
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 0.8629,
+              "INV-2": 0.7876,
+              "INV-3": 1.659
+            },
+            "loio_mean_mae": 1.1032,
+            "expanding_window_maes": [
+              0.4121,
+              0.7076,
+              0.8201
+            ],
+            "train_s": 0.471,
+            "inference_ms": 65.38,
+            "train_rows": 26838,
+            "test_rows": 13420,
+            "artifact_size_kb": 48086.84
+          }
+        },
+        {
+          "id": "zenodo_17775544__svr_regressor",
+          "name": "Support Vector Regression (RBF)",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.3409,
+            "rmse": 1.9674,
+            "r2": 0.7947,
+            "bias": -0.3456,
+            "median_ae": 0.8462,
+            "max_error": 9.271,
+            "regime_mae": {
+              "low_irr_lt_100": 0.4214,
+              "mid_irr_100_500": 1.5578,
+              "high_irr_ge_500": 1.6617
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.725,
+              "INV-2": 1.4315,
+              "INV-3": 0.8639
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 0.9768,
+              "INV-2": 0.7657,
+              "INV-3": 2.3058
+            },
+            "loio_mean_mae": 1.3494,
+            "train_s": 0.073,
+            "inference_ms": 1112.26,
+            "train_rows": 1917,
+            "test_rows": 13420,
+            "artifact_size_kb": 98.84
+          }
+        },
+        {
+          "id": "zenodo_17775544__tcn_dl",
+          "name": "TCN Causal Dilated Regressor (PyTorch)",
+          "category": "Temporal Deep Learning",
+          "metrics": {
+            "mae": 1.5474,
+            "rmse": 2.2095,
+            "r2": 0.735,
+            "bias": 0.6031,
+            "median_ae": 1.0469,
+            "max_error": 9.9167,
+            "per_asset_test_mae": {
+              "INV-1": 1.6421,
+              "INV-2": 1.4878,
+              "INV-3": 1.5123
+            },
+            "param_count": 16769,
+            "train_s": 29.966,
+            "inference_ms": 55.03,
+            "seq_len": 12,
+            "best_epoch": 9,
+            "device": "cuda",
+            "train_sequences": 18934,
+            "test_sequences": 12020,
+            "artifact_size_kb": 73.08
+          }
+        },
+        {
+          "id": "zenodo_17775544__transformer_dl",
+          "name": "Encoder-Only Transformer (PyTorch)",
+          "category": "Temporal Deep Learning",
+          "metrics": {
+            "mae": 1.3278,
+            "rmse": 1.8909,
+            "r2": 0.8059,
+            "bias": -0.195,
+            "median_ae": 1.0114,
+            "max_error": 9.3468,
+            "per_asset_test_mae": {
+              "INV-1": 1.6023,
+              "INV-2": 1.4027,
+              "INV-3": 0.9771
+            },
+            "param_count": 38449,
+            "train_s": 23.378,
+            "inference_ms": 22.19,
+            "seq_len": 12,
+            "best_epoch": 5,
+            "device": "cuda",
+            "train_sequences": 18934,
+            "test_sequences": 12020,
+            "artifact_size_kb": 186.33
+          }
+        },
+        {
+          "id": "zenodo_17775544__xgb_regressor",
+          "name": "XGBoost Regressor",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 0.9993,
+            "rmse": 1.6402,
+            "r2": 0.8573,
+            "bias": 0.1614,
+            "median_ae": 0.5113,
+            "max_error": 10.4415,
+            "regime_mae": {
+              "low_irr_lt_100": 0.2505,
+              "mid_irr_100_500": 1.5546,
+              "high_irr_ge_500": 1.026
+            },
+            "per_asset_test_mae": {
+              "INV-1": 1.189,
+              "INV-2": 1.1654,
+              "INV-3": 0.642
+            },
+            "loio_mae_by_asset": {
+              "INV-1": 0.8925,
+              "INV-2": 1.6755,
+              "INV-3": 1.6583
+            },
+            "loio_mean_mae": 1.4088,
+            "expanding_window_maes": [
+              0.4323,
+              0.708,
+              0.8106
+            ],
+            "train_s": 2.931,
+            "inference_ms": 6.39,
+            "train_rows": 26838,
+            "test_rows": 13420,
+            "artifact_size_kb": 326.64
+          }
+        }
+      ],
+      "regime_holdout": [
+        {
+          "model": "Ridge Regression",
+          "holdout": "High-Irradiance >=600 W/m2",
+          "mae": 2.9648,
+          "rmse": 3.7503,
+          "r2": -0.6932,
+          "bias": 1.8111,
+          "physical_violations": 0
+        },
+        {
+          "model": "Random Forest",
+          "holdout": "High-Irradiance >=600 W/m2",
+          "mae": 2.3937,
+          "rmse": 2.9498,
+          "r2": -0.0475,
+          "bias": -0.1643,
+          "physical_violations": 0
+        },
+        {
+          "model": "HistGradientBoosting",
+          "holdout": "High-Irradiance >=600 W/m2",
+          "mae": 2.2863,
+          "rmse": 2.7749,
+          "r2": 0.073,
+          "bias": 0.4581,
+          "physical_violations": 0
+        }
+      ],
+      "robustness_histgb": [
+        {
+          "scenario": "CLEAN_BASELINE",
+          "mae": 0.869,
+          "delta_mae": 0.0
+        },
+        {
+          "scenario": "MISSING_20PCT_IMPUTED",
+          "mae": 1.0333,
+          "delta_mae": 0.1643
+        },
+        {
+          "scenario": "NOISE_25PCT_STD",
+          "mae": 0.8988,
+          "delta_mae": 0.0298
+        },
+        {
+          "scenario": "DRIFT_PLUS_0.5_STD",
+          "mae": 0.9235,
+          "delta_mae": 0.0546
+        },
+        {
+          "scenario": "STUCK_SENSOR_50PCT",
+          "mae": 1.2589,
+          "delta_mae": 0.39
+        },
+        {
+          "scenario": "TIME_SHIFT_2_STEPS",
+          "mae": 0.8597,
+          "delta_mae": -0.0093
+        }
+      ],
+      "ai_transformer_and_pinn_benchmark": [
+        {
+          "model": "LSTM",
+          "arch_id": "lstm",
+          "mae": 1.3444,
+          "rmse": 1.8446,
+          "r2": 0.8143,
+          "smape_pct": 54.657,
+          "bias": 0.1353,
+          "median_ae": 0.977,
+          "max_error": 7.6848,
+          "pinball_loss": null,
+          "pi80_coverage": null,
+          "per_asset_test_mae": {
+            "INV-1": 1.6752,
+            "INV-2": 1.4437,
+            "INV-3": 0.9127
+          },
+          "param_count": 30193,
+          "train_s": 8.037,
+          "inference_ms": 80.86,
+          "seq_len": 12,
+          "best_epoch": 3,
+          "device": "cuda",
+          "train_sequences": 18769,
+          "test_sequences": 11962
+        },
+        {
+          "model": "CNN-LSTM",
+          "arch_id": "cnn_lstm",
+          "mae": 1.2459,
+          "rmse": 1.6985,
+          "r2": 0.8425,
+          "smape_pct": 61.682,
+          "bias": 0.2942,
+          "median_ae": 0.9672,
+          "max_error": 8.3026,
+          "pinball_loss": null,
+          "pi80_coverage": null,
+          "per_asset_test_mae": {
+            "INV-1": 1.4343,
+            "INV-2": 1.2373,
+            "INV-3": 1.0653
+          },
+          "param_count": 16689,
+          "train_s": 9.532,
+          "inference_ms": 23.13,
+          "seq_len": 12,
+          "best_epoch": 4,
+          "device": "cuda",
+          "train_sequences": 18769,
+          "test_sequences": 11962
+        },
+        {
+          "model": "Vanilla Transformer Encoder",
+          "arch_id": "transformer_encoder",
+          "mae": 1.2322,
+          "rmse": 1.6341,
+          "r2": 0.8542,
+          "smape_pct": 61.777,
+          "bias": -0.1772,
+          "median_ae": 0.9584,
+          "max_error": 8.0976,
+          "pinball_loss": null,
+          "pi80_coverage": null,
+          "per_asset_test_mae": {
+            "INV-1": 1.4937,
+            "INV-2": 1.299,
+            "INV-3": 0.9026
+          },
+          "param_count": 38449,
+          "train_s": 21.115,
+          "inference_ms": 22.23,
+          "seq_len": 12,
+          "best_epoch": 4,
+          "device": "cuda",
+          "train_sequences": 18769,
+          "test_sequences": 11962
+        },
+        {
+          "model": "Informer (ProbSparse)",
+          "arch_id": "informer",
+          "mae": 1.2996,
+          "rmse": 1.7216,
+          "r2": 0.8382,
+          "smape_pct": 54.841,
+          "bias": 0.0892,
+          "median_ae": 1.0787,
+          "max_error": 7.9977,
+          "pinball_loss": null,
+          "pi80_coverage": null,
+          "per_asset_test_mae": {
+            "INV-1": 1.5099,
+            "INV-2": 1.3958,
+            "INV-3": 0.992
+          },
+          "param_count": 27169,
+          "train_s": 16.454,
+          "inference_ms": 90.44,
+          "seq_len": 12,
+          "best_epoch": 3,
+          "device": "cuda",
+          "train_sequences": 18769,
+          "test_sequences": 11962
+        },
+        {
+          "model": "Autoformer (Decomp+AutoCorr)",
+          "arch_id": "autoformer",
+          "mae": 1.5024,
+          "rmse": 1.9762,
+          "r2": 0.7868,
+          "smape_pct": 67.31,
+          "bias": 0.2241,
+          "median_ae": 1.1433,
+          "max_error": 8.8056,
+          "pinball_loss": null,
+          "pi80_coverage": null,
+          "per_asset_test_mae": {
+            "INV-1": 1.2112,
+            "INV-2": 1.0997,
+            "INV-3": 2.199
+          },
+          "param_count": 19297,
+          "train_s": 131.4,
+          "inference_ms": 6060.15,
+          "seq_len": 12,
+          "best_epoch": 2,
+          "device": "cuda",
+          "train_sequences": 18769,
+          "test_sequences": 11962
+        },
+        {
+          "model": "FEDformer (Fourier Modes)",
+          "arch_id": "fedformer",
+          "mae": 1.564,
+          "rmse": 2.0897,
+          "r2": 0.7616,
+          "smape_pct": 67.682,
+          "bias": 0.7181,
+          "median_ae": 1.1997,
+          "max_error": 9.441,
+          "pinball_loss": null,
+          "pi80_coverage": null,
+          "per_asset_test_mae": {
+            "INV-1": 1.1364,
+            "INV-2": 1.1901,
+            "INV-3": 2.3686
+          },
+          "param_count": 39985,
+          "train_s": 7.961,
+          "inference_ms": 85.25,
+          "seq_len": 12,
+          "best_epoch": 1,
+          "device": "cuda",
+          "train_sequences": 18769,
+          "test_sequences": 11962
+        },
+        {
+          "model": "PatchTST",
+          "arch_id": "patchtst",
+          "mae": 1.2006,
+          "rmse": 1.6101,
+          "r2": 0.8585,
+          "smape_pct": 58.849,
+          "bias": 0.1718,
+          "median_ae": 1.0247,
+          "max_error": 8.5673,
+          "pinball_loss": null,
+          "pi80_coverage": null,
+          "per_asset_test_mae": {
+            "INV-1": 1.3566,
+            "INV-2": 1.2212,
+            "INV-3": 1.0233
+          },
+          "param_count": 39745,
+          "train_s": 28.007,
+          "inference_ms": 15.82,
+          "seq_len": 12,
+          "best_epoch": 8,
+          "device": "cuda",
+          "train_sequences": 18769,
+          "test_sequences": 11962
+        },
+        {
+          "model": "Temporal Fusion Transformer (TFT)",
+          "arch_id": "tft",
+          "mae": 1.2648,
+          "rmse": 1.7176,
+          "r2": 0.839,
+          "smape_pct": 62.305,
+          "bias": 0.0897,
+          "median_ae": 0.9773,
+          "max_error": 7.9714,
+          "pinball_loss": 0.4059,
+          "pi80_coverage": 0.6681,
+          "per_asset_test_mae": {
+            "INV-1": 1.5374,
+            "INV-2": 1.3848,
+            "INV-3": 0.8706
+          },
+          "param_count": 41373,
+          "train_s": 18.916,
+          "inference_ms": 17.8,
+          "seq_len": 12,
+          "best_epoch": 2,
+          "device": "cuda",
+          "train_sequences": 18769,
+          "test_sequences": 11962
+        },
+        {
+          "model": "iTransformer (Variate Attention)",
+          "arch_id": "itransformer",
+          "mae": 1.3181,
+          "rmse": 1.7946,
+          "r2": 0.8242,
+          "smape_pct": 57.443,
+          "bias": -0.1726,
+          "median_ae": 0.9827,
+          "max_error": 8.9577,
+          "pinball_loss": null,
+          "pi80_coverage": null,
+          "per_asset_test_mae": {
+            "INV-1": 1.6167,
+            "INV-2": 1.4111,
+            "INV-3": 0.925
+          },
+          "param_count": 38977,
+          "train_s": 16.861,
+          "inference_ms": 19.43,
+          "seq_len": 12,
+          "best_epoch": 4,
+          "device": "cuda",
+          "train_sequences": 18769,
+          "test_sequences": 11962
+        },
+        {
+          "model": "PINN (Monotonic Physics Loss)",
+          "arch_id": "pinn",
+          "mae": 1.4588,
+          "rmse": 1.9216,
+          "r2": 0.7984,
+          "smape_pct": 64.721,
+          "bias": 0.3127,
+          "median_ae": 1.2154,
+          "max_error": 8.1516,
+          "pinball_loss": null,
+          "pi80_coverage": null,
+          "per_asset_test_mae": {
+            "INV-1": 1.6513,
+            "INV-2": 1.474,
+            "INV-3": 1.2502
+          },
+          "param_count": 2881,
+          "train_s": 15.118,
+          "inference_ms": 2.97,
+          "seq_len": 12,
+          "best_epoch": 10,
+          "device": "cuda",
+          "train_sequences": 18769,
+          "test_sequences": 11962
+        }
+      ],
+      "rul_validation_status": "NOT_TESTABLE",
+      "rul_validation_reason": "Zenodo 17775544 measures AC power and weather ONLY; zero field IGBT Tj, R_th, or failure/EOL labels exist."
+    },
+    "track_b_synthetic_benchmark": {
+      "dataset_id": "synthetic_pv_benchmark",
+      "rows": 12000,
+      "provenance": "SYNTHETIC_PROXY",
+      "models": [
+        {
+          "id": "synthetic_pv_benchmark__catboost_fault_classifier",
+          "name": "CatBoost Fault Classifier",
+          "category": "Fault Classification",
+          "metrics": {
+            "accuracy": 0.9817,
+            "balanced_accuracy": 0.6447,
+            "macro_precision": 0.8885,
+            "macro_recall": 0.6447,
+            "macro_f1": 0.7207,
+            "train_s": 1.177,
+            "test_rows": 2400,
+            "artifact_size_kb": 231.36
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__catboost_regressor",
+          "name": "CatBoost Regressor",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.7555,
+            "rmse": 2.1982,
+            "r2": 0.8375,
+            "bias": -0.0119,
+            "median_ae": 1.4699,
+            "max_error": 7.0063,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7479,
+              "mid_irr_100_500": 1.7906,
+              "high_irr_ge_500": 1.6997
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.6731,
+              "INV-02": 1.7869,
+              "INV-03": 1.7483,
+              "INV-04": 1.8122,
+              "INV-05": 1.7569
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 1.7645,
+              "INV-02": 1.8545,
+              "INV-03": 1.957,
+              "INV-04": 1.8002,
+              "INV-05": 1.7483
+            },
+            "loio_mean_mae": 1.8249,
+            "expanding_window_maes": [
+              2.1066,
+              1.7603,
+              1.9165
+            ],
+            "train_s": 0.664,
+            "inference_ms": 1.23,
+            "train_rows": 9600,
+            "test_rows": 2400,
+            "artifact_size_kb": 113.88
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__conformal_histgb",
+          "name": "Split Conformal HistGB (90% Nominal PI)",
+          "category": "Uncertainty Quantification",
+          "metrics": {
+            "mae": 1.7792,
+            "rmse": 2.2323,
+            "r2": 0.8324,
+            "bias": -0.013,
+            "median_ae": 1.5119,
+            "max_error": 6.7157,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7753,
+              "mid_irr_100_500": 1.7928,
+              "high_irr_ge_500": 1.7612
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.7114,
+              "INV-02": 1.8125,
+              "INV-03": 1.7532,
+              "INV-04": 1.8338,
+              "INV-05": 1.785
+            },
+            "pi90_coverage": 0.9087,
+            "pi90_width": 7.6343,
+            "conformal_q_hat": 3.8171,
+            "cal_rows": 2400,
+            "test_rows": 2400,
+            "artifact_size_kb": 521.0
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__cusum_ewma_drift",
+          "name": "CUSUM & EWMA Drift Detector",
+          "category": "Statistical Drift Detection",
+          "metrics": {
+            "ewma_flagged": 2547,
+            "cusum_flagged": 7110,
+            "change_points": 320,
+            "artifact_size_kb": 0.06
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__elasticnet_regressor",
+          "name": "Elastic Net Regression",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.7507,
+            "rmse": 2.1909,
+            "r2": 0.8386,
+            "bias": 0.0029,
+            "median_ae": 1.4731,
+            "max_error": 6.9673,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7425,
+              "mid_irr_100_500": 1.7875,
+              "high_irr_ge_500": 1.693
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.6602,
+              "INV-02": 1.7796,
+              "INV-03": 1.7485,
+              "INV-04": 1.8011,
+              "INV-05": 1.764
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 1.7583,
+              "INV-02": 1.7866,
+              "INV-03": 1.9466,
+              "INV-04": 1.7959,
+              "INV-05": 1.7297
+            },
+            "loio_mean_mae": 1.8034,
+            "expanding_window_maes": [
+              2.0853,
+              1.7407,
+              1.8075
+            ],
+            "train_s": 0.015,
+            "inference_ms": 1.84,
+            "train_rows": 9600,
+            "test_rows": 2400,
+            "artifact_size_kb": 2.66
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__et_fault_classifier",
+          "name": "Extra Trees Fault Classifier",
+          "category": "Fault Classification",
+          "metrics": {
+            "accuracy": 0.9821,
+            "balanced_accuracy": 0.6467,
+            "macro_precision": 0.7963,
+            "macro_recall": 0.6467,
+            "macro_f1": 0.7028,
+            "train_s": 0.259,
+            "test_rows": 2400,
+            "artifact_size_kb": 14191.07
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__et_regressor",
+          "name": "Extra Trees Regressor",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.782,
+            "rmse": 2.2286,
+            "r2": 0.833,
+            "bias": 0.009,
+            "median_ae": 1.4961,
+            "max_error": 7.2129,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7873,
+              "mid_irr_100_500": 1.7987,
+              "high_irr_ge_500": 1.7196
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.6818,
+              "INV-02": 1.8293,
+              "INV-03": 1.7521,
+              "INV-04": 1.8537,
+              "INV-05": 1.7928
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 1.7881,
+              "INV-02": 1.898,
+              "INV-03": 1.9806,
+              "INV-04": 1.8323,
+              "INV-05": 1.7815
+            },
+            "loio_mean_mae": 1.8561,
+            "expanding_window_maes": [
+              2.1173,
+              1.7884,
+              2.0169
+            ],
+            "train_s": 0.211,
+            "inference_ms": 37.82,
+            "train_rows": 9600,
+            "test_rows": 2400,
+            "artifact_size_kb": 33014.43
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__gb_fault_classifier",
+          "name": "Gradient Boosting Fault Classifier",
+          "category": "Fault Classification",
+          "metrics": {
+            "accuracy": 0.9808,
+            "balanced_accuracy": 0.7211,
+            "macro_precision": 0.813,
+            "macro_recall": 0.7211,
+            "macro_f1": 0.7606,
+            "train_s": 19.102,
+            "test_rows": 2400,
+            "artifact_size_kb": 495.69
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__gb_regressor",
+          "name": "Gradient Boosting Regressor",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.7541,
+            "rmse": 2.1991,
+            "r2": 0.8374,
+            "bias": -0.0239,
+            "median_ae": 1.4697,
+            "max_error": 6.8437,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7459,
+              "mid_irr_100_500": 1.7843,
+              "high_irr_ge_500": 1.7132
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.6621,
+              "INV-02": 1.799,
+              "INV-03": 1.7453,
+              "INV-04": 1.8076,
+              "INV-05": 1.7567
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 1.7663,
+              "INV-02": 1.8242,
+              "INV-03": 1.9552,
+              "INV-04": 1.8001,
+              "INV-05": 1.7488
+            },
+            "loio_mean_mae": 1.8189,
+            "expanding_window_maes": [
+              2.1142,
+              1.7685,
+              1.8854
+            ],
+            "train_s": 5.162,
+            "inference_ms": 4.85,
+            "train_rows": 9600,
+            "test_rows": 2400,
+            "artifact_size_kb": 221.92
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__gpr_regressor",
+          "name": "Gaussian Process Regressor (Uncertainty-Aware)",
+          "category": "Probabilistic ML",
+          "metrics": {
+            "mae": 1.7508,
+            "rmse": 2.1961,
+            "r2": 0.8378,
+            "bias": 0.1239,
+            "median_ae": 1.4651,
+            "max_error": 7.012,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7361,
+              "mid_irr_100_500": 1.7945,
+              "high_irr_ge_500": 1.702
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.6746,
+              "INV-02": 1.776,
+              "INV-03": 1.7607,
+              "INV-04": 1.7743,
+              "INV-05": 1.7682
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 1.8255,
+              "INV-02": 1.8249,
+              "INV-03": 1.8406,
+              "INV-04": 1.792,
+              "INV-05": 1.7994
+            },
+            "loio_mean_mae": 1.8165,
+            "mean_pred_std": 2.3959,
+            "pi95_coverage": 0.9658,
+            "pi95_width": 9.392,
+            "train_s": 5.523,
+            "inference_ms": 48.27,
+            "train_rows": 600,
+            "test_rows": 2400,
+            "artifact_size_kb": 2900.82
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__gru_dl",
+          "name": "GRU Temporal Regressor (PyTorch)",
+          "category": "Temporal Deep Learning",
+          "metrics": {
+            "mae": 1.7563,
+            "rmse": 2.2061,
+            "r2": 0.8384,
+            "bias": 0.0593,
+            "median_ae": 1.4729,
+            "max_error": 6.9608,
+            "per_asset_test_mae": {
+              "INV-01": 1.6498,
+              "INV-02": 1.8047,
+              "INV-03": 1.7609,
+              "INV-04": 1.7894,
+              "INV-05": 1.7768
+            },
+            "param_count": 23521,
+            "train_s": 6.857,
+            "inference_ms": 2.66,
+            "seq_len": 12,
+            "best_epoch": 15,
+            "device": "cuda",
+            "train_sequences": 8105,
+            "test_sequences": 2345,
+            "artifact_size_kb": 95.67
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__histgb_regressor",
+          "name": "HistGradientBoosting Regressor",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.7689,
+            "rmse": 2.2215,
+            "r2": 0.8341,
+            "bias": -0.0143,
+            "median_ae": 1.4904,
+            "max_error": 6.9784,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7561,
+              "mid_irr_100_500": 1.791,
+              "high_irr_ge_500": 1.7657
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.6926,
+              "INV-02": 1.8157,
+              "INV-03": 1.7543,
+              "INV-04": 1.8233,
+              "INV-05": 1.7585
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 1.7978,
+              "INV-02": 1.8403,
+              "INV-03": 1.9691,
+              "INV-04": 1.8165,
+              "INV-05": 1.7621
+            },
+            "loio_mean_mae": 1.8372,
+            "expanding_window_maes": [
+              2.1463,
+              1.798,
+              1.9018
+            ],
+            "train_s": 1.312,
+            "inference_ms": 9.95,
+            "train_rows": 9600,
+            "test_rows": 2400,
+            "artifact_size_kb": 520.87
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__hybrid_residual",
+          "name": "Hybrid (Physics + ML Residual)",
+          "category": "Hybrid Physics-ML",
+          "metrics": {
+            "mae": 1.7804,
+            "rmse": 2.2261,
+            "r2": 0.8334,
+            "bias": -0.0083,
+            "median_ae": 1.5063,
+            "max_error": 7.4533,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7707,
+              "mid_irr_100_500": 1.8143,
+              "high_irr_ge_500": 1.7359
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.706,
+              "INV-02": 1.8139,
+              "INV-03": 1.8032,
+              "INV-04": 1.824,
+              "INV-05": 1.7549
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 1.7728,
+              "INV-02": 1.7622,
+              "INV-03": 1.9707,
+              "INV-04": 1.7994,
+              "INV-05": 1.7424
+            },
+            "loio_mean_mae": 1.8095,
+            "train_s": 0.408,
+            "inference_ms": 8.01,
+            "train_rows": 9600,
+            "test_rows": 2400,
+            "artifact_size_kb": 523.07
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__isolation_forest",
+          "name": "Isolation Forest Anomaly Detector",
+          "category": "Anomaly Detection",
+          "metrics": {
+            "flagged_rows": 497,
+            "flagged_pct": 4.14,
+            "artifact_size_kb": 1255.38
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__lasso_regressor",
+          "name": "Lasso Regression",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.7431,
+            "rmse": 2.1814,
+            "r2": 0.84,
+            "bias": -0.0057,
+            "median_ae": 1.4445,
+            "max_error": 7.1149,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7354,
+              "mid_irr_100_500": 1.7806,
+              "high_irr_ge_500": 1.6814
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.6569,
+              "INV-02": 1.775,
+              "INV-03": 1.7435,
+              "INV-04": 1.7821,
+              "INV-05": 1.7578
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 1.7459,
+              "INV-02": 1.7394,
+              "INV-03": 1.9434,
+              "INV-04": 1.7901,
+              "INV-05": 1.7225
+            },
+            "loio_mean_mae": 1.7883,
+            "expanding_window_maes": [
+              2.0726,
+              1.7243,
+              1.7393
+            ],
+            "train_s": 0.014,
+            "inference_ms": 1.83,
+            "train_rows": 9600,
+            "test_rows": 2400,
+            "artifact_size_kb": 2.66
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__lightgbm_regressor",
+          "name": "LightGBM Regressor",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.7694,
+            "rmse": 2.2137,
+            "r2": 0.8352,
+            "bias": -0.0099,
+            "median_ae": 1.4859,
+            "max_error": 6.8864,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7586,
+              "mid_irr_100_500": 1.7933,
+              "high_irr_ge_500": 1.7541
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.6893,
+              "INV-02": 1.8099,
+              "INV-03": 1.7539,
+              "INV-04": 1.8246,
+              "INV-05": 1.7693
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 1.7791,
+              "INV-02": 1.8418,
+              "INV-03": 1.973,
+              "INV-04": 1.8156,
+              "INV-05": 1.7713
+            },
+            "loio_mean_mae": 1.8362,
+            "expanding_window_maes": [
+              2.1605,
+              1.808,
+              1.9059
+            ],
+            "train_s": 0.137,
+            "inference_ms": 3.65,
+            "train_rows": 9600,
+            "test_rows": 2400,
+            "artifact_size_kb": 386.78
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__linear_regressor",
+          "name": "Ridge Regression",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.7393,
+            "rmse": 2.178,
+            "r2": 0.8405,
+            "bias": 0.005,
+            "median_ae": 1.4405,
+            "max_error": 7.0396,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7337,
+              "mid_irr_100_500": 1.7805,
+              "high_irr_ge_500": 1.6608
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.6584,
+              "INV-02": 1.77,
+              "INV-03": 1.7367,
+              "INV-04": 1.7774,
+              "INV-05": 1.754
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 1.7471,
+              "INV-02": 1.7359,
+              "INV-03": 1.9431,
+              "INV-04": 1.7902,
+              "INV-05": 1.724
+            },
+            "loio_mean_mae": 1.7881,
+            "expanding_window_maes": [
+              2.0715,
+              1.7294,
+              1.735
+            ],
+            "train_s": 0.013,
+            "inference_ms": 2.06,
+            "train_rows": 9600,
+            "test_rows": 2400,
+            "artifact_size_kb": 2.58
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__lof_detector",
+          "name": "Local Outlier Factor (Novelty Detector)",
+          "category": "Anomaly Detection",
+          "metrics": {
+            "flagged_pct_sampled": 7.05,
+            "artifact_size_kb": 745.12
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__logistic_classifier",
+          "name": "Logistic Regression Classifier",
+          "category": "Fault Classification",
+          "metrics": {
+            "accuracy": 0.8783,
+            "balanced_accuracy": 0.9343,
+            "macro_precision": 0.6801,
+            "macro_recall": 0.9343,
+            "macro_f1": 0.7152,
+            "train_s": 0.168,
+            "test_rows": 2400,
+            "artifact_size_kb": 3.68
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__lstm_dl",
+          "name": "LSTM Temporal Regressor (PyTorch)",
+          "category": "Temporal Deep Learning",
+          "metrics": {
+            "mae": 1.7776,
+            "rmse": 2.2261,
+            "r2": 0.8355,
+            "bias": 0.0363,
+            "median_ae": 1.5014,
+            "max_error": 7.5913,
+            "per_asset_test_mae": {
+              "INV-01": 1.6966,
+              "INV-02": 1.8355,
+              "INV-03": 1.7493,
+              "INV-04": 1.8121,
+              "INV-05": 1.7942
+            },
+            "param_count": 31345,
+            "train_s": 9.097,
+            "inference_ms": 4.13,
+            "seq_len": 12,
+            "best_epoch": 16,
+            "device": "cuda",
+            "train_sequences": 8105,
+            "test_sequences": 2345,
+            "artifact_size_kb": 126.24
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__ocsvm_detector",
+          "name": "One-Class SVM Anomaly Detector",
+          "category": "Anomaly Detection",
+          "metrics": {
+            "flagged_pct_sampled": 7.42,
+            "artifact_size_kb": 16.32
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__ols_regressor",
+          "name": "Linear Regression (OLS)",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.7391,
+            "rmse": 2.178,
+            "r2": 0.8405,
+            "bias": 0.0055,
+            "median_ae": 1.4384,
+            "max_error": 7.0393,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7334,
+              "mid_irr_100_500": 1.7807,
+              "high_irr_ge_500": 1.6597
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.6589,
+              "INV-02": 1.7695,
+              "INV-03": 1.7364,
+              "INV-04": 1.777,
+              "INV-05": 1.7538
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 1.7472,
+              "INV-02": 1.7357,
+              "INV-03": 1.9431,
+              "INV-04": 1.7902,
+              "INV-05": 1.724
+            },
+            "loio_mean_mae": 1.788,
+            "expanding_window_maes": [
+              2.0723,
+              1.7292,
+              1.7349
+            ],
+            "train_s": 0.017,
+            "inference_ms": 1.37,
+            "train_rows": 9600,
+            "test_rows": 2400,
+            "artifact_size_kb": 2.74
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__patchtst_dl",
+          "name": "PatchTST Patch Transformer (PyTorch)",
+          "category": "Temporal Deep Learning",
+          "metrics": {
+            "mae": 1.7994,
+            "rmse": 2.2564,
+            "r2": 0.831,
+            "bias": 0.1185,
+            "median_ae": 1.5068,
+            "max_error": 7.369,
+            "per_asset_test_mae": {
+              "INV-01": 1.7086,
+              "INV-02": 1.8418,
+              "INV-03": 1.7556,
+              "INV-04": 1.8546,
+              "INV-05": 1.8364
+            },
+            "param_count": 40897,
+            "train_s": 8.419,
+            "inference_ms": 5.46,
+            "seq_len": 12,
+            "best_epoch": 14,
+            "device": "cuda",
+            "train_sequences": 8105,
+            "test_sequences": 2345,
+            "artifact_size_kb": 196.28
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__physics_baseline",
+          "name": "Physics Baseline (\u00b0C)",
+          "category": "Physics Baseline",
+          "metrics": {
+            "mae": 3.5947,
+            "rmse": 4.456,
+            "r2": 0.3323,
+            "bias": 3.2952,
+            "median_ae": 3.0562,
+            "max_error": 13.0097,
+            "regime_mae": {
+              "low_irr_lt_100": 2.3141,
+              "mid_irr_100_500": 4.2582,
+              "high_irr_ge_500": 7.0892
+            },
+            "per_asset_test_mae": {
+              "INV-01": 3.6793,
+              "INV-02": 3.8018,
+              "INV-03": 3.6632,
+              "INV-04": 3.6864,
+              "INV-05": 3.1429
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 3.4495,
+              "INV-02": 3.6439,
+              "INV-03": 3.4206,
+              "INV-04": 3.5642,
+              "INV-05": 3.1524
+            },
+            "loio_mean_mae": 3.4461,
+            "train_rows": 9600,
+            "test_rows": 2400,
+            "artifact_size_kb": 0.43
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__quantile_gb",
+          "name": "Quantile Gradient Boosting (80% PI)",
+          "category": "Uncertainty Quantification",
+          "metrics": {
+            "mae": 1.7641,
+            "rmse": 2.2075,
+            "r2": 0.8361,
+            "bias": -0.0698,
+            "median_ae": 1.4928,
+            "max_error": 6.7737,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7537,
+              "mid_irr_100_500": 1.7928,
+              "high_irr_ge_500": 1.7353
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.6673,
+              "INV-02": 1.8008,
+              "INV-03": 1.7598,
+              "INV-04": 1.8163,
+              "INV-05": 1.7762
+            },
+            "pi80_coverage": 0.7996,
+            "pi80_width": 5.7122,
+            "train_rows": 9600,
+            "test_rows": 2400,
+            "artifact_size_kb": 467.38
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__rf_fault_classifier",
+          "name": "Random Forest Fault Classifier",
+          "category": "Fault Classification",
+          "metrics": {
+            "accuracy": 0.985,
+            "balanced_accuracy": 0.7386,
+            "macro_precision": 0.8231,
+            "macro_recall": 0.7386,
+            "macro_f1": 0.7643,
+            "train_s": 0.237,
+            "test_rows": 2400,
+            "artifact_size_kb": 3607.68
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__rf_regressor",
+          "name": "Random Forest Regressor",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.7852,
+            "rmse": 2.2393,
+            "r2": 0.8314,
+            "bias": -0.0066,
+            "median_ae": 1.4998,
+            "max_error": 7.5896,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7828,
+              "mid_irr_100_500": 1.8114,
+              "high_irr_ge_500": 1.7307
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.7107,
+              "INV-02": 1.8297,
+              "INV-03": 1.76,
+              "INV-04": 1.8254,
+              "INV-05": 1.8003
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 1.8126,
+              "INV-02": 1.862,
+              "INV-03": 1.9826,
+              "INV-04": 1.8359,
+              "INV-05": 1.8052
+            },
+            "loio_mean_mae": 1.8597,
+            "expanding_window_maes": [
+              2.1351,
+              1.8029,
+              1.9095
+            ],
+            "train_s": 0.753,
+            "inference_ms": 48.07,
+            "train_rows": 9600,
+            "test_rows": 2400,
+            "artifact_size_kb": 21338.2
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__svc_fault_classifier",
+          "name": "Support Vector Classifier (RBF)",
+          "category": "Fault Classification",
+          "metrics": {
+            "accuracy": 0.9446,
+            "balanced_accuracy": 0.8078,
+            "macro_precision": 0.7171,
+            "macro_recall": 0.8078,
+            "macro_f1": 0.7367,
+            "train_s": 9.774,
+            "test_rows": 2400,
+            "artifact_size_kb": 483.29
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__svr_regressor",
+          "name": "Support Vector Regression (RBF)",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.8657,
+            "rmse": 2.3377,
+            "r2": 0.8162,
+            "bias": -0.0368,
+            "median_ae": 1.5586,
+            "max_error": 9.2881,
+            "regime_mae": {
+              "low_irr_lt_100": 1.8389,
+              "mid_irr_100_500": 1.8851,
+              "high_irr_ge_500": 1.925
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.8036,
+              "INV-02": 1.8788,
+              "INV-03": 1.9028,
+              "INV-04": 1.9017,
+              "INV-05": 1.8415
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 1.8097,
+              "INV-02": 2.0026,
+              "INV-03": 2.0142,
+              "INV-04": 1.8815,
+              "INV-05": 1.9852
+            },
+            "loio_mean_mae": 1.9386,
+            "train_s": 0.085,
+            "inference_ms": 178.46,
+            "train_rows": 1920,
+            "test_rows": 2400,
+            "artifact_size_kb": 251.28
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__tcn_dl",
+          "name": "TCN Causal Dilated Regressor (PyTorch)",
+          "category": "Temporal Deep Learning",
+          "metrics": {
+            "mae": 1.7958,
+            "rmse": 2.2528,
+            "r2": 0.8315,
+            "bias": 0.2234,
+            "median_ae": 1.5083,
+            "max_error": 7.1356,
+            "per_asset_test_mae": {
+              "INV-01": 1.7051,
+              "INV-02": 1.8373,
+              "INV-03": 1.7652,
+              "INV-04": 1.8485,
+              "INV-05": 1.823
+            },
+            "param_count": 17537,
+            "train_s": 15.422,
+            "inference_ms": 18.37,
+            "seq_len": 12,
+            "best_epoch": 14,
+            "device": "cuda",
+            "train_sequences": 8105,
+            "test_sequences": 2345,
+            "artifact_size_kb": 76.42
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__transformer_dl",
+          "name": "Encoder-Only Transformer (PyTorch)",
+          "category": "Temporal Deep Learning",
+          "metrics": {
+            "mae": 1.7616,
+            "rmse": 2.2044,
+            "r2": 0.8387,
+            "bias": -0.0035,
+            "median_ae": 1.4618,
+            "max_error": 6.7872,
+            "per_asset_test_mae": {
+              "INV-01": 1.6518,
+              "INV-02": 1.8044,
+              "INV-03": 1.7514,
+              "INV-04": 1.8095,
+              "INV-05": 1.7909
+            },
+            "param_count": 38737,
+            "train_s": 16.519,
+            "inference_ms": 4.09,
+            "seq_len": 12,
+            "best_epoch": 13,
+            "device": "cuda",
+            "train_sequences": 8105,
+            "test_sequences": 2345,
+            "artifact_size_kb": 187.95
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__xgb_fault_classifier",
+          "name": "XGBoost Fault Classifier",
+          "category": "Fault Classification",
+          "metrics": {
+            "accuracy": 0.9875,
+            "balanced_accuracy": 0.7597,
+            "macro_precision": 0.89,
+            "macro_recall": 0.7597,
+            "macro_f1": 0.7948,
+            "train_s": 0.511,
+            "test_rows": 2400,
+            "artifact_size_kb": 589.63
+          }
+        },
+        {
+          "id": "synthetic_pv_benchmark__xgb_regressor",
+          "name": "XGBoost Regressor",
+          "category": "ML Regression",
+          "metrics": {
+            "mae": 1.7671,
+            "rmse": 2.2101,
+            "r2": 0.8357,
+            "bias": -0.0127,
+            "median_ae": 1.4729,
+            "max_error": 6.9327,
+            "regime_mae": {
+              "low_irr_lt_100": 1.7588,
+              "mid_irr_100_500": 1.7896,
+              "high_irr_ge_500": 1.745
+            },
+            "per_asset_test_mae": {
+              "INV-01": 1.6826,
+              "INV-02": 1.8182,
+              "INV-03": 1.7277,
+              "INV-04": 1.829,
+              "INV-05": 1.7779
+            },
+            "loio_mae_by_asset": {
+              "INV-01": 1.7945,
+              "INV-02": 1.8478,
+              "INV-03": 1.9614,
+              "INV-04": 1.8114,
+              "INV-05": 1.7547
+            },
+            "loio_mean_mae": 1.834,
+            "expanding_window_maes": [
+              2.1257,
+              1.7921,
+              1.8967
+            ],
+            "train_s": 0.107,
+            "inference_ms": 2.08,
+            "train_rows": 9600,
+            "test_rows": 2400,
+            "artifact_size_kb": 324.44
+          }
+        }
+      ],
+      "rul_validation_status": "SYNTHETIC_SCENARIO_ONLY_NOT_FIELD_VALIDATED"
+    }
+  },
+  "power_transformer": {
+    "asset_type": "POWER_TRANSFORMER",
+    "dataset_id": "transformer_etth2",
+    "provenance": "MEASURED_PUBLIC",
+    "rows": 17420,
+    "date_range": [
+      "2016-07-01 00:00:00",
+      "2018-06-26 19:00:00"
+    ],
+    "target": "top_oil_temp_c (\u00b0C)",
+    "leaderboard": [
+      {
+        "model": "Quadratic Load Thermal Baseline",
+        "split": "Chronological 80/20",
+        "mae": 9.0455,
+        "rmse": 10.6304,
+        "r2": 0.0124,
+        "bias": -0.9161,
+        "physical_violations": 0
+      },
+      {
+        "model": "Ridge Regression",
+        "split": "Chronological 80/20",
+        "mae": 10.4628,
+        "rmse": 12.7971,
+        "r2": -0.4313,
+        "bias": 10.0439,
+        "physical_violations": 0,
+        "q_hat": 13.104,
+        "pi90_coverage": 0.6699,
+        "pi90_width": 26.208
+      },
+      {
+        "model": "Random Forest",
+        "split": "Chronological 80/20",
+        "mae": 9.7835,
+        "rmse": 12.6822,
+        "r2": -0.4057,
+        "bias": 8.7783,
+        "physical_violations": 0,
+        "q_hat": 26.0773,
+        "pi90_coverage": 0.963,
+        "pi90_width": 52.1547
+      },
+      {
+        "model": "Gradient Boosting",
+        "split": "Chronological 80/20",
+        "mae": 9.4133,
+        "rmse": 12.0289,
+        "r2": -0.2646,
+        "bias": 8.2941,
+        "physical_violations": 0,
+        "q_hat": 21.6808,
+        "pi90_coverage": 0.9363,
+        "pi90_width": 43.3615
+      },
+      {
+        "model": "HistGradientBoosting",
+        "split": "Chronological 80/20",
+        "mae": 9.1941,
+        "rmse": 11.7607,
+        "r2": -0.2088,
+        "bias": 8.0889,
+        "physical_violations": 0,
+        "q_hat": 19.1538,
+        "pi90_coverage": 0.8651,
+        "pi90_width": 38.3076
+      },
+      {
+        "model": "XGBoost",
+        "split": "Chronological 80/20",
+        "mae": 9.2857,
+        "rmse": 11.8614,
+        "r2": -0.2296,
+        "bias": 8.2041,
+        "physical_violations": 0,
+        "q_hat": 20.5362,
+        "pi90_coverage": 0.9073,
+        "pi90_width": 41.0724
+      },
+      {
+        "model": "Gaussian Process",
+        "split": "Chronological 80/20",
+        "mae": 9.3974,
+        "rmse": 11.9296,
+        "r2": -0.2438,
+        "bias": 8.2146,
+        "physical_violations": 0,
+        "q_hat": 15.9668,
+        "pi90_coverage": 0.7755,
+        "pi90_width": 31.9336
+      }
+    ],
+    "ai_transformer_and_pinn_benchmark": [
+      {
+        "model": "LSTM",
+        "arch_id": "lstm",
+        "mae": 7.9723,
+        "rmse": 10.333,
+        "r2": 0.0617,
+        "smape_pct": 34.01,
+        "bias": 6.4136,
+        "median_ae": 6.0455,
+        "max_error": 31.2172,
+        "pinball_loss": null,
+        "pi80_coverage": null,
+        "per_asset_test_mae": {
+          "TRF-ETTh2-01": 7.9723
+        },
+        "param_count": 30001,
+        "train_s": 4.846,
+        "inference_ms": 8.37,
+        "seq_len": 12,
+        "best_epoch": 4,
+        "device": "cuda",
+        "train_sequences": 11834,
+        "test_sequences": 3473
+      },
+      {
+        "model": "CNN-LSTM",
+        "arch_id": "cnn_lstm",
+        "mae": 8.0522,
+        "rmse": 10.3559,
+        "r2": 0.0575,
+        "smape_pct": 34.379,
+        "bias": 6.6751,
+        "median_ae": 6.1307,
+        "max_error": 28.8599,
+        "pinball_loss": null,
+        "pi80_coverage": null,
+        "per_asset_test_mae": {
+          "TRF-ETTh2-01": 8.0522
+        },
+        "param_count": 16593,
+        "train_s": 3.934,
+        "inference_ms": 7.2,
+        "seq_len": 12,
+        "best_epoch": 2,
+        "device": "cuda",
+        "train_sequences": 11834,
+        "test_sequences": 3473
+      },
+      {
+        "model": "Vanilla Transformer Encoder",
+        "arch_id": "transformer_encoder",
+        "mae": 7.6465,
+        "rmse": 10.0013,
+        "r2": 0.121,
+        "smape_pct": 33.113,
+        "bias": 5.8081,
+        "median_ae": 5.4439,
+        "max_error": 30.5543,
+        "pinball_loss": null,
+        "pi80_coverage": null,
+        "per_asset_test_mae": {
+          "TRF-ETTh2-01": 7.6465
+        },
+        "param_count": 38401,
+        "train_s": 10.193,
+        "inference_ms": 6.66,
+        "seq_len": 12,
+        "best_epoch": 3,
+        "device": "cuda",
+        "train_sequences": 11834,
+        "test_sequences": 3473
+      },
+      {
+        "model": "Informer (ProbSparse)",
+        "arch_id": "informer",
+        "mae": 8.1908,
+        "rmse": 10.6539,
+        "r2": 0.0025,
+        "smape_pct": 34.666,
+        "bias": 6.7255,
+        "median_ae": 5.9671,
+        "max_error": 30.7095,
+        "pinball_loss": null,
+        "pi80_coverage": null,
+        "per_asset_test_mae": {
+          "TRF-ETTh2-01": 8.1908
+        },
+        "param_count": 27121,
+        "train_s": 5.929,
+        "inference_ms": 5.17,
+        "seq_len": 12,
+        "best_epoch": 2,
+        "device": "cuda",
+        "train_sequences": 11834,
+        "test_sequences": 3473
+      },
+      {
+        "model": "Autoformer (Decomp+AutoCorr)",
+        "arch_id": "autoformer",
+        "mae": 10.6803,
+        "rmse": 12.8594,
+        "r2": -0.4532,
+        "smape_pct": 40.999,
+        "bias": 10.3667,
+        "median_ae": 9.4357,
+        "max_error": 32.1759,
+        "pinball_loss": null,
+        "pi80_coverage": null,
+        "per_asset_test_mae": {
+          "TRF-ETTh2-01": 10.6803
+        },
+        "param_count": 19249,
+        "train_s": 59.272,
+        "inference_ms": 1108.84,
+        "seq_len": 12,
+        "best_epoch": 2,
+        "device": "cuda",
+        "train_sequences": 11834,
+        "test_sequences": 3473
+      },
+      {
+        "model": "FEDformer (Fourier Modes)",
+        "arch_id": "fedformer",
+        "mae": 9.7814,
+        "rmse": 12.1085,
+        "r2": -0.2885,
+        "smape_pct": 38.682,
+        "bias": 9.3039,
+        "median_ae": 8.3577,
+        "max_error": 30.5614,
+        "pinball_loss": null,
+        "pi80_coverage": null,
+        "per_asset_test_mae": {
+          "TRF-ETTh2-01": 9.7814
+        },
+        "param_count": 39937,
+        "train_s": 5.418,
+        "inference_ms": 2.15,
+        "seq_len": 12,
+        "best_epoch": 4,
+        "device": "cuda",
+        "train_sequences": 11834,
+        "test_sequences": 3473
+      },
+      {
+        "model": "PatchTST",
+        "arch_id": "patchtst",
+        "mae": 7.8491,
+        "rmse": 10.0613,
+        "r2": 0.1104,
+        "smape_pct": 33.771,
+        "bias": 6.3784,
+        "median_ae": 6.0115,
+        "max_error": 26.428,
+        "pinball_loss": null,
+        "pi80_coverage": null,
+        "per_asset_test_mae": {
+          "TRF-ETTh2-01": 7.8491
+        },
+        "param_count": 39553,
+        "train_s": 3.748,
+        "inference_ms": 5.28,
+        "seq_len": 12,
+        "best_epoch": 1,
+        "device": "cuda",
+        "train_sequences": 11834,
+        "test_sequences": 3473
+      },
+      {
+        "model": "Temporal Fusion Transformer (TFT)",
+        "arch_id": "tft",
+        "mae": 8.1747,
+        "rmse": 10.5966,
+        "r2": 0.0132,
+        "smape_pct": 34.578,
+        "bias": 6.8514,
+        "median_ae": 6.1316,
+        "max_error": 31.819,
+        "pinball_loss": 3.101,
+        "pi80_coverage": 0.4532,
+        "per_asset_test_mae": {
+          "TRF-ETTh2-01": 8.1747
+        },
+        "param_count": 41259,
+        "train_s": 9.408,
+        "inference_ms": 4.93,
+        "seq_len": 12,
+        "best_epoch": 4,
+        "device": "cuda",
+        "train_sequences": 11834,
+        "test_sequences": 3473
+      },
+      {
+        "model": "iTransformer (Variate Attention)",
+        "arch_id": "itransformer",
+        "mae": 7.4645,
+        "rmse": 9.4655,
+        "r2": 0.2126,
+        "smape_pct": 32.829,
+        "bias": 5.4334,
+        "median_ae": 5.7662,
+        "max_error": 25.2445,
+        "pinball_loss": null,
+        "pi80_coverage": null,
+        "per_asset_test_mae": {
+          "TRF-ETTh2-01": 7.4645
+        },
+        "param_count": 38929,
+        "train_s": 7.305,
+        "inference_ms": 5.46,
+        "seq_len": 12,
+        "best_epoch": 2,
+        "device": "cuda",
+        "train_sequences": 11834,
+        "test_sequences": 3473
+      },
+      {
+        "model": "PINN (Monotonic Physics Loss)",
+        "arch_id": "pinn",
+        "mae": 10.0137,
+        "rmse": 12.3898,
+        "r2": -0.349,
+        "smape_pct": 39.69,
+        "bias": 9.4393,
+        "median_ae": 8.5977,
+        "max_error": 30.0895,
+        "pinball_loss": null,
+        "pi80_coverage": null,
+        "per_asset_test_mae": {
+          "TRF-ETTh2-01": 10.0137
+        },
+        "param_count": 2833,
+        "train_s": 2.892,
+        "inference_ms": 1.36,
+        "seq_len": 12,
+        "best_epoch": 3,
+        "device": "cuda",
+        "train_sequences": 11834,
+        "test_sequences": 3473
+      }
+    ],
+    "summer_regime_holdout_histgb": {
+      "mae": 12.4928,
+      "rmse": 15.7613,
+      "r2": -4.6839,
+      "bias": -11.8371,
+      "physical_violations": 0
+    },
+    "robustness_best_model": {
+      "model": "HistGradientBoosting",
+      "scenarios": [
+        {
+          "scenario": "CLEAN_BASELINE",
+          "mae": 9.1941,
+          "delta_mae": 0.0
+        },
+        {
+          "scenario": "MISSING_20PCT_IMPUTED",
+          "mae": 9.4927,
+          "delta_mae": 0.2985
+        },
+        {
+          "scenario": "NOISE_25PCT_STD",
+          "mae": 9.2089,
+          "delta_mae": 0.0148
+        },
+        {
+          "scenario": "DRIFT_PLUS_0.5_STD",
+          "mae": 9.5918,
+          "delta_mae": 0.3976
+        },
+        {
+          "scenario": "STUCK_SENSOR_50PCT",
+          "mae": 9.9629,
+          "delta_mae": 0.7688
+        },
+        {
+          "scenario": "TIME_SHIFT_2_STEPS",
+          "mae": 9.1869,
+          "delta_mae": -0.0072
+        }
+      ]
+    },
+    "iec60076_7_engine_verification": {
+      "status": "UNIT_AND_SCENARIO_VERIFIED_WITH_PUBLISHED_RAMIREZ_TABLE1_PARAMS",
+      "max_hotspot_c": 49.65,
+      "mean_ageing_rate": 0.0012
+    },
+    "rul_validation_status": "NOT_TESTABLE",
+    "rul_validation_reason": "ETTh2 contains oil temperature and 6 loads ONLY \u2014 zero failure/EOL labels, zero DGA/moisture, and zero unit-specific IEC heat-run params. Surrogate horizon-distance labels (Liu 2026 Eq. 11) are rejected."
+  },
+  "bess": {
+    "asset_type": "BESS",
+    "dataset_id": "bess_nasa_22964185",
+    "provenance": "MEASURED_PUBLIC",
+    "rows": 636,
+    "cells": [
+      "B0005",
+      "B0006",
+      "B0007",
+      "B0018"
+    ],
+    "chemistry": "NASA PCoE 18650 (2.0 Ah nominal, RT 24 C)",
+    "soh_eol_cutoff_pct": 70.0,
+    "soh_lobo_leaderboard": [
+      {
+        "model": "Gaussian Process",
+        "lobo_mean_cell_mae_pct": 0.2956,
+        "mae": 0.3041,
+        "rmse": 0.3713,
+        "r2": 0.9986,
+        "bias": 0.2394,
+        "physical_violations": 0,
+        "per_cell_folds": [
+          {
+            "held_out": "B0005",
+            "mae": 0.2595,
+            "rmse": 0.2871,
+            "r2": 0.9991,
+            "bias": 0.2524,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0006",
+            "mae": 0.4235,
+            "rmse": 0.5105,
+            "r2": 0.9983,
+            "bias": 0.263,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0007",
+            "mae": 0.3542,
+            "rmse": 0.3927,
+            "r2": 0.9976,
+            "bias": 0.3542,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0018",
+            "mae": 0.1452,
+            "rmse": 0.1771,
+            "r2": 0.9995,
+            "bias": 0.0466,
+            "physical_violations": 0
+          }
+        ]
+      },
+      {
+        "model": "Coulomb Duration Physics Baseline",
+        "lobo_mean_cell_mae_pct": 0.564,
+        "mae": 0.5699,
+        "rmse": 0.6723,
+        "r2": 0.9954,
+        "bias": 0.5609,
+        "physical_violations": 0,
+        "per_cell_folds": [
+          {
+            "held_out": "B0005",
+            "mae": 0.1695,
+            "rmse": 0.2,
+            "r2": 0.9996,
+            "bias": 0.1627,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0006",
+            "mae": 0.704,
+            "rmse": 0.758,
+            "r2": 0.9964,
+            "bias": 0.677,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0007",
+            "mae": 0.9218,
+            "rmse": 0.9522,
+            "r2": 0.9859,
+            "bias": 0.9218,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0018",
+            "mae": 0.4607,
+            "rmse": 0.4912,
+            "r2": 0.9959,
+            "bias": 0.4607,
+            "physical_violations": 0
+          }
+        ]
+      },
+      {
+        "model": "Ridge Regression",
+        "lobo_mean_cell_mae_pct": 0.6147,
+        "mae": 0.6271,
+        "rmse": 0.7499,
+        "r2": 0.9943,
+        "bias": 0.1368,
+        "physical_violations": 0,
+        "per_cell_folds": [
+          {
+            "held_out": "B0005",
+            "mae": 0.298,
+            "rmse": 0.3789,
+            "r2": 0.9984,
+            "bias": 0.2456,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0006",
+            "mae": 0.8957,
+            "rmse": 0.9528,
+            "r2": 0.9942,
+            "bias": -0.8948,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0007",
+            "mae": 0.8696,
+            "rmse": 0.9475,
+            "r2": 0.9861,
+            "bias": 0.8691,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0018",
+            "mae": 0.3956,
+            "rmse": 0.4783,
+            "r2": 0.9962,
+            "bias": 0.3792,
+            "physical_violations": 0
+          }
+        ]
+      },
+      {
+        "model": "Gradient Boosting",
+        "lobo_mean_cell_mae_pct": 1.4722,
+        "mae": 1.5005,
+        "rmse": 2.0406,
+        "r2": 0.9578,
+        "bias": 0.1643,
+        "physical_violations": 0,
+        "per_cell_folds": [
+          {
+            "held_out": "B0005",
+            "mae": 1.4593,
+            "rmse": 1.8303,
+            "r2": 0.9628,
+            "bias": 1.3286,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0006",
+            "mae": 2.1048,
+            "rmse": 2.9299,
+            "r2": 0.9456,
+            "bias": 0.1715,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0007",
+            "mae": 1.3525,
+            "rmse": 1.615,
+            "r2": 0.9595,
+            "bias": -1.1459,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0018",
+            "mae": 0.9723,
+            "rmse": 1.2467,
+            "r2": 0.9739,
+            "bias": 0.3406,
+            "physical_violations": 0
+          }
+        ]
+      },
+      {
+        "model": "HistGradientBoosting",
+        "lobo_mean_cell_mae_pct": 1.6163,
+        "mae": 1.6505,
+        "rmse": 2.2544,
+        "r2": 0.9485,
+        "bias": 0.3019,
+        "physical_violations": 0,
+        "per_cell_folds": [
+          {
+            "held_out": "B0005",
+            "mae": 1.9456,
+            "rmse": 2.3281,
+            "r2": 0.9398,
+            "bias": 1.6075,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0006",
+            "mae": 2.4749,
+            "rmse": 3.297,
+            "r2": 0.9311,
+            "bias": 0.1345,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0007",
+            "mae": 1.0316,
+            "rmse": 1.2242,
+            "r2": 0.9767,
+            "bias": -0.9198,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0018",
+            "mae": 1.0132,
+            "rmse": 1.3594,
+            "r2": 0.969,
+            "bias": 0.4081,
+            "physical_violations": 0
+          }
+        ]
+      },
+      {
+        "model": "XGBoost",
+        "lobo_mean_cell_mae_pct": 1.704,
+        "mae": 1.7391,
+        "rmse": 2.2821,
+        "r2": 0.9472,
+        "bias": 0.2629,
+        "physical_violations": 0,
+        "per_cell_folds": [
+          {
+            "held_out": "B0005",
+            "mae": 1.8467,
+            "rmse": 2.2671,
+            "r2": 0.943,
+            "bias": 1.6467,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0006",
+            "mae": 2.3839,
+            "rmse": 3.1564,
+            "r2": 0.9369,
+            "bias": 0.4357,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0007",
+            "mae": 1.5016,
+            "rmse": 1.7743,
+            "r2": 0.9511,
+            "bias": -1.4384,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0018",
+            "mae": 1.0838,
+            "rmse": 1.3656,
+            "r2": 0.9687,
+            "bias": 0.4468,
+            "physical_violations": 0
+          }
+        ]
+      },
+      {
+        "model": "Random Forest",
+        "lobo_mean_cell_mae_pct": 1.7654,
+        "mae": 1.788,
+        "rmse": 2.4228,
+        "r2": 0.9405,
+        "bias": 0.4069,
+        "physical_violations": 0,
+        "per_cell_folds": [
+          {
+            "held_out": "B0005",
+            "mae": 2.1765,
+            "rmse": 2.7016,
+            "r2": 0.919,
+            "bias": 1.9932,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0006",
+            "mae": 2.1386,
+            "rmse": 3.1391,
+            "r2": 0.9376,
+            "bias": -0.0975,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0007",
+            "mae": 1.3806,
+            "rmse": 1.5435,
+            "r2": 0.963,
+            "bias": -1.22,
+            "physical_violations": 0
+          },
+          {
+            "held_out": "B0018",
+            "mae": 1.3659,
+            "rmse": 1.8495,
+            "r2": 0.9425,
+            "bias": 1.1006,
+            "physical_violations": 0
+          }
+        ]
+      }
+    ],
+    "soh_chronological_rf_uq": {
+      "q_hat": 2.1233,
+      "pi90_coverage": 0.0975,
+      "pi90_width": 4.2466
+    },
+    "soh_robustness": [
+      {
+        "scenario": "CLEAN_BASELINE",
+        "mae": 7.013,
+        "delta_mae": 0.0
+      },
+      {
+        "scenario": "MISSING_20PCT_IMPUTED",
+        "mae": 9.069,
+        "delta_mae": 2.0561
+      },
+      {
+        "scenario": "NOISE_25PCT_STD",
+        "mae": 7.0171,
+        "delta_mae": 0.0042
+      },
+      {
+        "scenario": "DRIFT_PLUS_0.5_STD",
+        "mae": 7.027,
+        "delta_mae": 0.014
+      },
+      {
+        "scenario": "STUCK_SENSOR_50PCT",
+        "mae": 12.5141,
+        "delta_mae": 5.5012
+      },
+      {
+        "scenario": "TIME_SHIFT_2_STEPS",
+        "mae": 7.0232,
+        "delta_mae": 0.0103
+      }
+    ],
+    "rul_validation_summary": {
+      "n_rul_forecasts": 9,
+      "rul_mae_cycles": 28.78,
+      "rul_rmse_cycles": 54.48,
+      "rul_bias_cycles": 17.09,
+      "pi90_coverage": 0.333,
+      "mean_pi90_width_cycles": 39.0
+    },
+    "rul_validation_rows": [
+      {
+        "cell_id": "B0005",
+        "prefix_frac": 0.4,
+        "observed_until_cycle": 50,
+        "true_eol_cycle": 125,
+        "true_remaining_cycles": 75.0,
+        "pred_remaining_cycles": 232.8,
+        "error_cycles": 157.8,
+        "abs_error_cycles": 157.8,
+        "pi90_cycles": [
+          171.7,
+          347.0
+        ],
+        "pi90_covered": false,
+        "status": "EVALUATED"
+      },
+      {
+        "cell_id": "B0005",
+        "prefix_frac": 0.6,
+        "observed_until_cycle": 75,
+        "true_eol_cycle": 125,
+        "true_remaining_cycles": 50.0,
+        "pred_remaining_cycles": 79.2,
+        "error_cycles": 29.2,
+        "abs_error_cycles": 29.2,
+        "pi90_cycles": [
+          65.7,
+          102.3
+        ],
+        "pi90_covered": false,
+        "status": "EVALUATED"
+      },
+      {
+        "cell_id": "B0005",
+        "prefix_frac": 0.75,
+        "observed_until_cycle": 93,
+        "true_eol_cycle": 125,
+        "true_remaining_cycles": 32.0,
+        "pred_remaining_cycles": 39.7,
+        "error_cycles": 7.7,
+        "abs_error_cycles": 7.7,
+        "pi90_cycles": [
+          29.2,
+          54.8
+        ],
+        "pi90_covered": true,
+        "status": "EVALUATED"
+      },
+      {
+        "cell_id": "B0006",
+        "prefix_frac": 0.4,
+        "observed_until_cycle": 43,
+        "true_eol_cycle": 109,
+        "true_remaining_cycles": 66.0,
+        "pred_remaining_cycles": 60.3,
+        "error_cycles": -5.7,
+        "abs_error_cycles": 5.7,
+        "pi90_cycles": [
+          51.1,
+          76.7
+        ],
+        "pi90_covered": true,
+        "status": "EVALUATED"
+      },
+      {
+        "cell_id": "B0006",
+        "prefix_frac": 0.6,
+        "observed_until_cycle": 65,
+        "true_eol_cycle": 109,
+        "true_remaining_cycles": 44.0,
+        "pred_remaining_cycles": 33.0,
+        "error_cycles": -11.0,
+        "abs_error_cycles": 11.0,
+        "pi90_cycles": [
+          25.6,
+          43.8
+        ],
+        "pi90_covered": false,
+        "status": "EVALUATED"
+      },
+      {
+        "cell_id": "B0006",
+        "prefix_frac": 0.75,
+        "observed_until_cycle": 81,
+        "true_eol_cycle": 109,
+        "true_remaining_cycles": 28.0,
+        "pred_remaining_cycles": 11.6,
+        "error_cycles": -16.4,
+        "abs_error_cycles": 16.4,
+        "pi90_cycles": [
+          7.3,
+          18.3
+        ],
+        "pi90_covered": false,
+        "status": "EVALUATED"
+      },
+      {
+        "cell_id": "B0007",
+        "status": "RIGHT_CENSORED_AT_EOL",
+        "min_soh_pct": 70.02,
+        "true_eol_cycle": null
+      },
+      {
+        "cell_id": "B0018",
+        "prefix_frac": 0.4,
+        "observed_until_cycle": 38,
+        "true_eol_cycle": 97,
+        "true_remaining_cycles": 59.0,
+        "pred_remaining_cycles": 39.5,
+        "error_cycles": -19.5,
+        "abs_error_cycles": 19.5,
+        "pi90_cycles": [
+          32.9,
+          51.1
+        ],
+        "pi90_covered": false,
+        "status": "EVALUATED"
+      },
+      {
+        "cell_id": "B0018",
+        "prefix_frac": 0.6,
+        "observed_until_cycle": 58,
+        "true_eol_cycle": 97,
+        "true_remaining_cycles": 39.0,
+        "pred_remaining_cycles": 48.8,
+        "error_cycles": 9.8,
+        "abs_error_cycles": 9.8,
+        "pi90_cycles": [
+          40.2,
+          65.7
+        ],
+        "pi90_covered": false,
+        "status": "EVALUATED"
+      },
+      {
+        "cell_id": "B0018",
+        "prefix_frac": 0.75,
+        "observed_until_cycle": 72,
+        "true_eol_cycle": 97,
+        "true_remaining_cycles": 25.0,
+        "pred_remaining_cycles": 26.9,
+        "error_cycles": 1.9,
+        "abs_error_cycles": 1.9,
+        "pi90_cycles": [
+          21.9,
+          36.5
+        ],
+        "pi90_covered": true,
+        "status": "EVALUATED"
+      }
+    ],
+    "rul_validation_status": "EXPERIMENTALLY_VALIDATED_ON_PUBLIC_NASA_CELLS"
+  }
+}

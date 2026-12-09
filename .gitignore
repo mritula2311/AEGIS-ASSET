@@ -1,0 +1,37 @@
+# Python & ML Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.hypothesis/
+catboost_info/
+.venv/
+venv/
+*.egg-info/
+
+# Frontend Build & Dependencies
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/tsconfig.tsbuildinfo
+npm-debug.log*
+
+# Local Runtime Databases & Logs
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.log
+.env
+.env.*
+
+# Reproducible Raw Archives & Heavy Binary Model Pickles (>20 MB)
+data/raw/
+data/interim/
+data/external/
+models/artifacts/**/*.joblib
+
+# OS & Editor Artifacts
+.DS_Store
+Thumbs.db

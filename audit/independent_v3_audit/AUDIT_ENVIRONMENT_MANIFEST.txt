@@ -1,0 +1,61 @@
+=== AEGIS ASSET INTELLIGENCE v3.0.0 — INDEPENDENT AUDIT ENVIRONMENT MANIFEST ===
+Project Dir: D:\INTERNSHIP L&T\PV_Sentinel_Agentic_AI_Prototype\aegis_asset_intelligence
+OS: Windows-11-10.0.26300-SP0
+Python: 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]
+CPU Cores: 16 | RAM Total GB: 31.4 | Avail GB: 15.19
+SQLite: 3.49.1
+PyTorch: 2.14.1+cu130 | CUDA: True | Device: NVIDIA GeForce RTX 5060 Laptop GPU
+Dependency Manifests: ['requirements.txt']
+
+--- Installed Package Versions ---
+  streamlit: 1.60.0
+  pandas: 2.3.3
+  numpy: 2.4.4
+  scipy: 1.18.0
+  scikit-learn: 1.9.0
+  xgboost: 3.4.1
+  catboost: 1.2.10
+  lightgbm: 4.7.0
+  torch: 2.14.1+cu130
+  langgraph: 1.2.25
+  langchain: NOT_INSTALLED
+  langchain-core: 1.9.2
+  plotly: 6.9.0
+  openpyxl: 3.1.5
+  requests: 2.33.1
+  sqlalchemy: 2.0.44
+  joblib: 1.5.3
+  reportlab: 5.1.0
+  pytest: 9.1.1
+  pytorch-forecasting: NOT_INSTALLED
+  psutil: 7.2.2
+  langgraph-checkpoint-sqlite: NOT_INSTALLED
+
+--- Environment Variables ---
+  OPENAI_API_KEY: UNSET
+  GOOGLE_API_KEY: UNSET
+  GEMINI_API_KEY: UNSET
+  ANTHROPIC_API_KEY: UNSET
+  AEGIS_DB_URL: UNSET
+
+--- Read-Only DB Baseline (20 tables) ---
+  agent_events: 48
+  approval_records: 0
+  asset_configurations: 8
+  assets: 8
+  audit_log: 17
+  data_quality_events: 30
+  dataset_versions: 0
+  datasets: 2
+  evaluation_runs: 67
+  evidence_records: 6
+  health_assessments: 6
+  investigations: 6
+  measurements: 1200
+  model_executions: 66
+  model_versions: 67
+  models: 59
+  reports: 0
+  signals: 51
+  tool_executions: 3
+  training_runs: 1

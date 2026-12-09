@@ -1,0 +1,37 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.1.1, pluggy-1.7.0 -- C:\Users\MRITULA SHANKAR\AppData\Local\Programs\Python\Python312\python.exe
+cachedir: .pytest_cache
+hypothesis profile 'default' -> database=DirectoryBasedExampleDatabase(WindowsPath('D:/INTERNSHIP L&T/PV_Sentinel_Agentic_AI_Prototype/aegis_asset_intelligence/.hypothesis/examples'))
+rootdir: D:\INTERNSHIP L&T\PV_Sentinel_Agentic_AI_Prototype\aegis_asset_intelligence
+plugins: anyio-4.16.0, hypothesis-6.112.1, langsmith-0.16.9
+collecting ... collected 21 items
+
+tests/test_aegis_platform.py::test_dynamic_inventory_classification_handles_singular_and_plural PASSED [  4%]
+tests/test_aegis_platform.py::test_zenodo_raw_checksums_and_processed_alignment PASSED [  9%]
+tests/test_aegis_platform.py::test_engineering_calculations_cusum_ewma_and_safety_blocks PASSED [ 14%]
+tests/test_aegis_platform.py::test_multi_asset_module_isolation PASSED   [ 19%]
+tests/test_aegis_platform.py::test_aegmo_applicability_and_voi PASSED    [ 23%]
+tests/test_aegis_platform.py::test_leakage_audit_dl_sequences_and_model_cards PASSED [ 28%]
+tests/test_aegis_platform.py::test_track_c_ablation_b0_to_b8 PASSED      [ 33%]
+tests/test_aegis_platform.py::test_langgraph_supervisor_retry_lifecycle_and_reports PASSED [ 38%]
+tests/test_aegis_platform.py::test_fastapi_enterprise_endpoints_and_no_streamlit PASSED [ 42%]
+tests/test_aegis_platform.py::test_derating_efficiency_thermal_discrimination_and_approval_scope PASSED [ 47%]
+tests/test_multi_asset_engines.py::test_eol_warranty_separation_and_parameter_registry PASSED [ 52%]
+tests/test_multi_asset_engines.py::test_pv_inverter_losses_rc_bayerer_and_capacitor_gates PASSED [ 57%]
+tests/test_multi_asset_engines.py::test_transformer_iec60076_7_and_oil_only_rul_abstention PASSED [ 61%]
+tests/test_multi_asset_engines.py::test_bess_chemistry_isolation_coulomb_ecm_and_pf_rul PASSED [ 66%]
+tests/test_multi_asset_engines.py::test_capability_derating_and_cpdu_evidence_gate PASSED [ 71%]
+tests/test_multi_asset_engines.py::test_10_role_16_state_orchestrator_on_transformer_and_bess PASSED [ 76%]
+tests/test_multi_asset_engines.py::test_knowledge_graph_pq_derating_health_agg_and_ai_architectures PASSED [ 80%]
+backend/tests/test_api_v1.py::test_api_all_read_endpoints_and_no_fabricated_coords PASSED [ 85%]
+backend/tests/test_api_v1.py::test_rbac_auth_prediction_and_isolated_module_rejection PASSED [ 90%]
+backend/tests/test_api_v1.py::test_filesystem_path_redaction_in_api_responses PASSED [ 95%]
+backend/tests/test_api_v1.py::test_p0_hardening_corrupt_artifact_deprecated_block_and_fk_enforced PASSED [100%]
+
+============================== warnings summary ===============================
+C:\Users\MRITULA SHANKAR\AppData\Local\Programs\Python\Python312\Lib\site-packages\starlette\testclient.py:59
+  C:\Users\MRITULA SHANKAR\AppData\Local\Programs\Python\Python312\Lib\site-packages\starlette\testclient.py:59: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 21 passed, 1 warning in 47.66s ========================

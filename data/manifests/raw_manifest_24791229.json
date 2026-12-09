@@ -1,0 +1,25 @@
+{
+  "record_id": "24791229",
+  "doi": "10.5281/zenodo.24791229",
+  "title": "Hourly Solar Irradiance and Meteorological Data Across Five Geographical Locations in Tamil Nadu, India (2019\u20132025)",
+  "license": "cc-by-4.0",
+  "record_url": "https://zenodo.org/records/24791229",
+  "retrieved_utc": "2026-12-08T09:55:14.828695+00:00",
+  "raw_directory": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\data\\external\\24791229",
+  "inventory_count": 1,
+  "downloaded_files": [
+    {
+      "path": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\data\\external\\24791229\\Solar_Forecasting_Research_Data.zip",
+      "status": "downloaded_verified",
+      "size_bytes": 20828827,
+      "md5_actual": "704cb0b5c1aa9abd1a567955b13f0a38",
+      "md5_expected": "704cb0b5c1aa9abd1a567955b13f0a38",
+      "checksum_verified": true,
+      "key": "Solar_Forecasting_Research_Data.zip",
+      "role": "dataset_file",
+      "attempts": 1
+    }
+  ],
+  "skipped_files": [],
+  "failures": []
+}

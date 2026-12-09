@@ -1,0 +1,97 @@
+{
+  "id": "zenodo_17775544__patchtst_dl",
+  "name": "PatchTST Patch Transformer (PyTorch)",
+  "version": "3.0.0",
+  "asset_type": "PV_INVERTER",
+  "category": "Temporal Deep Learning",
+  "dataset_id": "zenodo_17775544",
+  "target_name": "ac_power_kw",
+  "target_provenance": "MEASURED_PUBLIC",
+  "features": [
+    "irradiance_wm2",
+    "irradiance_ghi_wm2",
+    "ambient_temp_c",
+    "relative_humidity_pct",
+    "wind_speed_ms",
+    "cloud_cover_pct",
+    "rack_area_m2",
+    "hour_utc",
+    "month_utc"
+  ],
+  "feature_engineering_version": "2.0.0",
+  "leakage_audit_excluded": [
+    "tj_lag_1",
+    "tj_rolling_std_6",
+    "temp_rise_c",
+    "delta_tj_6",
+    "damage_increment",
+    "cumulative_damage_pct"
+  ],
+  "random_seed": 42,
+  "dependency_versions": {
+    "python": "3.12.10",
+    "scikit_learn": "1.9.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "lightgbm": "4.7.0",
+    "torch": "2.14.1+cu130",
+    "pandas": "2.3.3",
+    "numpy": "2.4.4",
+    "joblib": "1.5.3"
+  },
+  "intended_application": "Track A: Weather-conditioned AC PV power prediction on measured public telemetry.",
+  "metrics": {
+    "mae": 1.4199,
+    "rmse": 1.9763,
+    "r2": 0.788,
+    "bias": 0.1722,
+    "median_ae": 1.1092,
+    "max_error": 9.6069,
+    "per_asset_test_mae": {
+      "INV-1": 1.5484,
+      "INV-2": 1.4325,
+      "INV-3": 1.2783
+    },
+    "param_count": 39745,
+    "train_s": 19.802,
+    "inference_ms": 14.86,
+    "seq_len": 12,
+    "best_epoch": 6,
+    "device": "cuda",
+    "train_sequences": 18934,
+    "test_sequences": 12020,
+    "artifact_size_kb": 191.29
+  },
+  "validation_protocol": "Chronological 80/20 leakage-free sliding sequences (seq_len=12)",
+  "artifact_path": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\models\\artifacts\\zenodo_17775544\\zenodo_17775544__patchtst_dl.pt",
+  "limitations": "Models predict real measured PV AC power from meteorology; internal IGBT Tj is unmeasured in Zenodo 17775544. Requires contiguous historical window of 12 steps per inverter.",
+  "trained_at": "2026-12-09T04:30:15.711216+00:00",
+  "loss_curves": {
+    "train_mse": [
+      0.16801,
+      0.10846,
+      0.1029,
+      0.09971,
+      0.09616,
+      0.09434,
+      0.09539,
+      0.09279,
+      0.09137,
+      0.09023
+    ],
+    "val_mse": [
+      0.13652,
+      0.13725,
+      0.13721,
+      0.13922,
+      0.13316,
+      0.12936,
+      0.13551,
+      0.1346,
+      0.14025,
+      0.14265
+    ]
+  },
+  "seq_len": 12,
+  "horizon": 0
+}

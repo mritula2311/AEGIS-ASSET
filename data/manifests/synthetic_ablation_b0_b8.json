@@ -1,0 +1,110 @@
+[
+  {
+    "variant": "B0",
+    "name": "Fixed thresholds",
+    "false_degradation_decisions": 0,
+    "unsupported_conclusions": 0,
+    "correct_abstentions": 0,
+    "invalid_model_executions": 0,
+    "detection_delay_steps": -1,
+    "tool_call_count": 1,
+    "runtime_ms": 0.004,
+    "reproducible": true
+  },
+  {
+    "variant": "B1",
+    "name": "Physics-only residual",
+    "false_degradation_decisions": 23,
+    "unsupported_conclusions": 41,
+    "correct_abstentions": 0,
+    "invalid_model_executions": 21,
+    "detection_delay_steps": 0,
+    "tool_call_count": 2,
+    "runtime_ms": 0.004,
+    "reproducible": true
+  },
+  {
+    "variant": "B2",
+    "name": "ML-only smoothed residual",
+    "false_degradation_decisions": 30,
+    "unsupported_conclusions": 41,
+    "correct_abstentions": 0,
+    "invalid_model_executions": 20,
+    "detection_delay_steps": 1,
+    "tool_call_count": 2,
+    "runtime_ms": 0.097,
+    "reproducible": true
+  },
+  {
+    "variant": "B3",
+    "name": "Physics + ML residual (|z| > 2.5)",
+    "false_degradation_decisions": 27,
+    "unsupported_conclusions": 45,
+    "correct_abstentions": 0,
+    "invalid_model_executions": 21,
+    "detection_delay_steps": 0,
+    "tool_call_count": 3,
+    "runtime_ms": 0.003,
+    "reproducible": true
+  },
+  {
+    "variant": "B4",
+    "name": "Data-quality-aware (Q >= 0.7)",
+    "false_degradation_decisions": 27,
+    "unsupported_conclusions": 24,
+    "correct_abstentions": 51,
+    "invalid_model_executions": 0,
+    "detection_delay_steps": 0,
+    "tool_call_count": 4,
+    "runtime_ms": 0.005,
+    "reproducible": true
+  },
+  {
+    "variant": "B5",
+    "name": "Model-applicability-aware",
+    "false_degradation_decisions": 27,
+    "unsupported_conclusions": 24,
+    "correct_abstentions": 34,
+    "invalid_model_executions": 0,
+    "detection_delay_steps": 0,
+    "tool_call_count": 5,
+    "runtime_ms": 0.004,
+    "reproducible": true
+  },
+  {
+    "variant": "B6",
+    "name": "Evidence-gated CPDU (P>=0.5 & Q>=0.7)",
+    "false_degradation_decisions": 34,
+    "unsupported_conclusions": 20,
+    "correct_abstentions": 51,
+    "invalid_model_executions": 0,
+    "detection_delay_steps": 4,
+    "tool_call_count": 6,
+    "runtime_ms": 0.003,
+    "reproducible": true
+  },
+  {
+    "variant": "B7",
+    "name": "Disagreement + Spike/Drift Gated (Non-Oracle)",
+    "false_degradation_decisions": 17,
+    "unsupported_conclusions": 17,
+    "correct_abstentions": 56,
+    "invalid_model_executions": 0,
+    "detection_delay_steps": 7,
+    "tool_call_count": 7,
+    "runtime_ms": 0.002,
+    "reproducible": true
+  },
+  {
+    "variant": "B8",
+    "name": "Full AEGMO Orchestration (Non-Oracle + Hysteresis)",
+    "false_degradation_decisions": 17,
+    "unsupported_conclusions": 17,
+    "correct_abstentions": 56,
+    "invalid_model_executions": 0,
+    "detection_delay_steps": 7,
+    "tool_call_count": 8,
+    "runtime_ms": 0.002,
+    "reproducible": true
+  }
+]

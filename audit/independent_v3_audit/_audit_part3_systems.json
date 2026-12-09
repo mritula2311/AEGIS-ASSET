@@ -1,0 +1,189 @@
+{
+  "engineering_models": {
+    "dc_power_600v_10a": 6.0,
+    "negative_dc_voltage_blocked": "Physical boundary violation: DC voltage or current significantly negative.",
+    "ac_power_3ph_400v_8a_095pf": 5.2654,
+    "eff_low_power_nan": true,
+    "eff_igbt_loss_none": true,
+    "rc_blocked_without_rth": "BLOCKED_MISSING_PARAMETERS",
+    "rc_dynamic_monotonic_rise": true,
+    "rainflow_cycle_count": 3,
+    "rainflow_max_range": 50.0,
+    "fatigue_blocked": "BLOCKED_MISSING_FATIGUE_CURVE"
+  },
+  "db_security_lifecycle": {
+    "sqlite_pragma_foreign_keys_enabled": false,
+    "experimental_lifecycle_supported": false,
+    "experimental_lifecycle_error": "Unsupported lifecycle state: EXPERIMENTAL",
+    "rbac_blocks_unpriv_promote": true,
+    "rbac_allows_viewer_to_deprecate": true,
+    "deprecated_model_executed_by_agent4": true
+  },
+  "evidence_gate_and_negatives": {
+    "neg_01_missing_dataset": {
+      "handled": true,
+      "evidence_status": "MODEL_NOT_APPLICABLE"
+    },
+    "neg_02_corrupt_csv": {
+      "handled": true,
+      "cols": [
+        "foo",
+        "bar",
+        "inverter_id",
+        "data_origin"
+      ]
+    },
+    "neg_03_invalid_timestamps": {
+      "handled": true,
+      "all_nat": true
+    },
+    "neg_04_wrong_units_w_as_kw": {
+      "evidence_status": "FURTHER_INVESTIGATION_REQUIRED",
+      "disagreement_mean": 1.8425,
+      "cpdu_gate_open_count": 55
+    },
+    "neg_05_missing_irradiance": {
+      "evidence_status": "INSUFFICIENT_EVIDENCE",
+      "applicable_models": [
+        "anomaly_detection_suite"
+      ]
+    },
+    "neg_06_asset_UNKNOWN_ASSET": {
+      "rejected_with": "ValueError",
+      "msg": "Unsupported asset type: UNKNOWN_ASSET"
+    },
+    "neg_06_asset_POWER_TRANSFORMER": {
+      "status": "DEVELOPMENT_UNCONFIGURED",
+      "eng": {
+        "status": "MODEL_NOT_APPLICABLE",
+        "reason": "Transformer parameters and public operational transformer telemetry are not yet connected."
+      }
+    },
+    "neg_06_asset_BESS": {
+      "status": "DEVELOPMENT_UNCONFIGURED",
+      "eng": {
+        "status": "MODEL_NOT_APPLICABLE",
+        "reason": "BESS cell chemistry, capacity specs, and operational BESS dataset are not yet connected."
+      }
+    },
+    "neg_07_missing_eng_params": {
+      "rc": "BLOCKED_MISSING_PARAMETERS",
+      "fatigue": "BLOCKED_MISSING_FATIGUE_CURVE"
+    },
+    "neg_08_corrupt_artifact": {
+      "handled": false,
+      "crashed_with": "KeyError",
+      "msg": "79"
+    },
+    "neg_09_offline_no_llm_key": {
+      "ran_without_api_key": true,
+      "evidence_status": "SUPPORTED_WITH_LIMITATIONS"
+    },
+    "neg_10_langgraph_checkpoint": {
+      "same_instance_state_exists": true,
+      "fresh_instance_state_exists_after_restart": false
+    },
+    "neg_11_shared_orch_race_test": {
+      "completed": true,
+      "inv1_got_synthetic_or_empty": false,
+      "inv01_got_public_or_empty": false
+    },
+    "neg_12_invalid_report_id": {
+      "handled": true,
+      "error": "Investigation NONEXISTENT-INV not found."
+    },
+    "neg_13_concurrent_db_writes": {
+      "success": true,
+      "count": 6
+    },
+    "neg_14_synthetic_provenance_gate": {
+      "provenance_verified": false,
+      "evidence_status": "FURTHER_INVESTIGATION_REQUIRED"
+    },
+    "neg_15_langchain_tools": {
+      "inspect_schema": {
+        "row_count": 100,
+        "signal_count": 8,
+        "quality_event_count": 2,
+        "suitable_for_screening": true
+      },
+      "cusum_ewma": {
+        "ewma_flagged": 5,
+        "cusum_flagged": 2,
+        "change_points": 1,
+        "drift_detected": true
+      },
+      "voi": {
+        "blocked_models": 3,
+        "highest_voi_item": "heatsink_temp_c",
+        "highest_voi_score": 0.92
+      }
+    }
+  },
+  "scalability_multirep": {
+    "hardware": {
+      "cpu_cores": "Intel64 Family 6 Model 197 Stepping 2, GenuineIntel",
+      "machine": "AMD64"
+    },
+    "multi_rep_volume_scaling_3_reps_warm": [
+      {
+        "rows": 10000,
+        "assets": 5,
+        "histgb_mean_ms": 22.22,
+        "histgb_median_ms": 22.06,
+        "histgb_std_ms": 0.29,
+        "histgb_min_ms": 21.97,
+        "histgb_max_ms": 22.64,
+        "histgb_p95_ms": 22.58,
+        "rf_mean_ms": 40.63,
+        "rf_median_ms": 40.66,
+        "rf_std_ms": 0.06,
+        "peak_mem_mb_mean": 2.87
+      },
+      {
+        "rows": 50000,
+        "assets": 20,
+        "histgb_mean_ms": 81.31,
+        "histgb_median_ms": 80.36,
+        "histgb_std_ms": 2.03,
+        "histgb_min_ms": 79.44,
+        "histgb_max_ms": 84.14,
+        "histgb_p95_ms": 83.76,
+        "rf_mean_ms": 53.6,
+        "rf_median_ms": 56.2,
+        "rf_std_ms": 4.0,
+        "peak_mem_mb_mean": 14.28
+      },
+      {
+        "rows": 100000,
+        "assets": 50,
+        "histgb_mean_ms": 151.44,
+        "histgb_median_ms": 152.65,
+        "histgb_std_ms": 3.2,
+        "histgb_min_ms": 147.06,
+        "histgb_max_ms": 154.62,
+        "histgb_p95_ms": 154.42,
+        "rf_mean_ms": 82.51,
+        "rf_median_ms": 86.53,
+        "rf_std_ms": 7.76,
+        "peak_mem_mb_mean": 28.59
+      },
+      {
+        "rows": 250000,
+        "assets": 100,
+        "histgb_mean_ms": 464.85,
+        "histgb_median_ms": 467.79,
+        "histgb_std_ms": 22.45,
+        "histgb_min_ms": 436.0,
+        "histgb_max_ms": 490.76,
+        "histgb_p95_ms": 488.46,
+        "rf_mean_ms": 157.28,
+        "rf_median_ms": 157.33,
+        "rf_std_ms": 0.87,
+        "peak_mem_mb_mean": 71.77
+      }
+    ],
+    "single_full_26_model_investigation_400_rows_ms": 382.81,
+    "executed_model_count": 26
+  }
+}

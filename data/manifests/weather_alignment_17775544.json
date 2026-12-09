@@ -1,0 +1,14 @@
+{
+  "solcast_original_timestamp_example": "2023-06-01T00:05:00+02:00",
+  "solcast_original_timezone_basis": "ISO-8601 with explicit +02:00 offset converted to UTC",
+  "open_meteo_original_timestamp_example": "2023-06-01T00:00",
+  "open_meteo_original_timezone_basis": "Naive local/shifted timestamp without offset",
+  "normalised_timezone": "UTC",
+  "alignment_method": "pd.merge_asof nearest timestamp in UTC",
+  "resampling_method": "15-second inverter telemetry resampled to 5-minute mean intervals",
+  "measured_open_meteo_offset_hours": 4.0,
+  "overlap_days_inspected": 279,
+  "join_tolerance_minutes": 45,
+  "justification": "Reproducible solar-noon comparison across 273 clear overlapping days (>400 W/m2): Open-Meteo naive `time` peak lagged Solcast explicit UTC by median +4.0 hours.",
+  "missing_weather_coverage_pct": 0.903
+}

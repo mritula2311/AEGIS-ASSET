@@ -1,0 +1,310 @@
+version: 2.0.0
+parameters:
+- parameter_id: PV-NOCT-C
+  name: nominal_operating_cell_temp_c
+  numerical_value: 45.0
+  distribution: Normal(mean=45.0, std=2.0)
+  unit: °C
+  asset_scope: PV_INVERTER
+  component_scope: PV_ARRAY_INTERFACE
+  source: Standard PV module NOCT baseline (IEC 61215 convention); used in expected_pv_power_baseline
+  source_page: engineering/models.py baseline
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: '[42.0, 48.0] °C'
+  validity_conditions: Open-rack crystalline Si PV array baseline; NOT site-calibrated
+    if module datasheet specifies custom NOCT.
+  effective_date: '2026-12-09'
+  approval_status: APPROVED_BASELINE
+  version: 2.0.0
+- parameter_id: PV-IGBT-RTH-JC-IFS150
+  name: rth_jc_c_per_kw_ifs150
+  numerical_value: 200.0
+  distribution: Fixed Datasheet (±5% tolerance in MC)
+  unit: °C/kW (0.20 K/W)
+  asset_scope: PV_INVERTER
+  component_scope: IGBT_POWER_SEMICONDUCTOR
+  source: Ribeiro et al. (2024) Eletrônica de Potência 29, IFS150B12N3E-B31 Table
+    2
+  source_page: p. 3
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: ±5% in MC simulation (Ribeiro p. 6)
+  validity_conditions: Valid ONLY for Infineon IFS150B12N3E-B31 (1200V/150A) 40 kW
+    inverter reference; NEVER auto-apply to unknown Zenodo inverters.
+  effective_date: '2026-12-09'
+  approval_status: REFERENCE_DEVICE_SPECIFIC
+  version: 2.0.0
+- parameter_id: PV-IGBT-RTH-CH-IFS150
+  name: rth_ch_c_per_kw_ifs150
+  numerical_value: 83.0
+  distribution: Fixed Datasheet (±5% TIM tolerance)
+  unit: °C/kW (0.083 K/W)
+  asset_scope: PV_INVERTER
+  component_scope: IGBT_TIM_INTERFACE
+  source: Ribeiro et al. (2024) IFS150B12N3E-B31 Table 2
+  source_page: p. 3
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: '[0.075, 0.095] K/W'
+  validity_conditions: Valid ONLY for IFS150B12N3E-B31 with specified thermal interface
+    grease.
+  effective_date: '2026-12-09'
+  approval_status: REFERENCE_DEVICE_SPECIFIC
+  version: 2.0.0
+- parameter_id: PV-IGBT-RTH-HA-FA
+  name: rth_ha_forced_air_c_per_kw
+  numerical_value: 60.0
+  distribution: Condition-dependent
+  unit: °C/kW (0.06 K/W)
+  asset_scope: PV_INVERTER
+  component_scope: COOLING_SYSTEM
+  source: Ribeiro et al. (2024) forced-air heatsink benchmark
+  source_page: p. 3
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: Degrades above 1.35x if fan fails or dust fouls fins
+  validity_conditions: Valid only for clean 40 kW forced-air heatsink benchmark; never
+    apply silently to natural-convection or liquid-cooled units.
+  effective_date: '2026-12-09'
+  approval_status: REFERENCE_DEVICE_SPECIFIC
+  version: 2.0.0
+- parameter_id: PV-IGBT-BAYERER-A
+  name: bayerer_A_gen4
+  numerical_value: 934000000000000.0
+  distribution: Normal ±20% (3-sigma) in MC-SP
+  unit: cycles·K^(-beta1)·s^(-beta3)·A^(-beta4)·V^(-beta5)·um^(-beta6)
+  asset_scope: PV_INVERTER
+  component_scope: IGBT_POWER_SEMICONDUCTOR
+  source: Ribeiro et al. (2024) Table 3 / Sangwongwanich et al. (2020) p. 5 (Bayerer
+    CIPS 2008 4th-gen IGBT)
+  source_page: Ribeiro p. 5-6; Sangwongwanich p. 5
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: ±20% at 3-sigma (Ribeiro p. 6)
+  validity_conditions: Valid for 45 K <= DeltaTj <= 150 K, 20 C <= Tjm <= 120 C, 1
+    s <= ton <= 15 s (Table 3 Ribeiro p. 5).
+  effective_date: '2026-12-09'
+  approval_status: REFERENCE_DEVICE_SPECIFIC
+  version: 2.0.0
+- parameter_id: PV-IGBT-BAYERER-BETA1
+  name: bayerer_beta1
+  numerical_value: -4.416
+  distribution: Fixed Empirical Exponent
+  unit: dimensionless
+  asset_scope: PV_INVERTER
+  component_scope: IGBT_POWER_SEMICONDUCTOR
+  source: Ribeiro et al. (2024) Table 3 (Bayerer CIPS 2008)
+  source_page: p. 5
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: Empirical exponent on DeltaTj; valid [45 K, 150 K]
+  validity_conditions: Applies with bayerer_A = 9.34e14; must NOT be mixed with SKiM63
+    Alavi (2024) coefficients.
+  effective_date: '2026-12-09'
+  approval_status: REFERENCE_DEVICE_SPECIFIC
+  version: 2.0.0
+- parameter_id: PV-IGBT-BAYERER-BETA2
+  name: bayerer_beta2
+  numerical_value: 1285.0
+  distribution: Fixed Empirical Constant
+  unit: K
+  asset_scope: PV_INVERTER
+  component_scope: IGBT_POWER_SEMICONDUCTOR
+  source: Ribeiro et al. (2024) Table 3 (Bayerer CIPS 2008)
+  source_page: p. 5
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: Valid for 20 C <= Tjm <= 120 C
+  validity_conditions: Uses absolute temperature Tjm in K (T_j,min + 273.15) inside
+    exp(beta2 / T_K).
+  effective_date: '2026-12-09'
+  approval_status: REFERENCE_DEVICE_SPECIFIC
+  version: 2.0.0
+- parameter_id: PV-ZENODO-TJ-UNMEASURED
+  name: zenodo_17775544_tj_and_rth
+  numerical_value: null
+  distribution: UNKNOWN
+  unit: °C / °C·kW^-1
+  asset_scope: PV_INVERTER
+  component_scope: IGBT_POWER_SEMICONDUCTOR
+  source: Zenodo 17775544 dataset metadata inspection
+  source_page: Dataset schema
+  provenance: UNKNOWN
+  uncertainty_range: Unmeasured in Zenodo 17775544
+  validity_conditions: Blocks calibrated thermal RC & field IGBT RUL unless USER_SUPPLIED
+    parameters + heatsink telemetry exist.
+  effective_date: '2026-12-09'
+  approval_status: BLOCKED_UNSUPPLIED
+  version: 2.0.0
+- parameter_id: TRF-IEC-TREF-110
+  name: iec_tref_thermally_upgraded_c
+  numerical_value: 110.0
+  distribution: Fixed Standard Reference
+  unit: °C
+  asset_scope: POWER_TRANSFORMER
+  component_scope: CELLULOSE_INSULATION
+  source: IEC 60076-7 (2018) cited in Achour et al. (2026) Eq. 12
+  source_page: Achour p. 13-14
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: 0 (standard reference point for thermally upgraded paper)
+  validity_conditions: Thermally upgraded Kraft paper only (use 98 C for non-thermally
+    upgraded per Ramirez 2025 p. 5).
+  effective_date: '2026-12-09'
+  approval_status: APPROVED_STANDARD
+  version: 2.0.0
+- parameter_id: TRF-IEC-ARRHENIUS-EAR
+  name: iec_arrhenius_ea_over_r_k
+  numerical_value: 15000.0
+  distribution: Fixed IEC Standard Constant
+  unit: K
+  asset_scope: POWER_TRANSFORMER
+  component_scope: CELLULOSE_INSULATION
+  source: IEC 60076-7 Arrhenius ageing law; Achour et al. (2026) Eq. 12
+  source_page: Achour p. 14
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: Sensitive to paper moisture & oxygen content in field oil
+  validity_conditions: Requires absolute Kelvin temperatures (T_hs + 273.15) and rated
+    insulation life t_paperlife.
+  effective_date: '2026-12-09'
+  approval_status: APPROVED_STANDARD
+  version: 2.0.0
+- parameter_id: TRF-SIERRA-DTHR
+  name: delta_theta_hr_c_1100kva
+  numerical_value: 15.1
+  distribution: Fixed Heat-Run Test Spec
+  unit: °C (K)
+  asset_scope: POWER_TRANSFORMER
+  component_scope: WINDING_THERMAL_SUBSYSTEM
+  source: Ramirez et al. (2025) Table 1 (1100 kVA 22/0.4 kV natural-ester PV transformer)
+  source_page: p. 7
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: Unit-specific heat-run measurement
+  validity_conditions: Valid ONLY for the Table 1 1100 kVA reference transformer (k21=2.32,
+    k22=2.05, tau_0=266.8 min, tau_w=9.75 min).
+  effective_date: '2026-12-09'
+  approval_status: REFERENCE_DEVICE_SPECIFIC
+  version: 2.0.0
+- parameter_id: TRF-SIERRA-TAU-O
+  name: tau_o_min_1100kva
+  numerical_value: 266.8
+  distribution: Fixed Heat-Run Test Spec
+  unit: min
+  asset_scope: POWER_TRANSFORMER
+  component_scope: TRANSFORMER_OIL
+  source: Ramirez et al. (2025) Table 1 (IEC 60076-7)
+  source_page: p. 7
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: Cooling-mode dependent (KNAN)
+  validity_conditions: Unit-specific top-oil time constant; also requires winding
+    exponent y.
+  effective_date: '2026-12-09'
+  approval_status: REFERENCE_DEVICE_SPECIFIC
+  version: 2.0.0
+- parameter_id: TRF-SIERRA-TAU-W
+  name: tau_w_min_1100kva
+  numerical_value: 9.75
+  distribution: Fixed Heat-Run Test Spec
+  unit: min
+  asset_scope: POWER_TRANSFORMER
+  component_scope: WINDING_THERMAL_SUBSYSTEM
+  source: Ramirez et al. (2025) Table 1
+  source_page: p. 7
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: Unit-specific
+  validity_conditions: Paired with k21=2.32, k22=2.05 from Table 1 (Ramirez p. 7).
+  effective_date: '2026-12-09'
+  approval_status: REFERENCE_DEVICE_SPECIFIC
+  version: 2.0.0
+- parameter_id: BESS-NMC-SLB-R0
+  name: ecm_r0_slb_nmc_mohm
+  numerical_value: 2.8
+  distribution: SOC & Temp dependent nominal HPPC value
+  unit: mOhm
+  asset_scope: BESS
+  component_scope: BESS_CELL
+  source: Wang et al. (2026) Computation 14:47 Table 3 (Second-life NMC Li-ion HPPC
+    at 25 C)
+  source_page: p. 14
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: Grows with R_growth and drops at higher temperature
+  validity_conditions: NMC second-life cell chemistry ONLY (R1=1.9 mOhm, C1=1800 F,
+    R2=5.4 mOhm, C2=2000 F); NEVER transfer to LFP.
+  effective_date: '2026-12-09'
+  approval_status: REFERENCE_CHEMISTRY_SPECIFIC
+  version: 2.0.0
+- parameter_id: BESS-NMC-THERMAL-CORE
+  name: bess_thermal_c_core_j_per_k
+  numerical_value: 420.0
+  distribution: Fixed cell thermal benchmark
+  unit: J/K
+  asset_scope: BESS
+  component_scope: BESS_CELL
+  source: Wang et al. (2026) Table 3 (2R/2C cell thermal model)
+  source_page: p. 4, 14
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: C_core=420 J/K, C_shell=380 J/K, R12=0.45 K/W, R1a=1.2 K/W
+  validity_conditions: Prismatic/pouch cell geometry from Wang 2026 Table 3; requires
+    physical verification for other cell formats.
+  effective_date: '2026-12-09'
+  approval_status: REFERENCE_CHEMISTRY_SPECIFIC
+  version: 2.0.0
+- parameter_id: BESS-NMC-MICROGRID-CN
+  name: nmc_pouch_cell_nominal_ah
+  numerical_value: 64.0
+  distribution: Uniform ±2.5% cell manufacturing tolerance
+  unit: Ah
+  asset_scope: BESS
+  component_scope: BESS_CELL
+  source: 'Ledro et al. (2026) Measurement: Energy 10:100091 Section 2'
+  source_page: p. 2
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: ±2.5% tolerance (Ledro p. 2)
+  validity_conditions: 64 Ah NMC pouch cell (3.68 V nominal); partial-discharge SOH
+    valid for C-rate <= 0.5 C, dSOC >= 3%.
+  effective_date: '2026-12-09'
+  approval_status: REFERENCE_CHEMISTRY_SPECIFIC
+  version: 2.0.0
+- parameter_id: BESS-NMC-PF-NOISE
+  name: pf_soh_sigma_m_pct
+  numerical_value: 0.5
+  distribution: Gaussian measurement std in Particle Filter
+  unit: '% SOH'
+  asset_scope: BESS
+  component_scope: BESS_SYSTEM
+  source: Ledro et al. (2026) Table 5 PF configuration (N=1000 particles, SOH_EOL=65%)
+  source_page: p. 7
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: sigma_a=0.005, sigma_b=0.5, sigma_p=0.0005, sigma_q=0.1, sigma_m=0.5
+  validity_conditions: NMC linear trend PF RUL model (Ledro p. 5, 7); linear model
+    unreliable under strong seasonal temp confounding.
+  effective_date: '2026-12-09'
+  approval_status: REFERENCE_CHEMISTRY_SPECIFIC
+  version: 2.0.0
+- parameter_id: BESS-NASA-CAP-NOM
+  name: nasa_18650_nominal_capacity_ah
+  numerical_value: 2.0
+  distribution: Fixed Datasheet Nominal (NASA PCoE 18650)
+  unit: Ah
+  asset_scope: BESS
+  component_scope: BESS_CELL
+  source: 'NASA PCoE Battery Aging Dataset (Zenodo 22964185 metadata: B0005, B0006,
+    B0007, B0018)'
+  source_page: Zenodo 22964185 battery_processed.csv
+  provenance: MEASURED_PUBLIC
+  uncertainty_range: Initial measured cells span 1.855-2.035 Ah
+  validity_conditions: 2.0 Ah 18650 Li-ion cells cycled at ~24 C room temperature;
+    EOL 1.40 Ah (70% SOH).
+  effective_date: '2026-12-09'
+  approval_status: APPROVED_PUBLIC_BENCHMARK
+  version: 2.0.0
+- parameter_id: PV-CAP-VEXP-AL-ELEC
+  name: cap_voltage_exponent_al_electrolytic
+  numerical_value: 3.0
+  distribution: Technology-specific literature typical (2.5-5.0)
+  unit: dimensionless
+  asset_scope: PV_INVERTER
+  component_scope: DC_LINK_CAPACITOR
+  source: Conventional Aluminum Electrolytic Arrhenius-voltage stress model (separate
+    from film n_v~7-9)
+  source_page: engineering/inverter.py::compute_capacitor_ageing
+  provenance: PUBLISHED_REFERENCE
+  uncertainty_range: '[2.5, 5.0] depending on capacitor series'
+  validity_conditions: Requires dielectric verification (`ALUMINUM_ELECTROLYTIC`),
+    core temp T_h, L_0, T_max; NEVER auto-applied.
+  effective_date: '2026-12-09'
+  approval_status: BLOCKED_REQUIRES_DATASHEET
+  version: 2.0.0

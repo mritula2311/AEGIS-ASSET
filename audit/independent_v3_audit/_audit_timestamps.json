@@ -1,0 +1,107 @@
+{
+  "solcast_explicit_tz_offsets_in_raw_files": {
+    "weather_data_01.06.2023-30.06.2023.csv": [
+      "+02:00"
+    ],
+    "weather_data_01.10.2023-05.06.2024.csv": [
+      "+02:00"
+    ]
+  },
+  "monthly_solar_noon_om_vs_solcast": {
+    "1": {
+      "clear_days": 24,
+      "solcast_utc_noon_median": 9.92,
+      "openmeteo_raw_noon_median": 13.0,
+      "median_diff_om_minus_solcast_h": 2.88,
+      "mean_diff_h": 2.56
+    },
+    "2": {
+      "clear_days": 28,
+      "solcast_utc_noon_median": 10.0,
+      "openmeteo_raw_noon_median": 13.0,
+      "median_diff_om_minus_solcast_h": 3.0,
+      "mean_diff_h": 3.11
+    },
+    "3": {
+      "clear_days": 31,
+      "solcast_utc_noon_median": 9.92,
+      "openmeteo_raw_noon_median": 13.0,
+      "median_diff_om_minus_solcast_h": 3.0,
+      "mean_diff_h": 2.78
+    },
+    "4": {
+      "clear_days": 30,
+      "solcast_utc_noon_median": 9.75,
+      "openmeteo_raw_noon_median": 13.0,
+      "median_diff_om_minus_solcast_h": 3.17,
+      "mean_diff_h": 3.05
+    },
+    "5": {
+      "clear_days": 31,
+      "solcast_utc_noon_median": 9.67,
+      "openmeteo_raw_noon_median": 13.0,
+      "median_diff_om_minus_solcast_h": 3.33,
+      "mean_diff_h": 3.16
+    },
+    "6": {
+      "clear_days": 34,
+      "solcast_utc_noon_median": 9.75,
+      "openmeteo_raw_noon_median": 13.0,
+      "median_diff_om_minus_solcast_h": 3.25,
+      "mean_diff_h": 3.22
+    },
+    "10": {
+      "clear_days": 31,
+      "solcast_utc_noon_median": 9.5,
+      "openmeteo_raw_noon_median": 13.0,
+      "median_diff_om_minus_solcast_h": 3.42,
+      "mean_diff_h": 3.17
+    },
+    "11": {
+      "clear_days": 27,
+      "solcast_utc_noon_median": 9.42,
+      "openmeteo_raw_noon_median": 13.0,
+      "median_diff_om_minus_solcast_h": 3.5,
+      "mean_diff_h": 3.31
+    },
+    "12": {
+      "clear_days": 28,
+      "solcast_utc_noon_median": 9.75,
+      "openmeteo_raw_noon_median": 13.0,
+      "median_diff_om_minus_solcast_h": 3.25,
+      "mean_diff_h": 3.2
+    }
+  },
+  "june_2024_openmeteo_only_shift_sweep": {
+    "shift_-0h": {
+      "corr_inv1_gti": 0.1516,
+      "corr_inv1_ghi": 0.0464,
+      "mae_naive_bias_check_n": 3546
+    },
+    "shift_-1h": {
+      "corr_inv1_gti": 0.4409,
+      "corr_inv1_ghi": 0.3249,
+      "mae_naive_bias_check_n": 3538
+    },
+    "shift_-2h": {
+      "corr_inv1_gti": 0.7169,
+      "corr_inv1_ghi": 0.6152,
+      "mae_naive_bias_check_n": 3538
+    },
+    "shift_-3h": {
+      "corr_inv1_gti": 0.905,
+      "corr_inv1_ghi": 0.8451,
+      "mae_naive_bias_check_n": 3538
+    },
+    "shift_-4h": {
+      "corr_inv1_gti": 0.9566,
+      "corr_inv1_ghi": 0.9517,
+      "mae_naive_bias_check_n": 3538
+    },
+    "shift_-5h": {
+      "corr_inv1_gti": 0.8759,
+      "corr_inv1_ghi": 0.9251,
+      "mae_naive_bias_check_n": 3538
+    }
+  }
+}

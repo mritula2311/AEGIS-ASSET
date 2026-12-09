@@ -1,0 +1,1230 @@
+{
+  "dl_cards": {
+    "zenodo_17775544__gru_dl": {
+      "name": "GRU Temporal Regressor (PyTorch)",
+      "metrics": {
+        "mae": 1.3647,
+        "rmse": 1.987,
+        "r2": 0.7906,
+        "bias": 0.2388,
+        "median_ae": 0.9716,
+        "max_error": 9.67,
+        "per_asset_test_mae": {
+          "INV-1": 1.5589,
+          "INV-2": 1.3441,
+          "INV-3": 1.1903
+        },
+        "param_count": 22657,
+        "train_s": 11.543,
+        "inference_ms": 7.82,
+        "seq_len": 12,
+        "best_epoch": 16,
+        "device": "cuda",
+        "train_sequences": 22796,
+        "test_sequences": 13387,
+        "artifact_size_kb": 91.99
+      },
+      "seq_len": 12,
+      "card_horizon_field": 1,
+      "loss_curves": {
+        "train_mse": [
+          4.81459,
+          1.29035,
+          1.18895,
+          1.14464,
+          1.1078,
+          1.07875,
+          1.06059,
+          1.04134,
+          1.03733,
+          1.03864,
+          1.01591,
+          1.01241,
+          0.97843,
+          0.98523,
+          0.9656,
+          0.97099
+        ],
+        "val_mse": [
+          2.83937,
+          1.84168,
+          1.90688,
+          1.73122,
+          1.68813,
+          1.65961,
+          1.57064,
+          1.57999,
+          1.57747,
+          1.55202,
+          1.55907,
+          1.6337,
+          1.6312,
+          1.53299,
+          1.54369,
+          1.49016
+        ]
+      }
+    },
+    "zenodo_17775544__lstm_dl": {
+      "name": "LSTM Temporal Regressor (PyTorch)",
+      "metrics": {
+        "mae": 1.4584,
+        "rmse": 2.0695,
+        "r2": 0.7728,
+        "bias": 0.0395,
+        "median_ae": 1.0199,
+        "max_error": 9.4443,
+        "per_asset_test_mae": {
+          "INV-1": 1.7563,
+          "INV-2": 1.5013,
+          "INV-3": 1.1161
+        },
+        "param_count": 30193,
+        "train_s": 12.304,
+        "inference_ms": 27.42,
+        "seq_len": 12,
+        "best_epoch": 16,
+        "device": "cuda",
+        "train_sequences": 22796,
+        "test_sequences": 13387,
+        "artifact_size_kb": 121.43
+      },
+      "seq_len": 12,
+      "card_horizon_field": 1,
+      "loss_curves": {
+        "train_mse": [
+          5.22453,
+          1.20735,
+          1.11217,
+          1.05135,
+          1.0269,
+          1.01388,
+          0.99497,
+          0.97916,
+          0.98357,
+          0.97486,
+          0.97057,
+          0.95644,
+          0.94397,
+          0.93182,
+          0.92341,
+          0.91127
+        ],
+        "val_mse": [
+          2.54597,
+          1.84091,
+          1.84437,
+          1.75565,
+          1.83067,
+          1.66246,
+          1.86088,
+          1.63872,
+          1.79005,
+          1.66416,
+          1.63816,
+          1.65084,
+          1.62939,
+          1.59559,
+          1.6462,
+          1.57061
+        ]
+      }
+    },
+    "zenodo_17775544__patchtst_dl": {
+      "name": "PatchTST Patch Transformer (PyTorch)",
+      "metrics": {
+        "mae": 1.2907,
+        "rmse": 1.8514,
+        "r2": 0.8182,
+        "bias": 0.1186,
+        "median_ae": 1.0371,
+        "max_error": 8.885,
+        "per_asset_test_mae": {
+          "INV-1": 1.4782,
+          "INV-2": 1.2899,
+          "INV-3": 1.103
+        },
+        "param_count": 39745,
+        "train_s": 26.302,
+        "inference_ms": 16.36,
+        "seq_len": 12,
+        "best_epoch": 12,
+        "device": "cuda",
+        "train_sequences": 22796,
+        "test_sequences": 13387,
+        "artifact_size_kb": 191.23
+      },
+      "seq_len": 12,
+      "card_horizon_field": 1,
+      "loss_curves": {
+        "train_mse": [
+          3.16592,
+          1.12438,
+          1.03706,
+          1.01765,
+          0.9972,
+          0.97279,
+          0.97398,
+          0.96201,
+          0.94616,
+          0.94312,
+          0.92176,
+          0.91286,
+          0.91503,
+          0.90608,
+          0.89321,
+          0.89173
+        ],
+        "val_mse": [
+          2.26049,
+          2.01967,
+          2.09312,
+          1.88488,
+          1.84912,
+          1.86447,
+          1.80112,
+          1.73098,
+          1.72866,
+          1.78084,
+          1.90868,
+          1.69772,
+          1.74275,
+          1.74668,
+          1.89221,
+          1.69939
+        ]
+      }
+    },
+    "zenodo_17775544__tcn_dl": {
+      "name": "TCN Causal Dilated Regressor (PyTorch)",
+      "metrics": {
+        "mae": 1.4563,
+        "rmse": 2.1207,
+        "r2": 0.7614,
+        "bias": 0.7827,
+        "median_ae": 0.9438,
+        "max_error": 9.6211,
+        "per_asset_test_mae": {
+          "INV-1": 1.4841,
+          "INV-2": 1.4692,
+          "INV-3": 1.4155
+        },
+        "param_count": 16769,
+        "train_s": 21.951,
+        "inference_ms": 9.44,
+        "seq_len": 12,
+        "best_epoch": 13,
+        "device": "cuda",
+        "train_sequences": 22796,
+        "test_sequences": 13387,
+        "artifact_size_kb": 73.02
+      },
+      "seq_len": 12,
+      "card_horizon_field": 1,
+      "loss_curves": {
+        "train_mse": [
+          4.02097,
+          1.32936,
+          1.26215,
+          1.15186,
+          1.10992,
+          1.06261,
+          1.02447,
+          0.99949,
+          0.98121,
+          0.97029,
+          0.95564,
+          0.92705,
+          0.92428,
+          0.91799,
+          0.90687,
+          0.89663
+        ],
+        "val_mse": [
+          1.88323,
+          1.70729,
+          1.5913,
+          1.4892,
+          1.5193,
+          1.47953,
+          1.45672,
+          1.45954,
+          1.46486,
+          1.41066,
+          1.43703,
+          1.46867,
+          1.35572,
+          1.37754,
+          1.5365,
+          1.53059
+        ]
+      }
+    },
+    "zenodo_17775544__transformer_dl": {
+      "name": "Encoder-Only Transformer (PyTorch)",
+      "metrics": {
+        "mae": 1.3012,
+        "rmse": 1.88,
+        "r2": 0.8125,
+        "bias": 0.0274,
+        "median_ae": 0.9732,
+        "max_error": 9.0094,
+        "per_asset_test_mae": {
+          "INV-1": 1.5315,
+          "INV-2": 1.3658,
+          "INV-3": 1.0048
+        },
+        "param_count": 38449,
+        "train_s": 14.5,
+        "inference_ms": 23.68,
+        "seq_len": 12,
+        "best_epoch": 5,
+        "device": "cuda",
+        "train_sequences": 22796,
+        "test_sequences": 13387,
+        "artifact_size_kb": 186.27
+      },
+      "seq_len": 12,
+      "card_horizon_field": 1,
+      "loss_curves": {
+        "train_mse": [
+          3.01033,
+          1.15092,
+          1.03008,
+          1.01803,
+          0.97257,
+          0.96907,
+          0.94226,
+          0.9343,
+          0.92616
+        ],
+        "val_mse": [
+          2.18015,
+          1.77144,
+          1.69356,
+          1.72092,
+          1.54802,
+          1.7947,
+          1.72931,
+          1.79197,
+          1.83319
+        ]
+      }
+    },
+    "synthetic_pv_benchmark__gru_dl": {
+      "name": "GRU Temporal Regressor (PyTorch)",
+      "metrics": {
+        "mae": 4.633,
+        "rmse": 5.5953,
+        "r2": -0.0393,
+        "bias": -1.0874,
+        "median_ae": 4.2146,
+        "max_error": 16.8746,
+        "per_asset_test_mae": {
+          "INV-01": 4.5999,
+          "INV-02": 4.8404,
+          "INV-03": 4.5934,
+          "INV-04": 4.7779,
+          "INV-05": 4.3533
+        },
+        "param_count": 23521,
+        "train_s": 4.119,
+        "inference_ms": 1.52,
+        "seq_len": 12,
+        "best_epoch": 16,
+        "device": "cuda",
+        "train_sequences": 8105,
+        "test_sequences": 2345,
+        "artifact_size_kb": 95.61
+      },
+      "seq_len": 12,
+      "card_horizon_field": 1,
+      "loss_curves": {
+        "train_mse": [
+          655.16882,
+          429.11144,
+          312.21597,
+          226.7905,
+          166.08369,
+          120.7988,
+          88.95666,
+          67.57054,
+          53.7074,
+          44.74722,
+          38.818,
+          35.18659,
+          33.80677,
+          32.48809,
+          32.39781,
+          31.82873
+        ],
+        "val_mse": [
+          560.99652,
+          412.70395,
+          307.72736,
+          229.88733,
+          172.13625,
+          130.18687,
+          100.23461,
+          79.5323,
+          65.3849,
+          55.9319,
+          49.86119,
+          45.93324,
+          43.38266,
+          41.80758,
+          40.79101,
+          40.17959
+        ]
+      }
+    },
+    "synthetic_pv_benchmark__lstm_dl": {
+      "name": "LSTM Temporal Regressor (PyTorch)",
+      "metrics": {
+        "mae": 4.6298,
+        "rmse": 5.5901,
+        "r2": -0.0373,
+        "bias": -1.0608,
+        "median_ae": 4.2009,
+        "max_error": 16.8479,
+        "per_asset_test_mae": {
+          "INV-01": 4.5959,
+          "INV-02": 4.8365,
+          "INV-03": 4.5932,
+          "INV-04": 4.7718,
+          "INV-05": 4.3516
+        },
+        "param_count": 31345,
+        "train_s": 4.239,
+        "inference_ms": 1.99,
+        "seq_len": 12,
+        "best_epoch": 16,
+        "device": "cuda",
+        "train_sequences": 8105,
+        "test_sequences": 2345,
+        "artifact_size_kb": 126.24
+      },
+      "seq_len": 12,
+      "card_horizon_field": 1,
+      "loss_curves": {
+        "train_mse": [
+          665.65512,
+          430.70215,
+          310.55359,
+          224.73537,
+          164.14648,
+          119.49773,
+          88.39505,
+          66.61691,
+          52.81882,
+          44.38227,
+          38.3653,
+          35.18831,
+          33.71987,
+          32.63272,
+          32.14865,
+          32.02115
+        ],
+        "val_mse": [
+          565.87219,
+          412.00723,
+          305.73972,
+          227.55286,
+          170.13046,
+          128.41809,
+          98.93996,
+          78.49406,
+          64.64053,
+          55.34172,
+          49.39542,
+          45.60032,
+          43.21194,
+          41.69108,
+          40.72439,
+          40.09489
+        ]
+      }
+    },
+    "synthetic_pv_benchmark__patchtst_dl": {
+      "name": "PatchTST Patch Transformer (PyTorch)",
+      "metrics": {
+        "mae": 1.8408,
+        "rmse": 2.3265,
+        "r2": 0.8203,
+        "bias": -0.1029,
+        "median_ae": 1.5238,
+        "max_error": 8.8659,
+        "per_asset_test_mae": {
+          "INV-01": 1.6978,
+          "INV-02": 1.9071,
+          "INV-03": 1.8352,
+          "INV-04": 1.9401,
+          "INV-05": 1.8236
+        },
+        "param_count": 40897,
+        "train_s": 9.356,
+        "inference_ms": 3.7,
+        "seq_len": 12,
+        "best_epoch": 16,
+        "device": "cuda",
+        "train_sequences": 8105,
+        "test_sequences": 2345,
+        "artifact_size_kb": 196.22
+      },
+      "seq_len": 12,
+      "card_horizon_field": 1,
+      "loss_curves": {
+        "train_mse": [
+          557.27755,
+          369.86659,
+          210.32427,
+          100.07614,
+          47.72526,
+          29.12143,
+          17.5954,
+          12.02551,
+          9.61684,
+          8.07095,
+          7.28418,
+          6.81185,
+          6.47644,
+          6.21862,
+          6.05391,
+          5.9506
+        ],
+        "val_mse": [
+          502.44678,
+          320.32983,
+          171.97243,
+          84.77701,
+          50.19664,
+          33.04646,
+          22.68583,
+          17.48425,
+          14.27494,
+          12.21853,
+          10.87313,
+          10.41043,
+          9.4423,
+          9.0788,
+          8.57327,
+          8.18555
+        ]
+      }
+    },
+    "synthetic_pv_benchmark__tcn_dl": {
+      "name": "TCN Causal Dilated Regressor (PyTorch)",
+      "metrics": {
+        "mae": 2.3203,
+        "rmse": 2.9053,
+        "r2": 0.7198,
+        "bias": 0.1592,
+        "median_ae": 1.9681,
+        "max_error": 11.6443,
+        "per_asset_test_mae": {
+          "INV-01": 2.2929,
+          "INV-02": 2.4431,
+          "INV-03": 2.2313,
+          "INV-04": 2.3259,
+          "INV-05": 2.3086
+        },
+        "param_count": 17537,
+        "train_s": 7.063,
+        "inference_ms": 4.41,
+        "seq_len": 12,
+        "best_epoch": 10,
+        "device": "cuda",
+        "train_sequences": 8105,
+        "test_sequences": 2345,
+        "artifact_size_kb": 76.42
+      },
+      "seq_len": 12,
+      "card_horizon_field": 1,
+      "loss_curves": {
+        "train_mse": [
+          279.11318,
+          29.56066,
+          23.11017,
+          20.86655,
+          19.78854,
+          18.07275,
+          16.88339,
+          15.4711,
+          14.64767,
+          14.44432,
+          13.64442,
+          12.76069,
+          12.18133,
+          11.07068
+        ],
+        "val_mse": [
+          37.47848,
+          17.73698,
+          15.81719,
+          14.91027,
+          14.48448,
+          12.49766,
+          12.57186,
+          12.00512,
+          12.64162,
+          9.96595,
+          10.72,
+          11.77758,
+          12.26868,
+          12.77061
+        ]
+      }
+    },
+    "synthetic_pv_benchmark__transformer_dl": {
+      "name": "Encoder-Only Transformer (PyTorch)",
+      "metrics": {
+        "mae": 1.8302,
+        "rmse": 2.3146,
+        "r2": 0.8222,
+        "bias": -0.2249,
+        "median_ae": 1.5025,
+        "max_error": 8.8109,
+        "per_asset_test_mae": {
+          "INV-01": 1.7105,
+          "INV-02": 1.8834,
+          "INV-03": 1.7935,
+          "INV-04": 1.9413,
+          "INV-05": 1.8223
+        },
+        "param_count": 38737,
+        "train_s": 9.222,
+        "inference_ms": 4.45,
+        "seq_len": 12,
+        "best_epoch": 16,
+        "device": "cuda",
+        "train_sequences": 8105,
+        "test_sequences": 2345,
+        "artifact_size_kb": 187.88
+      },
+      "seq_len": 12,
+      "card_horizon_field": 1,
+      "loss_curves": {
+        "train_mse": [
+          543.94779,
+          352.64477,
+          196.77356,
+          92.00858,
+          44.61049,
+          28.50874,
+          16.47301,
+          11.41499,
+          8.98797,
+          7.80104,
+          6.99682,
+          6.6158,
+          6.27568,
+          6.11064,
+          5.92661,
+          5.82654
+        ],
+        "val_mse": [
+          483.20871,
+          303.40833,
+          159.28308,
+          78.32654,
+          47.8566,
+          31.17774,
+          21.16671,
+          16.14752,
+          13.36409,
+          11.95325,
+          10.94843,
+          9.90016,
+          9.37148,
+          8.92556,
+          8.7918,
+          8.18661
+        ]
+      }
+    }
+  },
+  "clf_audit": {
+    "synthetic_pv_benchmark__catboost_fault_classifier": {
+      "train_class_counts": {
+        "NORMAL": 9220,
+        "COOLING_DEGRADATION": 150,
+        "GRID_DISTURBANCE": 120,
+        "SENSOR_DRIFT": 110
+      },
+      "test_class_counts": {
+        "NORMAL": 2280,
+        "DC_ARC_SIGNATURE": 120
+      },
+      "accuracy": 0.9492,
+      "balanced_accuracy": 0.4996,
+      "macro_f1": 0.2436,
+      "confusion_matrix_labels": [
+        "COOLING_DEGRADATION",
+        "DC_ARC_SIGNATURE",
+        "GRID_DISTURBANCE",
+        "NORMAL",
+        "SENSOR_DRIFT"
+      ],
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          117,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          2278,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "synthetic_pv_benchmark__et_fault_classifier": {
+      "train_class_counts": {
+        "NORMAL": 9220,
+        "COOLING_DEGRADATION": 150,
+        "GRID_DISTURBANCE": 120,
+        "SENSOR_DRIFT": 110
+      },
+      "test_class_counts": {
+        "NORMAL": 2280,
+        "DC_ARC_SIGNATURE": 120
+      },
+      "accuracy": 0.95,
+      "balanced_accuracy": 0.5,
+      "macro_f1": 0.4872,
+      "confusion_matrix_labels": [
+        "COOLING_DEGRADATION",
+        "DC_ARC_SIGNATURE",
+        "GRID_DISTURBANCE",
+        "NORMAL",
+        "SENSOR_DRIFT"
+      ],
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          120,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          2280,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "synthetic_pv_benchmark__gb_fault_classifier": {
+      "train_class_counts": {
+        "NORMAL": 9220,
+        "COOLING_DEGRADATION": 150,
+        "GRID_DISTURBANCE": 120,
+        "SENSOR_DRIFT": 110
+      },
+      "test_class_counts": {
+        "NORMAL": 2280,
+        "DC_ARC_SIGNATURE": 120
+      },
+      "accuracy": 0.9454,
+      "balanced_accuracy": 0.4976,
+      "macro_f1": 0.2431,
+      "confusion_matrix_labels": [
+        "COOLING_DEGRADATION",
+        "DC_ARC_SIGNATURE",
+        "GRID_DISTURBANCE",
+        "NORMAL",
+        "SENSOR_DRIFT"
+      ],
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          117,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          2269,
+          10
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "synthetic_pv_benchmark__logistic_classifier": {
+      "train_class_counts": {
+        "NORMAL": 9220,
+        "COOLING_DEGRADATION": 150,
+        "GRID_DISTURBANCE": 120,
+        "SENSOR_DRIFT": 110
+      },
+      "test_class_counts": {
+        "NORMAL": 2280,
+        "DC_ARC_SIGNATURE": 120
+      },
+      "accuracy": 0.855,
+      "balanced_accuracy": 0.45,
+      "macro_f1": 0.2318,
+      "confusion_matrix_labels": [
+        "COOLING_DEGRADATION",
+        "DC_ARC_SIGNATURE",
+        "GRID_DISTURBANCE",
+        "NORMAL",
+        "SENSOR_DRIFT"
+      ],
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          7,
+          0,
+          0,
+          95,
+          18
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          2052,
+          225
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "synthetic_pv_benchmark__rf_fault_classifier": {
+      "train_class_counts": {
+        "NORMAL": 9220,
+        "COOLING_DEGRADATION": 150,
+        "GRID_DISTURBANCE": 120,
+        "SENSOR_DRIFT": 110
+      },
+      "test_class_counts": {
+        "NORMAL": 2280,
+        "DC_ARC_SIGNATURE": 120
+      },
+      "accuracy": 0.9483,
+      "balanced_accuracy": 0.4991,
+      "macro_f1": 0.2436,
+      "confusion_matrix_labels": [
+        "COOLING_DEGRADATION",
+        "DC_ARC_SIGNATURE",
+        "GRID_DISTURBANCE",
+        "NORMAL",
+        "SENSOR_DRIFT"
+      ],
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0,
+          116,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          2276,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "synthetic_pv_benchmark__svc_fault_classifier": {
+      "train_class_counts": {
+        "NORMAL": 9220,
+        "COOLING_DEGRADATION": 150,
+        "GRID_DISTURBANCE": 120,
+        "SENSOR_DRIFT": 110
+      },
+      "test_class_counts": {
+        "NORMAL": 2280,
+        "DC_ARC_SIGNATURE": 120
+      },
+      "accuracy": 0.9062,
+      "balanced_accuracy": 0.477,
+      "macro_f1": 0.2381,
+      "confusion_matrix_labels": [
+        "COOLING_DEGRADATION",
+        "DC_ARC_SIGNATURE",
+        "GRID_DISTURBANCE",
+        "NORMAL",
+        "SENSOR_DRIFT"
+      ],
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          113,
+          5
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          2175,
+          102
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "synthetic_pv_benchmark__xgb_fault_classifier": {
+      "train_class_counts": {
+        "NORMAL": 9220,
+        "COOLING_DEGRADATION": 150,
+        "GRID_DISTURBANCE": 120,
+        "SENSOR_DRIFT": 110
+      },
+      "test_class_counts": {
+        "NORMAL": 2280,
+        "DC_ARC_SIGNATURE": 120
+      },
+      "accuracy": 0.9496,
+      "balanced_accuracy": 0.4998,
+      "macro_f1": 0.2436,
+      "confusion_matrix_labels": [
+        "COOLING_DEGRADATION",
+        "DC_ARC_SIGNATURE",
+        "GRID_DISTURBANCE",
+        "NORMAL",
+        "SENSOR_DRIFT"
+      ],
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          119,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          2279,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "leakage_feature_overlap_checks": {
+    "zenodo": [
+      {
+        "model_id": "zenodo_17775544__cusum_ewma_drift",
+        "category": "Statistical Drift Detection",
+        "overlapping_cols": [
+          "ac_power_kw"
+        ]
+      },
+      {
+        "model_id": "zenodo_17775544__isolation_forest",
+        "category": "Anomaly Detection",
+        "overlapping_cols": [
+          "ac_power_kw"
+        ]
+      },
+      {
+        "model_id": "zenodo_17775544__lof_detector",
+        "category": "Anomaly Detection",
+        "overlapping_cols": [
+          "ac_power_kw"
+        ]
+      },
+      {
+        "model_id": "zenodo_17775544__ocsvm_detector",
+        "category": "Anomaly Detection",
+        "overlapping_cols": [
+          "ac_power_kw"
+        ]
+      }
+    ],
+    "synthetic": [
+      {
+        "model_id": "synthetic_pv_benchmark__catboost_fault_classifier",
+        "category": "Fault Classification",
+        "overlapping_cols": [
+          "junction_temp_c"
+        ]
+      },
+      {
+        "model_id": "synthetic_pv_benchmark__cusum_ewma_drift",
+        "category": "Statistical Drift Detection",
+        "overlapping_cols": [
+          "junction_temp_c"
+        ]
+      },
+      {
+        "model_id": "synthetic_pv_benchmark__et_fault_classifier",
+        "category": "Fault Classification",
+        "overlapping_cols": [
+          "junction_temp_c"
+        ]
+      },
+      {
+        "model_id": "synthetic_pv_benchmark__gb_fault_classifier",
+        "category": "Fault Classification",
+        "overlapping_cols": [
+          "junction_temp_c"
+        ]
+      },
+      {
+        "model_id": "synthetic_pv_benchmark__isolation_forest",
+        "category": "Anomaly Detection",
+        "overlapping_cols": [
+          "junction_temp_c"
+        ]
+      },
+      {
+        "model_id": "synthetic_pv_benchmark__lof_detector",
+        "category": "Anomaly Detection",
+        "overlapping_cols": [
+          "junction_temp_c"
+        ]
+      },
+      {
+        "model_id": "synthetic_pv_benchmark__logistic_classifier",
+        "category": "Fault Classification",
+        "overlapping_cols": [
+          "junction_temp_c"
+        ]
+      },
+      {
+        "model_id": "synthetic_pv_benchmark__ocsvm_detector",
+        "category": "Anomaly Detection",
+        "overlapping_cols": [
+          "junction_temp_c"
+        ]
+      },
+      {
+        "model_id": "synthetic_pv_benchmark__rf_fault_classifier",
+        "category": "Fault Classification",
+        "overlapping_cols": [
+          "junction_temp_c"
+        ]
+      },
+      {
+        "model_id": "synthetic_pv_benchmark__svc_fault_classifier",
+        "category": "Fault Classification",
+        "overlapping_cols": [
+          "junction_temp_c"
+        ]
+      },
+      {
+        "model_id": "synthetic_pv_benchmark__xgb_fault_classifier",
+        "category": "Fault Classification",
+        "overlapping_cols": [
+          "junction_temp_c"
+        ]
+      }
+    ]
+  },
+  "anomaly_eval": {
+    "isolation_forest": {
+      "tp": 37,
+      "fp": 460,
+      "fn": 463,
+      "tn": 11040,
+      "fpr": 0.04,
+      "recall_faults": 0.074,
+      "precision_faults": 0.0744
+    },
+    "lof_detector": {
+      "tp": 298,
+      "fp": 548,
+      "fn": 202,
+      "tn": 10952,
+      "fpr": 0.0477,
+      "recall_faults": 0.596,
+      "precision_faults": 0.3522
+    },
+    "ocsvm_detector": {
+      "tp": 263,
+      "fp": 627,
+      "fn": 237,
+      "tn": 10873,
+      "fpr": 0.0545,
+      "recall_faults": 0.526,
+      "precision_faults": 0.2955
+    },
+    "zenodo_isolation_forest_profile": {
+      "total_flagged": 2734,
+      "flagged_mean_irr": 708.05,
+      "flagged_mean_power_kw": 7.63,
+      "flagged_abs_ramp_mean_kw": 1.2,
+      "normal_abs_ramp_mean_kw": 0.27,
+      "flagged_by_inverter": {
+        "INV-1": 1066,
+        "INV-3": 1037,
+        "INV-2": 631
+      }
+    }
+  },
+  "zenodo_inverter_scale_difference": {
+    "INV-1": {
+      "rack_area_m2": 107.1,
+      "mean_ac_kw": 4.179,
+      "p95_ac_kw": 11.978
+    },
+    "INV-2": {
+      "rack_area_m2": 95.2,
+      "mean_ac_kw": 3.701,
+      "p95_ac_kw": 10.78
+    },
+    "INV-3": {
+      "rack_area_m2": 57.8,
+      "mean_ac_kw": 2.108,
+      "p95_ac_kw": 6.458
+    }
+  }
+}

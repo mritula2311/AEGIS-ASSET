@@ -1,0 +1,45 @@
+{
+  "id": "zenodo_17775544__cusum_ewma_drift",
+  "name": "CUSUM & EWMA Drift Detector",
+  "version": "3.0.0",
+  "asset_type": "PV_INVERTER",
+  "category": "Statistical Drift Detection",
+  "dataset_id": "zenodo_17775544",
+  "target_name": null,
+  "target_provenance": "MEASURED_PUBLIC",
+  "features": [
+    "ac_power_kw"
+  ],
+  "feature_engineering_version": "2.0.0",
+  "leakage_audit_excluded": [
+    "tj_lag_1",
+    "tj_rolling_std_6",
+    "temp_rise_c",
+    "delta_tj_6",
+    "damage_increment",
+    "cumulative_damage_pct"
+  ],
+  "random_seed": 42,
+  "dependency_versions": {
+    "python": "3.12.10",
+    "scikit_learn": "1.9.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "lightgbm": "4.7.0",
+    "torch": "2.14.1+cu130",
+    "pandas": "2.3.3",
+    "numpy": "2.4.4",
+    "joblib": "1.5.3"
+  },
+  "intended_application": "Sensor drift and change-point detection.",
+  "metrics": {
+    "ewma_flagged": 14970,
+    "cusum_flagged": 36519,
+    "change_points": 690,
+    "artifact_size_kb": 0.06
+  },
+  "validation_protocol": "Deterministic sequential shift check",
+  "artifact_path": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\models\\artifacts\\zenodo_17775544\\zenodo_17775544__cusum_ewma_drift.joblib",
+  "limitations": "Requires context normalization before attributing shifts to equipment degradation.",
+  "trained_at": "2026-12-09T04:30:17.401785+00:00"
+}

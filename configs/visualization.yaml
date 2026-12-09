@@ -1,0 +1,10 @@
+library: Apache ECharts
+palette:
+- '#0047AB'
+- '#82C8E5'
+- '#6D8196'
+- '#14B8A6'
+- '#F59E0B'
+- '#0F766E'
+map_policy: Render coordinates ONLY when verified in asset metadata; never fabricate
+  locations.

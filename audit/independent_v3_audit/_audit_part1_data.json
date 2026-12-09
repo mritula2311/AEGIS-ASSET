@@ -1,0 +1,1130 @@
+{
+  "raw_checks_17775544": [
+    {
+      "file": "inverters_03.11.2023-09.02.2024.csv",
+      "role": "inverter_telemetry",
+      "size_bytes": 12063871,
+      "manifest_size_bytes": 12063871,
+      "md5_expected": "2f21cad2776a3700d69955fdb2890c5d",
+      "md5_actual": "2f21cad2776a3700d69955fdb2890c5d",
+      "md5_match": true,
+      "columns": [
+        "date",
+        "inverter1",
+        "inverter2",
+        "inverter3"
+      ],
+      "first_row": {
+        "date": "2023-11-03 00:00:45",
+        "inverter1": NaN,
+        "inverter2": 0.0,
+        "inverter3": NaN
+      }
+    },
+    {
+      "file": "inverters_07.06.2024-25.06.2024.csv",
+      "role": "inverter_telemetry",
+      "size_bytes": 3126586,
+      "manifest_size_bytes": 3126586,
+      "md5_expected": "3c8491b96d0826184dda11d17239f26f",
+      "md5_actual": "3c8491b96d0826184dda11d17239f26f",
+      "md5_match": true,
+      "columns": [
+        "date",
+        "inverter1",
+        "inverter2",
+        "inverter3"
+      ],
+      "first_row": {
+        "date": "2024-06-07 00:50:15",
+        "inverter1": NaN,
+        "inverter2": 0.0,
+        "inverter3": NaN
+      }
+    },
+    {
+      "file": "inverters_18.04.2024-04.05.2024.csv",
+      "role": "inverter_telemetry",
+      "size_bytes": 2578836,
+      "manifest_size_bytes": 2578836,
+      "md5_expected": "b93c2f0786d5c3d8b93faa0307cd3c7a",
+      "md5_actual": "b93c2f0786d5c3d8b93faa0307cd3c7a",
+      "md5_match": true,
+      "columns": [
+        "date",
+        "inverter1",
+        "inverter2",
+        "inverter3"
+      ],
+      "first_row": {
+        "date": "2024-04-18 08:32:00",
+        "inverter1": 13519.0,
+        "inverter2": 12078.0,
+        "inverter3": 7296.0
+      }
+    },
+    {
+      "file": "weather_data_01.06.2023-01.06.2024.csv",
+      "role": "meteorological",
+      "size_bytes": 1657129,
+      "manifest_size_bytes": 1657129,
+      "md5_expected": "c7b8422a03a46b9b592d851a82efd96b",
+      "md5_actual": "c7b8422a03a46b9b592d851a82efd96b",
+      "md5_match": true,
+      "columns": [
+        "time",
+        "temperature_2m (\u00b0C)",
+        "relative_humidity_2m (%)",
+        "dew_point_2m (\u00b0C)",
+        "apparent_temperature (\u00b0C)",
+        "precipitation (mm)",
+        "rain (mm)",
+        "snowfall (cm)",
+        "snow_depth (m)",
+        "weather_code (wmo code)",
+        "pressure_msl (hPa)",
+        "surface_pressure (hPa)",
+        "cloud_cover (%)",
+        "cloud_cover_low (%)",
+        "cloud_cover_mid (%)",
+        "cloud_cover_high (%)",
+        "et0_fao_evapotranspiration (mm)",
+        "vapour_pressure_deficit (kPa)",
+        "wind_speed_10m (km/h)",
+        "wind_speed_100m (km/h)",
+        "wind_direction_10m (\u00b0)",
+        "wind_direction_100m (\u00b0)",
+        "wind_gusts_10m (km/h)",
+        "soil_temperature_0_to_7cm (\u00b0C)",
+        "soil_temperature_7_to_28cm (\u00b0C)",
+        "soil_temperature_28_to_100cm (\u00b0C)",
+        "soil_temperature_100_to_255cm (\u00b0C)",
+        "soil_moisture_0_to_7cm (m\u00b3/m\u00b3)",
+        "soil_moisture_7_to_28cm (m\u00b3/m\u00b3)",
+        "soil_moisture_28_to_100cm (m\u00b3/m\u00b3)",
+        "soil_moisture_100_to_255cm (m\u00b3/m\u00b3)",
+        "is_day ()",
+        "sunshine_duration (s)",
+        "shortwave_radiation (W/m\u00b2)",
+        "direct_radiation (W/m\u00b2)",
+        "diffuse_radiation (W/m\u00b2)",
+        "direct_normal_irradiance (W/m\u00b2)",
+        "global_tilted_irradiance (W/m\u00b2)",
+        "terrestrial_radiation (W/m\u00b2)",
+        "shortwave_radiation_instant (W/m\u00b2)",
+        "direct_radiation_instant (W/m\u00b2)",
+        "diffuse_radiation_instant (W/m\u00b2)",
+        "direct_normal_irradiance_instant (W/m\u00b2)",
+        "global_tilted_irradiance_instant (W/m\u00b2)",
+        "terrestrial_radiation_instant (W/m\u00b2)"
+      ],
+      "first_row": {
+        "time": "2023-06-01T00:00",
+        "temperature_2m (\u00b0C)": 17.9,
+        "relative_humidity_2m (%)": 90,
+        "dew_point_2m (\u00b0C)": 16.3,
+        "apparent_temperature (\u00b0C)": 19.0,
+        "precipitation (mm)": 0,
+        "rain (mm)": 0,
+        "snowfall (cm)": 0,
+        "snow_depth (m)": 0,
+        "weather_code (wmo code)": 0,
+        "pressure_msl (hPa)": 1014.2,
+        "surface_pressure (hPa)": 998.7,
+        "cloud_cover (%)": 0,
+        "cloud_cover_low (%)": 0,
+        "cloud_cover_mid (%)": 0,
+        "cloud_cover_high (%)": 1,
+        "et0_fao_evapotranspiration (mm)": 0,
+        "vapour_pressure_deficit (kPa)": 0.2,
+        "wind_speed_10m (km/h)": 7.6,
+        "wind_speed_100m (km/h)": 15.1,
+        "wind_direction_10m (\u00b0)": 278,
+        "wind_direction_100m (\u00b0)": 288,
+        "wind_gusts_10m (km/h)": 15.5,
+        "soil_temperature_0_to_7cm (\u00b0C)": 21.0,
+        "soil_temperature_7_to_28cm (\u00b0C)": 23.5,
+        "soil_temperature_28_to_100cm (\u00b0C)": 21.8,
+        "soil_temperature_100_to_255cm (\u00b0C)": 18.4,
+        "soil_moisture_0_to_7cm (m\u00b3/m\u00b3)": 0.173,
+        "soil_moisture_7_to_28cm (m\u00b3/m\u00b3)": 0.158,
+        "soil_moisture_28_to_100cm (m\u00b3/m\u00b3)": 0.138,
+        "soil_moisture_100_to_255cm (m\u00b3/m\u00b3)": 0.151,
+        "is_day ()": 0,
+        "sunshine_duration (s)": 0,
+        "shortwave_radiation (W/m\u00b2)": 0,
+        "direct_radiation (W/m\u00b2)": 0,
+        "diffuse_radiation (W/m\u00b2)": 0,
+        "direct_normal_irradiance (W/m\u00b2)": 0,
+        "global_tilted_irradiance (W/m\u00b2)": 0,
+        "terrestrial_radiation (W/m\u00b2)": 0,
+        "shortwave_radiation_instant (W/m\u00b2)": 0,
+        "direct_radiation_instant (W/m\u00b2)": 0,
+        "diffuse_radiation_instant (W/m\u00b2)": 0,
+        "direct_normal_irradiance_instant (W/m\u00b2)": 0,
+        "global_tilted_irradiance_instant (W/m\u00b2)": 0,
+        "terrestrial_radiation_instant (W/m\u00b2)": 0
+      }
+    },
+    {
+      "file": "weather_data_01.06.2023-30.06.2023.csv",
+      "role": "meteorological",
+      "size_bytes": 1028026,
+      "manifest_size_bytes": 1028026,
+      "md5_expected": "df838fec394b0d3449553bb3108f1b6b",
+      "md5_actual": "df838fec394b0d3449553bb3108f1b6b",
+      "md5_match": true,
+      "columns": [
+        "air_temp",
+        "albedo",
+        "azimuth",
+        "clearsky_dhi",
+        "clearsky_dni",
+        "clearsky_ghi",
+        "clearsky_gti",
+        "cloud_opacity",
+        "dewpoint_temp",
+        "dhi",
+        "dni",
+        "ghi",
+        "gti",
+        "precipitable_water",
+        "precipitation_rate",
+        "relative_humidity",
+        "surface_pressure",
+        "snow_depth",
+        "snow_water_equivalent",
+        "snow_soiling_rooftop",
+        "snow_soiling_ground",
+        "wind_direction_100m",
+        "wind_direction_10m",
+        "wind_speed_100m",
+        "wind_speed_10m",
+        "zenith",
+        "period_end",
+        "period"
+      ],
+      "first_row": {
+        "air_temp": 18,
+        "albedo": 0.13,
+        "azimuth": -5,
+        "clearsky_dhi": 0,
+        "clearsky_dni": 0,
+        "clearsky_ghi": 0,
+        "clearsky_gti": 0,
+        "cloud_opacity": 20.2,
+        "dewpoint_temp": 14.7,
+        "dhi": 0,
+        "dni": 0,
+        "ghi": 0,
+        "gti": 0,
+        "precipitable_water": 24.7,
+        "precipitation_rate": 0,
+        "relative_humidity": 79.2,
+        "surface_pressure": 982.8,
+        "snow_depth": 0,
+        "snow_water_equivalent": 0,
+        "snow_soiling_rooftop": 0,
+        "snow_soiling_ground": 0,
+        "wind_direction_100m": 197,
+        "wind_direction_10m": 190,
+        "wind_speed_100m": 0.9,
+        "wind_speed_10m": 0.5,
+        "zenith": 123,
+        "period_end": "2023-06-01T00:05:00+02:00",
+        "period": "PT5M"
+      }
+    },
+    {
+      "file": "weather_data_01.06.2024-26.06.2024.csv",
+      "role": "meteorological",
+      "size_bytes": 120948,
+      "manifest_size_bytes": 120948,
+      "md5_expected": "918b44faf4a4ceea8ccf2678d7a48ed0",
+      "md5_actual": "918b44faf4a4ceea8ccf2678d7a48ed0",
+      "md5_match": true,
+      "columns": [
+        "time",
+        "temperature_2m (\u00b0C)",
+        "relative_humidity_2m (%)",
+        "dew_point_2m (\u00b0C)",
+        "apparent_temperature (\u00b0C)",
+        "precipitation (mm)",
+        "rain (mm)",
+        "snowfall (cm)",
+        "snow_depth (m)",
+        "weather_code (wmo code)",
+        "pressure_msl (hPa)",
+        "surface_pressure (hPa)",
+        "cloud_cover (%)",
+        "cloud_cover_low (%)",
+        "cloud_cover_mid (%)",
+        "cloud_cover_high (%)",
+        "et0_fao_evapotranspiration (mm)",
+        "vapour_pressure_deficit (kPa)",
+        "wind_speed_10m (km/h)",
+        "wind_speed_100m (km/h)",
+        "wind_direction_10m (\u00b0)",
+        "wind_direction_100m (\u00b0)",
+        "wind_gusts_10m (km/h)",
+        "soil_temperature_0_to_7cm (\u00b0C)",
+        "soil_temperature_7_to_28cm (\u00b0C)",
+        "soil_temperature_28_to_100cm (\u00b0C)",
+        "soil_temperature_100_to_255cm (\u00b0C)",
+        "soil_moisture_0_to_7cm (m\u00b3/m\u00b3)",
+        "soil_moisture_7_to_28cm (m\u00b3/m\u00b3)",
+        "soil_moisture_28_to_100cm (m\u00b3/m\u00b3)",
+        "soil_moisture_100_to_255cm (m\u00b3/m\u00b3)",
+        "is_day ()",
+        "sunshine_duration (s)",
+        "shortwave_radiation (W/m\u00b2)",
+        "direct_radiation (W/m\u00b2)",
+        "diffuse_radiation (W/m\u00b2)",
+        "direct_normal_irradiance (W/m\u00b2)",
+        "global_tilted_irradiance (W/m\u00b2)",
+        "terrestrial_radiation (W/m\u00b2)",
+        "shortwave_radiation_instant (W/m\u00b2)",
+        "direct_radiation_instant (W/m\u00b2)",
+        "diffuse_radiation_instant (W/m\u00b2)",
+        "direct_normal_irradiance_instant (W/m\u00b2)",
+        "global_tilted_irradiance_instant (W/m\u00b2)",
+        "terrestrial_radiation_instant (W/m\u00b2)"
+      ],
+      "first_row": {
+        "time": "2024-06-01T00:00",
+        "temperature_2m (\u00b0C)": 19.5,
+        "relative_humidity_2m (%)": 65,
+        "dew_point_2m (\u00b0C)": 12.8,
+        "apparent_temperature (\u00b0C)": 19.7,
+        "precipitation (mm)": 0,
+        "rain (mm)": 0,
+        "snowfall (cm)": 0,
+        "snow_depth (m)": 0,
+        "weather_code (wmo code)": 0,
+        "pressure_msl (hPa)": 1017.3,
+        "surface_pressure (hPa)": 1000.9,
+        "cloud_cover (%)": 0,
+        "cloud_cover_low (%)": 0,
+        "cloud_cover_mid (%)": 0,
+        "cloud_cover_high (%)": 0,
+        "et0_fao_evapotranspiration (mm)": 0.01,
+        "vapour_pressure_deficit (kPa)": 0.78,
+        "wind_speed_10m (km/h)": 4.1,
+        "wind_speed_100m (km/h)": 9.2,
+        "wind_direction_10m (\u00b0)": 308,
+        "wind_direction_100m (\u00b0)": 281,
+        "wind_gusts_10m (km/h)": 9.7,
+        "soil_temperature_0_to_7cm (\u00b0C)": 23.0,
+        "soil_temperature_7_to_28cm (\u00b0C)": 26.9,
+        "soil_temperature_28_to_100cm (\u00b0C)": 24.8,
+        "soil_temperature_100_to_255cm (\u00b0C)": 20.2,
+        "soil_moisture_0_to_7cm (m\u00b3/m\u00b3)": 0.071,
+        "soil_moisture_7_to_28cm (m\u00b3/m\u00b3)": 0.162,
+        "soil_moisture_28_to_100cm (m\u00b3/m\u00b3)": 0.144,
+        "soil_moisture_100_to_255cm (m\u00b3/m\u00b3)": 0.145,
+        "is_day ()": 0,
+        "sunshine_duration (s)": 0,
+        "shortwave_radiation (W/m\u00b2)": 0,
+        "direct_radiation (W/m\u00b2)": 0,
+        "diffuse_radiation (W/m\u00b2)": 0,
+        "direct_normal_irradiance (W/m\u00b2)": 0,
+        "global_tilted_irradiance (W/m\u00b2)": 0,
+        "terrestrial_radiation (W/m\u00b2)": 0,
+        "shortwave_radiation_instant (W/m\u00b2)": 0,
+        "direct_radiation_instant (W/m\u00b2)": 0,
+        "diffuse_radiation_instant (W/m\u00b2)": 0,
+        "direct_normal_irradiance_instant (W/m\u00b2)": 0,
+        "global_tilted_irradiance_instant (W/m\u00b2)": 0,
+        "terrestrial_radiation_instant (W/m\u00b2)": 0
+      }
+    },
+    {
+      "file": "weather_data_01.10.2023-05.06.2024.csv",
+      "role": "meteorological",
+      "size_bytes": 7025159,
+      "manifest_size_bytes": 7025159,
+      "md5_expected": "4e6868bde680521b70c49e8ef2098182",
+      "md5_actual": "4e6868bde680521b70c49e8ef2098182",
+      "md5_match": true,
+      "columns": [
+        "air_temp",
+        "azimuth",
+        "clearsky_dhi",
+        "clearsky_dni",
+        "clearsky_ghi",
+        "clearsky_gti",
+        "cloud_opacity",
+        "dewpoint_temp",
+        "dhi",
+        "dni",
+        "ghi",
+        "gti",
+        "precipitable_water",
+        "precipitation_rate",
+        "relative_humidity",
+        "wind_direction_100m",
+        "wind_direction_10m",
+        "wind_speed_100m",
+        "wind_speed_10m",
+        "zenith",
+        "period_end",
+        "period"
+      ],
+      "first_row": {
+        "air_temp": 23,
+        "azimuth": -12,
+        "clearsky_dhi": 0,
+        "clearsky_dni": 0,
+        "clearsky_ghi": 0,
+        "clearsky_gti": 0,
+        "cloud_opacity": 9.5,
+        "dewpoint_temp": 17.0,
+        "dhi": 0,
+        "dni": 0,
+        "ghi": 0,
+        "gti": 0,
+        "precipitable_water": 25.2,
+        "precipitation_rate": 0,
+        "relative_humidity": 68.6,
+        "wind_direction_100m": 268,
+        "wind_direction_10m": 259,
+        "wind_speed_100m": 5.2,
+        "wind_speed_10m": 2.7,
+        "zenith": 147,
+        "period_end": "2023-10-01T00:05:00+02:00",
+        "period": "PT5M"
+      }
+    }
+  ],
+  "inv_raw_samples": {
+    "inverters_03.11.2023-09.02.2024.csv": {
+      "raw_first": "2023-11-03 00:00:45",
+      "raw_last": "2024-02-08 23:31:30",
+      "rows": 316044,
+      "columns": [
+        "date",
+        "inverter1",
+        "inverter2",
+        "inverter3"
+      ]
+    },
+    "inverters_07.06.2024-25.06.2024.csv": {
+      "raw_first": "2024-06-07 00:50:15",
+      "raw_last": "2024-06-25 23:53:00",
+      "rows": 78212,
+      "columns": [
+        "date",
+        "inverter1",
+        "inverter2",
+        "inverter3"
+      ]
+    },
+    "inverters_18.04.2024-04.05.2024.csv": {
+      "raw_first": "2024-04-18 08:32:00",
+      "raw_last": "2024-05-04 23:14:30",
+      "rows": 65086,
+      "columns": [
+        "date",
+        "inverter1",
+        "inverter2",
+        "inverter3"
+      ]
+    }
+  },
+  "wx_raw_samples": {
+    "weather_data_01.06.2023-01.06.2024.csv": {
+      "type": "Open-Meteo",
+      "rows": 8808,
+      "raw_first": "2023-06-01T00:00",
+      "raw_last": "2024-06-01T23:00",
+      "cols": [
+        "time",
+        "temperature_2m (\u00b0C)",
+        "relative_humidity_2m (%)",
+        "dew_point_2m (\u00b0C)",
+        "apparent_temperature (\u00b0C)",
+        "precipitation (mm)",
+        "rain (mm)",
+        "snowfall (cm)",
+        "snow_depth (m)",
+        "weather_code (wmo code)",
+        "pressure_msl (hPa)",
+        "surface_pressure (hPa)",
+        "cloud_cover (%)",
+        "cloud_cover_low (%)",
+        "cloud_cover_mid (%)",
+        "cloud_cover_high (%)",
+        "et0_fao_evapotranspiration (mm)",
+        "vapour_pressure_deficit (kPa)",
+        "wind_speed_10m (km/h)",
+        "wind_speed_100m (km/h)",
+        "wind_direction_10m (\u00b0)",
+        "wind_direction_100m (\u00b0)",
+        "wind_gusts_10m (km/h)",
+        "soil_temperature_0_to_7cm (\u00b0C)",
+        "soil_temperature_7_to_28cm (\u00b0C)",
+        "soil_temperature_28_to_100cm (\u00b0C)",
+        "soil_temperature_100_to_255cm (\u00b0C)",
+        "soil_moisture_0_to_7cm (m\u00b3/m\u00b3)",
+        "soil_moisture_7_to_28cm (m\u00b3/m\u00b3)",
+        "soil_moisture_28_to_100cm (m\u00b3/m\u00b3)",
+        "soil_moisture_100_to_255cm (m\u00b3/m\u00b3)",
+        "is_day ()",
+        "sunshine_duration (s)",
+        "shortwave_radiation (W/m\u00b2)",
+        "direct_radiation (W/m\u00b2)",
+        "diffuse_radiation (W/m\u00b2)",
+        "direct_normal_irradiance (W/m\u00b2)",
+        "global_tilted_irradiance (W/m\u00b2)",
+        "terrestrial_radiation (W/m\u00b2)",
+        "shortwave_radiation_instant (W/m\u00b2)",
+        "direct_radiation_instant (W/m\u00b2)",
+        "diffuse_radiation_instant (W/m\u00b2)",
+        "direct_normal_irradiance_instant (W/m\u00b2)",
+        "global_tilted_irradiance_instant (W/m\u00b2)",
+        "terrestrial_radiation_instant (W/m\u00b2)"
+      ]
+    },
+    "weather_data_01.06.2023-30.06.2023.csv": {
+      "type": "Solcast",
+      "rows": 8640,
+      "raw_first": "2023-06-01T00:05:00+02:00",
+      "raw_last": "2023-07-01T00:00:00+02:00",
+      "cols": [
+        "air_temp",
+        "albedo",
+        "azimuth",
+        "clearsky_dhi",
+        "clearsky_dni",
+        "clearsky_ghi",
+        "clearsky_gti",
+        "cloud_opacity",
+        "dewpoint_temp",
+        "dhi",
+        "dni",
+        "ghi",
+        "gti",
+        "precipitable_water",
+        "precipitation_rate",
+        "relative_humidity",
+        "surface_pressure",
+        "snow_depth",
+        "snow_water_equivalent",
+        "snow_soiling_rooftop",
+        "snow_soiling_ground",
+        "wind_direction_100m",
+        "wind_direction_10m",
+        "wind_speed_100m",
+        "wind_speed_10m",
+        "zenith",
+        "period_end",
+        "period"
+      ]
+    },
+    "weather_data_01.06.2024-26.06.2024.csv": {
+      "type": "Open-Meteo",
+      "rows": 624,
+      "raw_first": "2024-06-01T00:00",
+      "raw_last": "2024-06-26T23:00",
+      "cols": [
+        "time",
+        "temperature_2m (\u00b0C)",
+        "relative_humidity_2m (%)",
+        "dew_point_2m (\u00b0C)",
+        "apparent_temperature (\u00b0C)",
+        "precipitation (mm)",
+        "rain (mm)",
+        "snowfall (cm)",
+        "snow_depth (m)",
+        "weather_code (wmo code)",
+        "pressure_msl (hPa)",
+        "surface_pressure (hPa)",
+        "cloud_cover (%)",
+        "cloud_cover_low (%)",
+        "cloud_cover_mid (%)",
+        "cloud_cover_high (%)",
+        "et0_fao_evapotranspiration (mm)",
+        "vapour_pressure_deficit (kPa)",
+        "wind_speed_10m (km/h)",
+        "wind_speed_100m (km/h)",
+        "wind_direction_10m (\u00b0)",
+        "wind_direction_100m (\u00b0)",
+        "wind_gusts_10m (km/h)",
+        "soil_temperature_0_to_7cm (\u00b0C)",
+        "soil_temperature_7_to_28cm (\u00b0C)",
+        "soil_temperature_28_to_100cm (\u00b0C)",
+        "soil_temperature_100_to_255cm (\u00b0C)",
+        "soil_moisture_0_to_7cm (m\u00b3/m\u00b3)",
+        "soil_moisture_7_to_28cm (m\u00b3/m\u00b3)",
+        "soil_moisture_28_to_100cm (m\u00b3/m\u00b3)",
+        "soil_moisture_100_to_255cm (m\u00b3/m\u00b3)",
+        "is_day ()",
+        "sunshine_duration (s)",
+        "shortwave_radiation (W/m\u00b2)",
+        "direct_radiation (W/m\u00b2)",
+        "diffuse_radiation (W/m\u00b2)",
+        "direct_normal_irradiance (W/m\u00b2)",
+        "global_tilted_irradiance (W/m\u00b2)",
+        "terrestrial_radiation (W/m\u00b2)",
+        "shortwave_radiation_instant (W/m\u00b2)",
+        "direct_radiation_instant (W/m\u00b2)",
+        "diffuse_radiation_instant (W/m\u00b2)",
+        "direct_normal_irradiance_instant (W/m\u00b2)",
+        "global_tilted_irradiance_instant (W/m\u00b2)",
+        "terrestrial_radiation_instant (W/m\u00b2)"
+      ]
+    },
+    "weather_data_01.10.2023-05.06.2024.csv": {
+      "type": "Solcast",
+      "rows": 71424,
+      "raw_first": "2023-10-01T00:05:00+02:00",
+      "raw_last": "2024-06-05T00:00:00+02:00",
+      "cols": [
+        "air_temp",
+        "azimuth",
+        "clearsky_dhi",
+        "clearsky_dni",
+        "clearsky_ghi",
+        "clearsky_gti",
+        "cloud_opacity",
+        "dewpoint_temp",
+        "dhi",
+        "dni",
+        "ghi",
+        "gti",
+        "precipitable_water",
+        "precipitation_rate",
+        "relative_humidity",
+        "wind_direction_100m",
+        "wind_direction_10m",
+        "wind_speed_100m",
+        "wind_speed_10m",
+        "zenith",
+        "period_end",
+        "period"
+      ]
+    }
+  },
+  "canonical_17775544": {
+    "path": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\data\\processed\\zenodo_17775544\\canonical_telemetry.csv",
+    "rows": 67096,
+    "cols": 21,
+    "columns": [
+      "inverter_id",
+      "timestamp",
+      "ac_power_kw",
+      "ambient_temp_c",
+      "irradiance_wm2",
+      "irradiance_ghi_wm2",
+      "clearsky_gti_wm2",
+      "relative_humidity_pct",
+      "wind_speed_ms",
+      "cloud_cover_pct",
+      "weather_resolution_min",
+      "rack_area_m2",
+      "pv_power_kw",
+      "data_origin",
+      "power_provenance",
+      "weather_provenance",
+      "hour_utc",
+      "month_utc",
+      "ac_power_lag_1",
+      "power_ramp_kw",
+      "specific_yield_kw_per_m2"
+    ],
+    "dtypes": {
+      "inverter_id": "object",
+      "timestamp": "datetime64[ns, UTC]",
+      "ac_power_kw": "float64",
+      "ambient_temp_c": "float64",
+      "irradiance_wm2": "float64",
+      "irradiance_ghi_wm2": "float64",
+      "clearsky_gti_wm2": "float64",
+      "relative_humidity_pct": "float64",
+      "wind_speed_ms": "float64",
+      "cloud_cover_pct": "float64",
+      "weather_resolution_min": "int64",
+      "rack_area_m2": "float64",
+      "pv_power_kw": "float64",
+      "data_origin": "object",
+      "power_provenance": "object",
+      "weather_provenance": "object",
+      "hour_utc": "int64",
+      "month_utc": "int64",
+      "ac_power_lag_1": "float64",
+      "power_ramp_kw": "float64",
+      "specific_yield_kw_per_m2": "float64"
+    },
+    "inverters": {
+      "INV-2": 22468,
+      "INV-1": 22404,
+      "INV-3": 22224
+    },
+    "timestamp_min": "2023-11-03 00:00:00+00:00",
+    "timestamp_max": "2024-06-25 23:50:00+00:00",
+    "duplicate_asset_timestamp": 0,
+    "missing_pct": {
+      "inverter_id": 0.0,
+      "timestamp": 0.0,
+      "ac_power_kw": 0.0,
+      "ambient_temp_c": 0.9032,
+      "irradiance_wm2": 0.9032,
+      "irradiance_ghi_wm2": 0.9032,
+      "clearsky_gti_wm2": 17.3602,
+      "relative_humidity_pct": 0.9032,
+      "wind_speed_ms": 0.9032,
+      "cloud_cover_pct": 0.9032,
+      "weather_resolution_min": 0.0,
+      "rack_area_m2": 0.0,
+      "pv_power_kw": 0.0,
+      "data_origin": 0.0,
+      "power_provenance": 0.0,
+      "weather_provenance": 0.0,
+      "hour_utc": 0.0,
+      "month_utc": 0.0,
+      "ac_power_lag_1": 0.0,
+      "power_ramp_kw": 0.0,
+      "specific_yield_kw_per_m2": 0.0
+    },
+    "weather_coverage_pct": 99.097,
+    "negative_ac_power_count": 0,
+    "provenance_counts": {
+      "MEASURED_PUBLIC": 67096
+    },
+    "weather_provenance_counts": {
+      "MEASURED_PUBLIC": 66490,
+      "UNKNOWN_PROVENANCE": 606
+    },
+    "sampling_step_median_s": {
+      "INV-1": 300.0,
+      "INV-2": 300.0,
+      "INV-3": 300.0
+    }
+  },
+  "inv1_vs_solcast_corr_utc": 0.9253,
+  "inv1_solcast_overlap_rows": 18515,
+  "solar_noon_utc_by_month": {
+    "1": {
+      "inv1_peak_utc_h": 9.79,
+      "solcast_peak_utc_h": 9.92
+    },
+    "2": {
+      "inv1_peak_utc_h": 9.58,
+      "solcast_peak_utc_h": 10.0
+    },
+    "4": {
+      "inv1_peak_utc_h": 9.25,
+      "solcast_peak_utc_h": 9.75
+    },
+    "5": {
+      "inv1_peak_utc_h": 9.12,
+      "solcast_peak_utc_h": 9.71
+    },
+    "11": {
+      "inv1_peak_utc_h": 8.83,
+      "solcast_peak_utc_h": 9.42
+    },
+    "12": {
+      "inv1_peak_utc_h": 9.08,
+      "solcast_peak_utc_h": 9.75
+    }
+  },
+  "open_meteo_shift_sweep": [
+    {
+      "subtract_hours": -6,
+      "corr_inv1_vs_openmeteo": -0.3461,
+      "corr_solcast_vs_openmeteo": -0.4433,
+      "n_inv_overlap": 22286,
+      "n_sol_overlap": 79975
+    },
+    {
+      "subtract_hours": -5,
+      "corr_inv1_vs_openmeteo": -0.3565,
+      "corr_solcast_vs_openmeteo": -0.3808,
+      "n_inv_overlap": 22274,
+      "n_sol_overlap": 79987
+    },
+    {
+      "subtract_hours": -4,
+      "corr_inv1_vs_openmeteo": -0.3435,
+      "corr_solcast_vs_openmeteo": -0.2788,
+      "n_inv_overlap": 22262,
+      "n_sol_overlap": 79999
+    },
+    {
+      "subtract_hours": -3,
+      "corr_inv1_vs_openmeteo": -0.2894,
+      "corr_solcast_vs_openmeteo": -0.1317,
+      "n_inv_overlap": 22250,
+      "n_sol_overlap": 80011
+    },
+    {
+      "subtract_hours": -2,
+      "corr_inv1_vs_openmeteo": -0.1825,
+      "corr_solcast_vs_openmeteo": 0.0582,
+      "n_inv_overlap": 22238,
+      "n_sol_overlap": 80023
+    },
+    {
+      "subtract_hours": -1,
+      "corr_inv1_vs_openmeteo": -0.0175,
+      "corr_solcast_vs_openmeteo": 0.2781,
+      "n_inv_overlap": 22226,
+      "n_sol_overlap": 80035
+    },
+    {
+      "subtract_hours": 0,
+      "corr_inv1_vs_openmeteo": 0.2049,
+      "corr_solcast_vs_openmeteo": 0.5058,
+      "n_inv_overlap": 22214,
+      "n_sol_overlap": 80047
+    },
+    {
+      "subtract_hours": 1,
+      "corr_inv1_vs_openmeteo": 0.4667,
+      "corr_solcast_vs_openmeteo": 0.7128,
+      "n_inv_overlap": 22206,
+      "n_sol_overlap": 80059
+    },
+    {
+      "subtract_hours": 2,
+      "corr_inv1_vs_openmeteo": 0.7185,
+      "corr_solcast_vs_openmeteo": 0.8668,
+      "n_inv_overlap": 22204,
+      "n_sol_overlap": 80064
+    },
+    {
+      "subtract_hours": 3,
+      "corr_inv1_vs_openmeteo": 0.8729,
+      "corr_solcast_vs_openmeteo": 0.9359,
+      "n_inv_overlap": 22203,
+      "n_sol_overlap": 80064
+    },
+    {
+      "subtract_hours": 4,
+      "corr_inv1_vs_openmeteo": 0.8765,
+      "corr_solcast_vs_openmeteo": 0.9013,
+      "n_inv_overlap": 22202,
+      "n_sol_overlap": 80064
+    },
+    {
+      "subtract_hours": 5,
+      "corr_inv1_vs_openmeteo": 0.7392,
+      "corr_solcast_vs_openmeteo": 0.7725,
+      "n_inv_overlap": 22200,
+      "n_sol_overlap": 80064
+    },
+    {
+      "subtract_hours": 6,
+      "corr_inv1_vs_openmeteo": 0.5203,
+      "corr_solcast_vs_openmeteo": 0.5781,
+      "n_inv_overlap": 22199,
+      "n_sol_overlap": 80064
+    }
+  ],
+  "synthetic_benchmark": {
+    "path": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\aegis_asset_intelligence\\data\\synthetic\\synthetic_pv_benchmark\\canonical_telemetry.csv",
+    "rows": 12000,
+    "cols": 36,
+    "columns": [
+      "timestamp",
+      "device_id",
+      "device_name",
+      "rated_power_kw",
+      "irradiance_wm2",
+      "ambient_temp_c",
+      "relative_humidity_pct",
+      "wind_speed_ms",
+      "dc_voltage_v",
+      "dc_current_a",
+      "dc_power_kw",
+      "ac_voltage_v",
+      "ac_current_a",
+      "ac_power_kw",
+      "grid_frequency_hz",
+      "power_factor",
+      "heatsink_temp_c",
+      "junction_temp_c",
+      "estimated_losses_kw",
+      "scenario_label",
+      "ac_power_lag_1",
+      "tj_lag_1",
+      "tj_rolling_std_6",
+      "power_ramp_kw",
+      "temp_rise_c",
+      "efficiency_pct",
+      "fault_label",
+      "anomaly_label",
+      "delta_tj_6",
+      "damage_increment",
+      "cumulative_damage_pct",
+      "inverter_id",
+      "pv_power_kw",
+      "hour_utc",
+      "month_utc",
+      "data_origin"
+    ],
+    "inverters": {
+      "INV-01": 2400,
+      "INV-02": 2400,
+      "INV-03": 2400,
+      "INV-04": 2400,
+      "INV-05": 2400
+    },
+    "timestamp_min": "2026-11-01 00:00:00+00:00",
+    "timestamp_max": "2026-11-17 15:50:00+00:00",
+    "provenance_counts": {
+      "SYNTHETIC_PROXY": 12000
+    },
+    "scenario_counts": {
+      "NORMAL": 11500,
+      "COOLING_DEGRADATION": 150,
+      "DC_ARC_SIGNATURE": 120,
+      "GRID_DISTURBANCE": 120,
+      "SENSOR_DRIFT": 110
+    }
+  },
+  "external_24791229": {
+    "manifest_files": [
+      {
+        "key": "Solar_Forecasting_Research_Data.zip",
+        "exists": true,
+        "size_bytes": 20828827,
+        "md5_match": true
+      }
+    ],
+    "zip_summary": {
+      "csv_count": 24,
+      "chennai_cols": [
+        "YEAR",
+        "MO",
+        "DY",
+        "HR",
+        "ALLSKY_SFC_SW_DWN",
+        "CLRSKY_SFC_SW_DWN",
+        "ALLSKY_SFC_SW_DNI",
+        "ALLSKY_SFC_SW_DIFF",
+        "SZA",
+        "T2M",
+        "RH2M",
+        "WS10M",
+        "ALLSKY_KT"
+      ],
+      "sample_first": {
+        "YEAR": 2019.0,
+        "MO": 1.0,
+        "DY": 1.0,
+        "HR": 0.0,
+        "ALLSKY_SFC_SW_DWN": 0.0,
+        "CLRSKY_SFC_SW_DWN": 0.0,
+        "ALLSKY_SFC_SW_DNI": 0.0,
+        "ALLSKY_SFC_SW_DIFF": 0.0,
+        "SZA": 90.0,
+        "T2M": 19.59,
+        "RH2M": 80.0,
+        "WS10M": 3.45,
+        "ALLSKY_KT": 0.0
+      }
+    },
+    "aegmo_applicability": [
+      {
+        "model_family": "pv_power_physics_baseline",
+        "display_name": "PV Array Physics Baseline",
+        "category": "Electrical / Performance",
+        "applicable": false,
+        "applicability_status": "MODEL_NOT_APPLICABLE",
+        "missing_signals": [
+          "irradiance_wm2",
+          "ambient_temp_c",
+          "ac_power_kw"
+        ],
+        "missing_config": [
+          "rack_area_m2"
+        ],
+        "reason": "Missing signals: irradiance_wm2, ambient_temp_c, ac_power_kw; Missing asset config: rack_area_m2",
+        "assumptions": [
+          "Plane-of-array / GTI irradiance alignment",
+          "Nominal module efficiency ~16.5%"
+        ],
+        "prohibited_claims": [
+          "Does not diagnose internal IGBT junction temperature"
+        ]
+      },
+      {
+        "model_family": "pv_power_ml_suite",
+        "display_name": "PV Power Context Regression Suite (RF / GB / HistGB / GPR / Hybrid)",
+        "category": "Electrical / Performance",
+        "applicable": false,
+        "applicability_status": "MODEL_NOT_APPLICABLE",
+        "missing_signals": [
+          "irradiance_wm2",
+          "ambient_temp_c",
+          "ac_power_kw"
+        ],
+        "missing_config": [],
+        "reason": "Missing signals: irradiance_wm2, ambient_temp_c, ac_power_kw",
+        "assumptions": [
+          "Stationary array configuration during monitoring window"
+        ],
+        "prohibited_claims": [
+          "Cannot infer thermal degradation without thermal telemetry"
+        ]
+      },
+      {
+        "model_family": "efficiency_loss_calculator",
+        "display_name": "Deterministic Conversion Efficiency & Loss Model",
+        "category": "Electrical Engineering",
+        "applicable": false,
+        "applicability_status": "MODEL_NOT_APPLICABLE",
+        "missing_signals": [
+          "dc_power_kw",
+          "ac_power_kw"
+        ],
+        "missing_config": [],
+        "reason": "Missing signals: dc_power_kw, ac_power_kw",
+        "assumptions": [
+          "Time-synchronized DC and AC power sensors"
+        ],
+        "prohibited_claims": [
+          "Total losses (P_dc - P_ac) must not be equated with IGBT semiconductor losses"
+        ]
+      },
+      {
+        "model_family": "thermal_rc_physics",
+        "display_name": "Steady-State / Dynamic Thermal RC Model",
+        "category": "Thermal Engineering",
+        "applicable": false,
+        "applicability_status": "MODEL_NOT_APPLICABLE",
+        "missing_signals": [
+          "heatsink_temp_c",
+          "estimated_losses_kw"
+        ],
+        "missing_config": [
+          "rth_jc_c_per_kw"
+        ],
+        "reason": "Missing signals: heatsink_temp_c, estimated_losses_kw; Missing asset config: rth_jc_c_per_kw",
+        "assumptions": [
+          "Lumped thermal impedance R_th(j-c) valid within rated cooling regime"
+        ],
+        "prohibited_claims": [
+          "Blocked unless calibrated thermal RC parameters exist (or explicitly flagged as uncalibrated demo)"
+        ]
+      },
+      {
+        "model_family": "thermal_ml_hybrid_suite",
+        "display_name": "Inverter Junction Temperature ML & Hybrid Residual Suite",
+        "category": "Thermal ML",
+        "applicable": false,
+        "applicability_status": "MODEL_NOT_APPLICABLE",
+        "missing_signals": [
+          "irradiance_wm2",
+          "ambient_temp_c",
+          "heatsink_temp_c",
+          "junction_temp_c"
+        ],
+        "missing_config": [],
+        "reason": "Missing signals: irradiance_wm2, ambient_temp_c, heatsink_temp_c, junction_temp_c",
+        "assumptions": [
+          "Target junction_temp_c provenance determines whether metrics reflect field truth or synthetic proxy"
+        ],
+        "prohibited_claims": [
+          "Never report synthetic proxy MAE/R\u00b2 as real measured IGBT junction-temperature accuracy"
+        ]
+      },
+      {
+        "model_family": "anomaly_detection_suite",
+        "display_name": "Unsupervised Anomaly Detection (IsolationForest / Statistical / Rolling)",
+        "category": "Anomaly Detection",
+        "applicable": false,
+        "applicability_status": "MODEL_NOT_APPLICABLE",
+        "missing_signals": [
+          "ac_power_kw"
+        ],
+        "missing_config": [],
+        "reason": "Missing signals: ac_power_kw",
+        "assumptions": [
+          "Majority of baseline window represents normal operating envelope"
+        ],
+        "prohibited_claims": [
+          "Anomaly score alone is not proof of permanent physical degradation (requires CPDU persistence & quality gate)"
+        ]
+      },
+      {
+        "model_family": "fault_classifier_suite",
+        "display_name": "Supervised Fault Classification (RF / GB)",
+        "category": "Fault Diagnosis",
+        "applicable": false,
+        "applicability_status": "MODEL_NOT_APPLICABLE",
+        "missing_signals": [
+          "scenario_label",
+          "ac_power_kw"
+        ],
+        "missing_config": [],
+        "reason": "Missing signals: scenario_label, ac_power_kw",
+        "assumptions": [
+          "Multi-class labels present with >= 2 classes and sufficient support"
+        ],
+        "prohibited_claims": [
+          "Synthetic fault labels cannot validate real field fault diagnosis accuracy"
+        ]
+      },
+      {
+        "model_family": "rainflow_igbt_fatigue",
+        "display_name": "Rainflow Thermal Cycle & IGBT Fatigue Model",
+        "category": "Reliability / RUL",
+        "applicable": false,
+        "applicability_status": "MODEL_NOT_APPLICABLE",
+        "missing_signals": [
+          "junction_temp_c"
+        ],
+        "missing_config": [
+          "fatigue_curve_available"
+        ],
+        "reason": "Missing signals: junction_temp_c; Missing asset config: fatigue_curve_available",
+        "assumptions": [
+          "Validated Coffin-Manson / Bayerer lifetime curve for exact IGBT module"
+        ],
+        "prohibited_claims": [
+          "Component RUL and absolute Miner damage are blocked unless fatigue curve parameters are verified"
+        ]
+      }
+    ]
+  },
+  "legacy_root_csv": {
+    "path": "D:\\INTERNSHIP L&T\\PV_Sentinel_Agentic_AI_Prototype\\pv_inverter_training_dataset.csv",
+    "rows": 12000,
+    "cols": [
+      "timestamp",
+      "device_id",
+      "device_name",
+      "rated_power_kw",
+      "irradiance_wm2",
+      "ambient_temp_c",
+      "relative_humidity_pct",
+      "wind_speed_ms",
+      "dc_voltage_v",
+      "dc_current_a",
+      "dc_power_kw",
+      "ac_voltage_v",
+      "ac_current_a",
+      "ac_power_kw",
+      "grid_frequency_hz",
+      "power_factor",
+      "heatsink_temp_c",
+      "junction_temp_c",
+      "estimated_losses_kw",
+      "scenario_label",
+      "ac_power_lag_1",
+      "tj_lag_1",
+      "tj_rolling_std_6",
+      "power_ramp_kw",
+      "temp_rise_c",
+      "efficiency_pct",
+      "fault_label",
+      "anomaly_label",
+      "delta_tj_6",
+      "damage_increment",
+      "cumulative_damage_pct"
+    ]
+  }
+}

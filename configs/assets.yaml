@@ -1,0 +1,6 @@
+supported_asset_classes:
+- PV_INVERTER
+- POWER_TRANSFORMER
+- BESS
+isolation_policy: Each asset class enforces independent equations, EOL criteria, and
+  applicability rules.
