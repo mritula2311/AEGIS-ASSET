@@ -20,6 +20,10 @@ export default function ParameterMonitoringPage() {
     queryKey: ["params-ws", datasetId, assetId, dateStart, dateEnd],
     queryFn: () => apiFetch(`/api/v1/analytics/parameters?${qs.toString()}`),
   });
+  const regQ = useQuery({
+    queryKey: ["parameter-registry"],
+    queryFn: () => apiFetch("/api/v1/multi-asset/parameter-registry"),
+  });
 
   const [primarySig, setPrimarySig] = useState("ac_power_kw");
   const [secondarySig, setSecondarySig] = useState("irradiance_wm2");
@@ -124,6 +128,32 @@ export default function ParameterMonitoringPage() {
           { accessorKey: "trend", header: "Trend" },
           { accessorKey: "alert_status", header: "Status" },
           { accessorKey: "model_dependencies", header: "Model Dependencies" },
+        ]}
+      />
+
+      <SectionHeader
+        title={`Versioned Multi-Asset Engineering Parameter Registry (v${regQ.data?.version || "2.0.0"})`}
+        subtitle="Published, derived, user-supplied, and blocked parameters with literature page citations (never silently substituted)"
+      />
+      <DataTable
+        data={regQ.data?.parameters || []}
+        pageSize={12}
+        exportName="aegis_versioned_parameter_registry"
+        columns={[
+          { accessorKey: "parameter_id", header: "Param ID", cell: (c) => <span className="font-mono text-xs text-[#82C8E5]">{String(c.getValue())}</span> },
+          { accessorKey: "name", header: "Parameter Name" },
+          { accessorKey: "asset_scope", header: "Asset Scope" },
+          { accessorKey: "component_scope", header: "Component" },
+          {
+            accessorKey: "numerical_value",
+            header: "Value",
+            cell: (c) => (c.getValue() != null ? fmtNum(Number(c.getValue()), 4) : <span className="text-red-500 font-semibold">UNKNOWN / BLOCKED</span>),
+          },
+          { accessorKey: "unit", header: "Unit" },
+          { accessorKey: "provenance", header: "Provenance", cell: (c) => <Badge tone={provenanceTone(String(c.getValue()))}>{String(c.getValue())}</Badge> },
+          { accessorKey: "source", header: "Source & Citation" },
+          { accessorKey: "source_page", header: "Page" },
+          { accessorKey: "approval_status", header: "Approval Status" },
         ]}
       />
     </div>
