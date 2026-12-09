@@ -9,19 +9,19 @@
     "lint": "node ./node_modules/next/dist/bin/next lint"
   },
   "dependencies": {
-    "next": "15.3.2",
+    "next": "15.5.29",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "@tanstack/react-query": "^5.76.1",
     "@tanstack/react-table": "^8.21.3",
     "@xyflow/react": "^12.6.2",
-    "echarts": "^5.6.0",
+    "echarts": "^6.1.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.511.0",
-    "mermaid": "^11.6.0",
+    "mermaid": "^12.4.1",
     "react-hook-form": "^7.56.4",
     "@hookform/resolvers": "^5.0.1",
-    "zod": "^3.25.28",
+    "zod": "^4.6.7",
     "clsx": "^2.1.1",
     "tailwind-merge": "^3.3.0",
     "class-variance-authority": "^0.7.1"
