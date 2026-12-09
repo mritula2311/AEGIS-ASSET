@@ -2,7 +2,8 @@
 
 import React from "react";
 import { cn } from "@/lib/utils";
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, ShieldAlert } from "lucide-react";
+import { normalizeProvenance, PROVENANCE_META } from "@/lib/provenance";
+import { AlertCircle, AlertTriangle, CheckCircle2, HelpCircle, Info, ShieldAlert, Sliders } from "lucide-react";
 
 export function Badge({
   children,
@@ -109,6 +110,97 @@ export function ErrorPanel({ error }: { error: unknown }) {
     <div className="flex items-center gap-3 rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">
       <AlertCircle className="h-5 w-5 shrink-0" />
       <span>Backend error: {msg}</span>
+    </div>
+  );
+}
+
+export function ProvenanceBadge({ provenance, className }: { provenance?: string | null; className?: string }) {
+  const p = normalizeProvenance(provenance);
+  const meta = PROVENANCE_META[p];
+  return (
+    <span
+      title={meta.shortDesc}
+      className={cn(
+        "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+        meta.badgeClass,
+        className
+      )}
+    >
+      {meta.label}
+    </span>
+  );
+}
+
+export interface KpiCardV4Data {
+  key: string;
+  label: string;
+  available: boolean;
+  display_value: string;
+  unit?: string;
+  provenance: string;
+  timestamp?: string | null;
+  source_id?: string;
+  validation_status?: string;
+  tooltip?: string;
+  unavailable_reason?: string | null;
+}
+
+export function ProvenanceKpiCard({
+  item,
+  onInspectImpact,
+}: {
+  item: KpiCardV4Data;
+  onInspectImpact?: (metricKey: string) => void;
+}) {
+  const p = normalizeProvenance(item.provenance);
+  const meta = PROVENANCE_META[p];
+  return (
+    <div className={cn("aegis-card flex flex-col justify-between border-l-4 p-3.5 transition-all hover:border-[#82C8E5]/60", meta.borderAccent)}>
+      <div>
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#6D8196]">
+            <span>{item.label}</span>
+            {item.tooltip && (
+              <span title={item.tooltip} className="cursor-help text-[#6D8196] hover:text-[#82C8E5]">
+                <HelpCircle className="h-3.5 w-3.5" />
+              </span>
+            )}
+          </div>
+          <ProvenanceBadge provenance={p} />
+        </div>
+
+        <div
+          className={cn(
+            "mt-1.5 font-display text-xl font-bold tracking-tight",
+            item.available ? "text-slate-900 dark:text-[#E8F1F8]" : "text-[#6D8196] dark:text-slate-400"
+          )}
+        >
+          {item.display_value}
+        </div>
+
+        {!item.available && item.unavailable_reason && (
+          <div className="mt-1 rounded bg-[#6D8196]/15 px-2 py-1 text-[10px] leading-snug text-slate-700 dark:text-slate-300">
+            {item.unavailable_reason}
+          </div>
+        )}
+      </div>
+
+      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#6D8196]/25 pt-1.5 text-[10px] text-[#6D8196] dark:text-[#9EB0C2]">
+        <div className="truncate">
+          <span className="font-mono">{item.source_id || "—"}</span>
+          {item.timestamp && <span> · {String(item.timestamp).slice(0, 16)}</span>}
+        </div>
+        {onInspectImpact && (
+          <button
+            type="button"
+            onClick={() => onInspectImpact(item.key)}
+            className="inline-flex shrink-0 items-center gap-1 rounded border border-[#0047AB]/35 bg-[#0047AB]/10 px-1.5 py-0.5 font-semibold text-[#0047AB] hover:bg-[#0047AB]/20 dark:border-[#82C8E5]/35 dark:text-[#82C8E5]"
+          >
+            <Sliders className="h-2.5 w-2.5" />
+            Impacts
+          </button>
+        )}
+      </div>
     </div>
   );
 }

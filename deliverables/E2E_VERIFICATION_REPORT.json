@@ -1,0 +1,78 @@
+{
+  "base_url": "http://localhost:3005",
+  "screenshots_captured": 19,
+  "routes_verified": [
+    {
+      "route": "/derating",
+      "screenshot": "05_derating_now_split.png",
+      "verified_token": "Derating & Performance"
+    },
+    {
+      "route": "/thermal",
+      "screenshot": "06_thermal_withheld.png",
+      "verified_token": "WITHHELD"
+    },
+    {
+      "route": "/transformers",
+      "screenshot": "07_transformer_intelligence.png",
+      "verified_token": "ETTh2"
+    },
+    {
+      "route": "/bess",
+      "screenshot": "08_bess_intelligence.png",
+      "verified_token": "B0005"
+    },
+    {
+      "route": "/agents",
+      "screenshot": "09_agent_workflow.png",
+      "verified_token": "No Simulated Animation Policy"
+    },
+    {
+      "route": "/site-overview",
+      "screenshot": "10_site_overview.png",
+      "verified_token": "LOCATION_UNAVAILABLE"
+    },
+    {
+      "route": "/sensor-reliability",
+      "screenshot": "11_sensor_reliability.png",
+      "verified_token": "Sensor Reliability"
+    },
+    {
+      "route": "/fault-analysis",
+      "screenshot": "12_fault_anomaly_analysis.png",
+      "verified_token": "Operating Regimes"
+    },
+    {
+      "route": "/investigation-history",
+      "screenshot": "13_investigation_history.png",
+      "verified_token": "Investigation History"
+    },
+    {
+      "route": "/model-lab",
+      "screenshot": "14_model_comparison.png",
+      "verified_token": "MAE"
+    },
+    {
+      "route": "/model-applicability",
+      "screenshot": "15_model_applicability.png",
+      "verified_token": "Model Applicability"
+    },
+    {
+      "route": "/engineering-parameters",
+      "screenshot": "16_engineering_parameters.png",
+      "verified_token": "Parameters Registry"
+    },
+    {
+      "route": "/reliability",
+      "screenshot": "17_ageing_and_rul.png",
+      "verified_token": "Remaining Useful Life"
+    },
+    {
+      "route": "/reports",
+      "screenshot": "18_reports_and_exports.png",
+      "verified_token": "Export Format"
+    }
+  ],
+  "page_errors": [],
+  "console_errors": []
+}

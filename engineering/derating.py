@@ -419,7 +419,7 @@ def compute_efficiency_analysis(
     has_dc = "dc_power_kw" in src_df and src_df["dc_power_kw"].notna().sum() >= 5
     has_ac = "ac_power_kw" in src_df and src_df["ac_power_kw"].notna().sum() >= 5
     if not (has_dc and has_ac):
-        sim = simulate_missing_inverter_telemetry(src_df, dataset_id=dataset_id)
+        sim = simulate_missing_inverter_telemetry(src_df, dataset_id=dataset_id) if _is_synthetic_dataset(src_df, dataset_id=dataset_id) else {}
         return {
             "supported": False,
             "status": STATUS_NOT_AVAILABLE,
@@ -434,7 +434,7 @@ def compute_efficiency_analysis(
             "vs_dc_vi": [],
             "during_derating": [],
             "timeseries": [],
-            "simulated_preview": sim.get("efficiency_preview"),
+            "simulated_preview": sim.get("efficiency_preview") if _is_synthetic_dataset(src_df, dataset_id=dataset_id) else None,
         }
 
     w = src_df.sort_values("timestamp").copy() if "timestamp" in src_df else src_df.copy()
@@ -891,7 +891,11 @@ def compute_thermal_impact_analysis(
         "impact_findings": impact_findings,
         "data_requirements": DATA_REQUIREMENTS_FULL_THERMAL_VALIDATION,
         "series": series_rows,
-        "simulated_preview": None if has_tj else simulate_missing_inverter_telemetry(src, asset_config=cfg, dataset_id=dataset_id).get("thermal_preview"),
+        "simulated_preview": (
+            simulate_missing_inverter_telemetry(src, asset_config=cfg, dataset_id=dataset_id).get("thermal_preview")
+            if (not has_tj and is_synth)
+            else None
+        ),
     }
 
 

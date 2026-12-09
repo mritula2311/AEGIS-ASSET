@@ -67,6 +67,34 @@ def test_api_all_read_endpoints_and_no_fabricated_coords():
     beh_i = client.get("/api/v1/multi-asset/behaviour-discovery?dataset_id=zenodo_17775544")
     assert beh_i.status_code == 200 and len(beh_i.json()["regimes"]) == 4
 
+    # v4 UI endpoints: zero simulated fallback leakage on MEASURED datasets, multi-asset parity, NOW-split forecast
+    ov_pub = client.get("/api/v1/overview?dataset_id=zenodo_17775544").json()
+    assert ov_pub["kpis"]["conversion_efficiency"]["simulated_preview"] is None
+    assert ov_pub["kpis"]["igbt_thermal_condition"]["simulated_preview"] is None
+
+    pctx = client.get("/api/v1/v4/portfolio-context").json()
+    assert set(["PV_INVERTER", "POWER_TRANSFORMER", "BESS"]).issubset(set(pctx["asset_categories"]))
+    assert pctx["provenance_taxonomy"] == ["MEASURED", "DERIVED", "PREDICTED", "SIMULATED", "UNKNOWN"]
+
+    v4_pv = client.get("/api/v1/v4/asset-health-overview?dataset_id=zenodo_17775544&asset_category=PV_INVERTER").json()
+    assert len(v4_pv["kpis"]) == 8
+    th_card = next(c for c in v4_pv["kpis"] if c["key"] == "thermal_condition")
+    assert th_card["available"] is False and th_card["provenance"] == "UNKNOWN"
+
+    v4_tx = client.get("/api/v1/v4/asset-health-overview?asset_category=POWER_TRANSFORMER").json()
+    rul_tx = next(c for c in v4_tx["kpis"] if c["key"] == "remaining_life_assessment")
+    assert rul_tx["available"] is False and rul_tx["provenance"] == "UNKNOWN"
+
+    v4_bess = client.get("/api/v1/v4/asset-health-overview?asset_category=BESS&asset_id=B0005").json()
+    assert v4_bess["profile"]["asset_id"] == "B0005"
+
+    fc = client.get("/api/v1/v4/derating-forecast-series?dataset_id=zenodo_17775544&asset_category=PV_INVERTER").json()
+    assert fc["supported"] is True and len(fc["historical"]) > 0 and len(fc["forecast"]) == 6
+    assert fc["forecast"][0]["timestamp"] > fc["now_timestamp"]
+
+    imp = client.get("/api/v1/v4/impacting-parameters?dataset_id=zenodo_17775544&asset_category=PV_INVERTER").json()
+    assert len(imp["parameters"]) > 0 and "why_this_prediction" in imp
+
 
 def test_rbac_auth_prediction_and_isolated_module_rejection():
     eng_h = _login_headers("engineer", "aegis-engineer")

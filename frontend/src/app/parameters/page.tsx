@@ -53,7 +53,7 @@ export default function ParameterMonitoringPage() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <KpiCard label="Catalog Parameters" value={s.total_catalog_parameters ?? 16} foot="Canonical PV inverter matrix" />
         <KpiCard label="Monitored Signals" value={s.monitored_parameters ?? 0} foot="Present with valid values" tone="ok" />
-        <KpiCard label="Simulated Fallback" value={s.unavailable_parameters ?? 0} foot="Absent inputs simulated for demo" tone="warn" />
+        <KpiCard label="Unavailable / Withheld" value={s.unavailable_parameters ?? 0} foot="REQUIRED INPUT NOT PRESENT" tone="crit" />
         <KpiCard label="Out-of-Range" value={s.outside_operating_range ?? 0} foot="Latest reading vs bounds" tone={(s.outside_operating_range ?? 0) > 0 ? "crit" : "ok"} />
         <KpiCard label="Abnormal Trends" value={s.abnormal_trend_parameters ?? 0} foot="24-step slope > 1.8σ" tone={(s.abnormal_trend_parameters ?? 0) > 0 ? "warn" : "ok"} />
       </div>
@@ -94,7 +94,7 @@ export default function ParameterMonitoringPage() {
         />
       </div>
 
-      <SectionHeader title="Inverter Operating Parameters Matrix (Measured / Simulated Fallback / Model Estimate)" />
+      <SectionHeader title="Inverter Operating Parameters Matrix (Measured / Derived / Unknown Withheld)" />
       <DataTable
         data={d.parameter_table || []}
         pageSize={20}
@@ -103,24 +103,19 @@ export default function ParameterMonitoringPage() {
           { accessorKey: "display_name", header: "Parameter", cell: (c) => <span className="font-semibold text-slate-800 dark:text-slate-100">{String(c.getValue())}</span> },
           {
             accessorKey: "latest_value",
-            header: "Measured / Sim Value",
+            header: "Latest Observed",
             cell: (c) => {
               const v = c.getValue() as number | null;
-              const simV = (c.row.original as any).simulated_value as number | undefined;
-              if (v != null) return fmtNum(v, 3);
-              if (simV != null) return <span className="text-amber-500">~{fmtNum(simV, 3)} (SIM)</span>;
-              return "—";
+              return v != null ? fmtNum(v, 3) : <span className="font-semibold text-[#6D8196]">WITHHELD</span>;
             },
           },
           { accessorKey: "unit", header: "Unit" },
           {
             accessorKey: "measurement_classification",
-            header: "Classification",
+            header: "Provenance / Status",
             cell: (c) => {
-              const v = String(c.getValue());
-              const hasSim = (c.row.original as any).simulated_value != null;
-              const label = v.includes("NOT AVAILABLE") && hasSim ? "SIMULATED FALLBACK (INPUT ABSENT)" : v;
-              const tone = label.includes("NOT AVAILABLE") ? "crit" : label.includes("SIMULATED") || label.includes("SYNTHETIC") ? "warn" : "ok";
+              const label = String(c.getValue());
+              const tone = label.includes("NOT AVAILABLE") ? "crit" : label.includes("SYNTHETIC") ? "warn" : "ok";
               return <Badge tone={tone}>{label}</Badge>;
             },
           },

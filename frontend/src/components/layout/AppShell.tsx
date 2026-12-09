@@ -10,6 +10,8 @@ import {
   BarChart3,
   BatteryCharging,
   Bot,
+  Building2,
+  CheckCircle2,
   Compass,
   Cpu,
   Database,
@@ -17,7 +19,8 @@ import {
   Flame,
   FlaskConical,
   FolderGit2,
-  Gauge,
+  GitBranch,
+  History,
   LayoutDashboard,
   Library,
   LogIn,
@@ -25,9 +28,12 @@ import {
   MapPin,
   Moon,
   Network,
-  SearchCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
+  ShieldAlert,
   ShieldCheck,
+  Sliders,
   SlidersHorizontal,
   Sun,
   TrendingDown,
@@ -38,32 +44,46 @@ import { apiFetch } from "@/lib/api";
 import { useAegisGlobal } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/primitives";
+import { ImpactingParametersDrawer } from "@/components/panels/ImpactingParametersDrawer";
 
 export const NAV_ITEMS = [
-  { href: "/", label: "Executive Overview", icon: LayoutDashboard, section: "engineering" },
-  { href: "/fleet", label: "Asset Fleet", icon: MapPin, section: "engineering" },
-  { href: "/assets", label: "Asset Intelligence", icon: Cpu, section: "engineering" },
-  { href: "/derating", label: "Derating Analysis", icon: TrendingDown, section: "engineering" },
-  { href: "/thermal", label: "Thermal / IGBT Intelligence", icon: Flame, section: "engineering" },
-  { href: "/efficiency", label: "Efficiency Analysis", icon: Gauge, section: "engineering" },
-  { href: "/parameters", label: "Parameter Monitoring", icon: Activity, section: "engineering" },
-  { href: "/transformers", label: "Transformer Intelligence", icon: Zap, section: "engineering" },
-  { href: "/bess", label: "BESS Intelligence", icon: BatteryCharging, section: "engineering" },
-  { href: "/performance", label: "Performance Analytics", icon: BarChart3, section: "analytics" },
-  { href: "/behaviour", label: "Behaviour Discovery", icon: Compass, section: "analytics" },
-  { href: "/investigations", label: "AI Investigation Centre", icon: Bot, section: "analytics" },
-  { href: "/aegmo", label: "AEGMO Evidence Engine", icon: Network, section: "analytics" },
-  { href: "/alerts", label: "Engineering Alerts", icon: AlertTriangle, section: "analytics" },
-  { href: "/reliability", label: "Reliability & Lifetime", icon: ShieldCheck, section: "analytics" },
-  { href: "/inspection", label: "Risk-Based Inspection", icon: SearchCheck, section: "analytics" },
-  { href: "/engineering-library", label: "Engineering Model Library", icon: Library, section: "platform" },
-  { href: "/model-lab", label: "ML & DL Laboratory", icon: FlaskConical, section: "platform" },
-  { href: "/model-registry", label: "Model Registry", icon: FolderGit2, section: "platform" },
-  { href: "/dataset-registry", label: "Dataset Registry", icon: Database, section: "platform" },
-  { href: "/agents", label: "Agent Management", icon: SlidersHorizontal, section: "platform" },
-  { href: "/reports", label: "Reports & Exports", icon: FileBarChart2, section: "platform" },
-  { href: "/governance", label: "Governance & Audit", icon: ShieldCheck, section: "platform" },
-  { href: "/settings", label: "System Settings", icon: Settings, section: "platform" },
+  // 1. Portfolio
+  { href: "/", label: "Executive Overview", icon: LayoutDashboard, section: "Portfolio" },
+  { href: "/fleet", label: "Asset Fleet", icon: MapPin, section: "Portfolio" },
+  { href: "/site-overview", label: "Site Overview", icon: Building2, section: "Portfolio" },
+
+  // 2. Asset Intelligence
+  { href: "/assets", label: "Asset Health", icon: Cpu, section: "Asset Intelligence" },
+  { href: "/derating", label: "Derating & Performance", icon: TrendingDown, section: "Asset Intelligence" },
+  { href: "/thermal", label: "Thermal Intelligence", icon: Flame, section: "Asset Intelligence" },
+  { href: "/reliability", label: "Ageing & Remaining Useful Life", icon: ShieldCheck, section: "Asset Intelligence" },
+  { href: "/transformers", label: "Transformer Intelligence", icon: Zap, section: "Asset Intelligence" },
+  { href: "/bess", label: "BESS Intelligence", icon: BatteryCharging, section: "Asset Intelligence" },
+
+  // 3. Diagnostics
+  { href: "/parameters", label: "Parameter Monitoring", icon: Activity, section: "Diagnostics" },
+  { href: "/sensor-reliability", label: "Sensor Reliability", icon: ShieldAlert, section: "Diagnostics" },
+  { href: "/fault-analysis", label: "Fault & Anomaly Analysis", icon: Compass, section: "Diagnostics" },
+  { href: "/data-quality", label: "Data Quality", icon: BarChart3, section: "Diagnostics" },
+
+  // 4. AI Investigation
+  { href: "/investigations", label: "Investigation Centre", icon: Bot, section: "AI Investigation" },
+  { href: "/agents", label: "Agent Workflow", icon: GitBranch, section: "AI Investigation" },
+  { href: "/aegmo", label: "Evidence Verification", icon: Network, section: "AI Investigation" },
+  { href: "/investigation-history", label: "Investigation History", icon: History, section: "AI Investigation" },
+
+  // 5. Engineering
+  { href: "/engineering-library", label: "Engineering Model Library", icon: Library, section: "Engineering" },
+  { href: "/model-lab", label: "Model Comparison", icon: FlaskConical, section: "Engineering" },
+  { href: "/model-applicability", label: "Model Applicability", icon: CheckCircle2, section: "Engineering" },
+  { href: "/engineering-parameters", label: "Engineering Parameters", icon: SlidersHorizontal, section: "Engineering" },
+
+  // 6. Governance
+  { href: "/dataset-registry", label: "Dataset Registry", icon: Database, section: "Governance" },
+  { href: "/model-registry", label: "Model Registry", icon: FolderGit2, section: "Governance" },
+  { href: "/reports", label: "Reports & Exports", icon: FileBarChart2, section: "Governance" },
+  { href: "/governance", label: "Audit Trail", icon: AlertTriangle, section: "Governance" },
+  { href: "/settings", label: "User & System Settings", icon: Settings, section: "Governance" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -71,14 +91,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const {
     datasetId,
     setDatasetId,
+    assetCategory,
+    setAssetCategory,
     assetId,
     setAssetId,
+    siteFilter,
+    setSiteFilter,
+    provenanceFilter,
+    setProvenanceFilter,
     dateStart,
     setDateStart,
     dateEnd,
     setDateEnd,
     theme,
     toggleTheme,
+    sidebarCollapsed,
+    toggleSidebar,
+    openImpactingDrawer,
     user,
     loginWithCredentials,
     logout,
@@ -95,14 +124,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     refetchInterval: 25_000,
   });
 
-  const dsQ = useQuery({
-    queryKey: ["datasets"],
-    queryFn: () => apiFetch<{ datasets: { id: string; name: string; source_type: string }[] }>("/api/v1/datasets"),
-  });
-
-  const assetsQ = useQuery({
-    queryKey: ["assets", datasetId],
-    queryFn: () => apiFetch<{ assets: { asset_id: string; asset_type: string }[] }>(`/api/v1/assets?dataset_id=${encodeURIComponent(datasetId)}`),
+  const ctxQ = useQuery({
+    queryKey: ["v4-portfolio-ctx"],
+    queryFn: () => apiFetch<{ datasets: any[]; asset_categories: string[]; assets: any[]; sites: any[]; provenance_taxonomy: string[] }>("/api/v1/v4/portfolio-context"),
   });
 
   const overviewQ = useQuery({
@@ -111,6 +135,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       apiFetch<{ kpis: { engineering_alerts: { total_active: number }; ai_investigation_status: { requiring_attention: number } } }>(
         `/api/v1/overview?dataset_id=${encodeURIComponent(datasetId)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}`
       ),
+    enabled: datasetId !== "transformer_etth2" && datasetId !== "bess_nasa_22964185",
+  });
+
+  const allAssets: any[] = ctxQ.data?.assets || [];
+  const filteredAssets = allAssets.filter((a) => {
+    if (assetCategory !== "ALL" && a.asset_type !== assetCategory) return false;
+    if (siteFilter !== "ALL" && a.site_name !== siteFilter) return false;
+    return true;
   });
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -126,93 +158,126 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen w-full">
-      {/* Persistent Left Sidebar (21 Engineering & Governance Destinations) */}
-      <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-[#6D8196]/35 bg-navy-900 text-slate-200">
-        <div className="border-b border-[#6D8196]/35 px-4 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0047AB] font-display text-base font-bold text-[#82C8E5] ring-1 ring-[#82C8E5]/50">
+      {/* Persistent Collapsible Sidebar (Section 2: Portfolio, Asset Intelligence, Diagnostics, AI Investigation, Engineering, Governance) */}
+      <aside
+        className={cn(
+          "sticky top-0 flex h-screen shrink-0 flex-col border-r border-[#6D8196]/35 bg-navy-900 text-slate-200 transition-all duration-200",
+          sidebarCollapsed ? "w-16" : "w-64"
+        )}
+      >
+        <div className="flex items-center justify-between border-b border-[#6D8196]/35 px-3 py-3">
+          {!sidebarCollapsed ? (
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0047AB] font-display text-base font-bold text-[#82C8E5] ring-1 ring-[#82C8E5]/50">
+                A
+              </div>
+              <div className="truncate">
+                <div className="font-display text-sm font-bold tracking-wide text-white">AEGIS ASSET</div>
+                <div className="text-[10px] font-semibold tracking-wider text-[#82C8E5]">INTELLIGENCE v4</div>
+              </div>
+            </div>
+          ) : (
+            <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-[#0047AB] font-display text-base font-bold text-[#82C8E5] ring-1 ring-[#82C8E5]/50">
               A
             </div>
-            <div>
-              <div className="font-display text-sm font-bold tracking-wide text-white">AEGIS ASSET</div>
-              <div className="text-[10px] font-semibold tracking-wider text-[#82C8E5]">INTELLIGENCE v3.1</div>
-            </div>
-          </div>
-          <p className="mt-1.5 text-[10px] leading-tight text-[#6D8196]">
-            Agentic Engineering Intelligence &amp; Asset Reliability Platform
-          </p>
+          )}
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            title={sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+            className="rounded p-1 text-[#6D8196] hover:bg-[#6D8196]/20 hover:text-[#82C8E5]"
+          >
+            {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          </button>
         </div>
 
-        <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-3">
+        <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-2.5">
           {NAV_ITEMS.map((item, idx) => {
             const prevSec = idx > 0 ? NAV_ITEMS[idx - 1].section : null;
             const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
             const Icon = item.icon;
             return (
               <React.Fragment key={item.href}>
-                {item.section !== prevSec && (
-                  <div className="px-2.5 pb-1 pt-2 text-[9px] font-bold uppercase tracking-wider text-[#6D8196]">
-                    {item.section === "engineering"
-                      ? "Inverter Engineering"
-                      : item.section === "analytics"
-                        ? "Diagnostics & Alerts"
-                        : "Platform Administration"}
+                {item.section !== prevSec && !sidebarCollapsed && (
+                  <div className="px-2 pb-1 pt-2.5 text-[9px] font-bold uppercase tracking-wider text-[#6D8196]">
+                    {item.section}
                   </div>
                 )}
                 <Link
                   href={item.href}
+                  title={item.label}
                   className={cn(
                     "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                    sidebarCollapsed && "justify-center px-2",
                     active
                       ? "bg-[#0047AB] text-white ring-1 ring-[#82C8E5]/50"
                       : "text-slate-300 hover:bg-[#6D8196]/20 hover:text-[#82C8E5]"
                   )}
                 >
                   <Icon className={cn("h-3.5 w-3.5 shrink-0", active ? "text-[#82C8E5]" : "text-[#6D8196]")} />
-                  <span className="truncate">{item.label}</span>
+                  {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                 </Link>
               </React.Fragment>
             );
           })}
         </nav>
 
-        <div className="border-t border-[#6D8196]/35 px-3 py-2.5 text-[10px] text-[#6D8196]">
-          <div>Decision-Support Only · No OT Actuation</div>
-          <div className="mt-0.5 font-semibold text-[#82C8E5]">PV Inverter Derating &amp; Thermal Stack</div>
-        </div>
+        {!sidebarCollapsed && (
+          <div className="border-t border-[#6D8196]/35 px-3 py-2.5 text-[10px] text-[#6D8196]">
+            <div>Decision-Support Only · No OT Actuation</div>
+            <div className="mt-0.5 font-semibold text-[#82C8E5]">PV · Transformer · BESS Platform</div>
+          </div>
+        )}
       </aside>
 
-      {/* Main Content Area + Top Control Bar */}
+      {/* Main Content + Section 5 Top Controls */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[#6D8196]/35 bg-navy-900/95 px-5 py-2.5 text-xs text-slate-200 backdrop-blur">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <label className="flex items-center gap-1.5">
+        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#6D8196]/35 bg-navy-900/95 px-4 py-2 text-xs text-slate-200 backdrop-blur">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1">
               <span className="text-[10px] font-bold uppercase text-[#6D8196]">Dataset</span>
               <select
+                aria-label="Global Dataset Selector"
                 value={datasetId}
                 onChange={(e) => setDatasetId(e.target.value)}
                 className="rounded border border-[#6D8196]/50 bg-navy-950 px-2 py-1 text-xs text-slate-100 focus:border-[#82C8E5] focus:outline-none"
               >
-                {(dsQ.data?.datasets || [
-                  { id: "zenodo_17775544", name: "Zenodo 17775544", source_type: "MEASURED_PUBLIC" },
-                  { id: "synthetic_pv_benchmark", name: "Synthetic Benchmark", source_type: "SYNTHETIC_PROXY" },
+                {(ctxQ.data?.datasets || [
+                  { id: "zenodo_17775544", source_type: "MEASURED_PUBLIC" },
+                  { id: "synthetic_pv_benchmark", source_type: "SYNTHETIC_PROXY" },
                 ]).map((d) => (
                   <option key={d.id} value={d.id}>
-                    {d.id} [{d.source_type}]
+                    {d.id} [{d.provenance_v4 || d.source_type}]
                   </option>
                 ))}
               </select>
             </label>
 
-            <label className="flex items-center gap-1.5">
+            <label className="flex items-center gap-1">
+              <span className="text-[10px] font-bold uppercase text-[#6D8196]">Category</span>
+              <select
+                aria-label="Global Asset Category Selector"
+                value={assetCategory}
+                onChange={(e) => setAssetCategory(e.target.value)}
+                className="rounded border border-[#6D8196]/50 bg-navy-950 px-2 py-1 text-xs text-slate-100 focus:border-[#82C8E5] focus:outline-none"
+              >
+                <option value="ALL">All Categories</option>
+                <option value="PV_INVERTER">PV Inverters</option>
+                <option value="POWER_TRANSFORMER">Power Transformers</option>
+                <option value="BESS">BESS</option>
+              </select>
+            </label>
+
+            <label className="flex items-center gap-1">
               <span className="text-[10px] font-bold uppercase text-[#6D8196]">Asset</span>
               <select
+                aria-label="Global Asset Selector"
                 value={assetId}
                 onChange={(e) => setAssetId(e.target.value)}
                 className="rounded border border-[#6D8196]/50 bg-navy-950 px-2 py-1 text-xs text-slate-100 focus:border-[#82C8E5] focus:outline-none"
               >
                 <option value="All Assets">All Assets</option>
-                {(assetsQ.data?.assets || []).map((a) => (
+                {filteredAssets.map((a) => (
                   <option key={a.asset_id} value={a.asset_id}>
                     {a.asset_id} ({a.asset_type})
                   </option>
@@ -220,7 +285,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </select>
             </label>
 
-            <div className="flex items-center gap-1">
+            <label className="flex items-center gap-1">
+              <span className="text-[10px] font-bold uppercase text-[#6D8196]">Site</span>
+              <select
+                aria-label="Global Site Selector"
+                value={siteFilter}
+                onChange={(e) => setSiteFilter(e.target.value)}
+                className="max-w-[140px] rounded border border-[#6D8196]/50 bg-navy-950 px-2 py-1 text-xs text-slate-100 focus:border-[#82C8E5] focus:outline-none"
+              >
+                <option value="ALL">All Sites</option>
+                {(ctxQ.data?.sites || []).map((s) => (
+                  <option key={s.site_name} value={s.site_name}>
+                    {s.site_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex items-center gap-1">
+              <span className="text-[10px] font-bold uppercase text-[#6D8196]">Provenance</span>
+              <select
+                aria-label="Global Provenance Filter"
+                value={provenanceFilter}
+                onChange={(e) => setProvenanceFilter(e.target.value)}
+                className="rounded border border-[#6D8196]/50 bg-navy-950 px-2 py-1 text-xs text-slate-100 focus:border-[#82C8E5] focus:outline-none"
+              >
+                <option value="ALL">All Provenance</option>
+                <option value="MEASURED">MEASURED</option>
+                <option value="DERIVED">DERIVED</option>
+                <option value="PREDICTED">PREDICTED</option>
+                <option value="SIMULATED">SIMULATED</option>
+                <option value="UNKNOWN">UNKNOWN</option>
+              </select>
+            </label>
+
+            <div className="hidden items-center gap-1 2xl:flex">
               <span className="text-[10px] font-bold uppercase text-[#6D8196]">Window</span>
               <input
                 type="date"
@@ -240,16 +339,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openImpactingDrawer("derating")}
+              className="inline-flex items-center gap-1.5 rounded border border-[#82C8E5]/50 bg-[#0047AB]/35 px-2.5 py-1 text-xs font-semibold text-[#82C8E5] hover:bg-[#0047AB]/60"
+            >
+              <Sliders className="h-3.5 w-3.5" />
+              Impacting Parameters
+            </button>
+
             <Link href="/alerts">
               <Badge tone={(overviewQ.data?.kpis?.engineering_alerts?.total_active ?? 0) > 0 ? "warn" : "ok"}>
-                Active Alerts: {overviewQ.data?.kpis?.engineering_alerts?.total_active ?? 0} · Attention: {overviewQ.data?.kpis?.ai_investigation_status?.requiring_attention ?? 0}
+                Alerts: {overviewQ.data?.kpis?.engineering_alerts?.total_active ?? 0}
               </Badge>
             </Link>
 
             <Badge tone={healthQ.data?.status === "ok" ? "ok" : "crit"}>
-              API: {healthQ.data?.status === "ok" ? `Connected (${healthQ.data.models_registered} models)` : "Disconnected"}
+              {healthQ.data?.status === "ok" ? "API OK" : "Offline"}
             </Badge>
+
+            <Badge tone="info">Decision-Support Only</Badge>
 
             <button
               type="button"
@@ -278,6 +388,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main className="mx-auto w-full max-w-[1620px] flex-1 p-5">{children}</main>
       </div>
+
+      {/* Always-accessible Section 7 Impacting Parameters Drawer */}
+      <ImpactingParametersDrawer />
 
       {/* Authentication Modal */}
       {authModalOpen && (
@@ -322,4 +435,3 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-

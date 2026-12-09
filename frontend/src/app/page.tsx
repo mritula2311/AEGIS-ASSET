@@ -6,396 +6,329 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { useAegisGlobal } from "@/lib/store";
 import { fmtNum } from "@/lib/utils";
-import { AEGIS_CHART_PALETTE, EChart } from "@/components/charts/EChart";
-import { AlertBanner, Badge, ErrorPanel, KpiCard, LoadingPanel, SectionHeader } from "@/components/ui/primitives";
+import { EChart } from "@/components/charts/EChart";
+import {
+  AlertBanner,
+  Badge,
+  ErrorPanel,
+  LoadingPanel,
+  ProvenanceBadge,
+  ProvenanceKpiCard,
+  SectionHeader,
+} from "@/components/ui/primitives";
+import { Sliders } from "lucide-react";
 
 export default function ExecutiveOverviewPage() {
-  const { datasetId, assetId, dateStart, dateEnd } = useAegisGlobal();
-  const qs = new URLSearchParams({ dataset_id: datasetId });
-  if (assetId && assetId !== "All Assets") qs.set("asset_id", assetId);
-  if (dateStart) qs.set("date_start", dateStart);
-  if (dateEnd) qs.set("date_end", dateEnd);
+  const {
+    datasetId,
+    assetCategory,
+    assetId,
+    siteFilter,
+    provenanceFilter,
+    dateStart,
+    dateEnd,
+    openImpactingDrawer,
+  } = useAegisGlobal();
 
-  const q = useQuery({
-    queryKey: ["overview", datasetId, assetId, dateStart, dateEnd],
-    queryFn: () => apiFetch(`/api/v1/overview?${qs.toString()}`),
+  const v4Qs = new URLSearchParams({
+    dataset_id: datasetId,
+    asset_category: assetCategory,
+    provenance_filter: provenanceFilter,
+  });
+  if (assetId && assetId !== "All Assets") v4Qs.set("asset_id", assetId);
+  if (siteFilter && siteFilter !== "ALL") v4Qs.set("site", siteFilter);
+  if (dateStart) v4Qs.set("date_start", dateStart);
+  if (dateEnd) v4Qs.set("date_end", dateEnd);
+
+  const v4Q = useQuery({
+    queryKey: ["v4-overview", datasetId, assetCategory, assetId, siteFilter, provenanceFilter, dateStart, dateEnd],
+    queryFn: () => apiFetch(`/api/v1/v4/asset-health-overview?${v4Qs.toString()}`),
   });
 
-  if (q.isLoading) return <LoadingPanel label="Computing inverter derating, efficiency, and thermal engineering telemetry..." />;
-  if (q.error) return <ErrorPanel error={q.error} />;
+  const pvFcQ = useQuery({
+    queryKey: ["v4-fc-home", datasetId, assetCategory, assetId, dateStart, dateEnd],
+    queryFn: () =>
+      apiFetch(
+        `/api/v1/v4/derating-forecast-series?dataset_id=${encodeURIComponent(datasetId)}&asset_category=${encodeURIComponent(assetCategory)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}`
+      ),
+  });
 
-  const d = q.data;
-  const k = d.kpis;
-  const c = d.charts;
-  const a = k.inverter_operating_condition;
-  const b = k.current_derating;
-  const eff = k.conversion_efficiency;
-  const th = k.igbt_thermal_condition;
-  const pred = k.predicted_derating;
-  const al = k.engineering_alerts;
-  const ph = k.parameter_health;
-  const ai = k.ai_investigation_status;
-  const assess = d.operating_assessment;
+  const pvLegacyQ = useQuery({
+    queryKey: ["overview-legacy", datasetId, assetId, dateStart, dateEnd],
+    queryFn: () =>
+      apiFetch(
+        `/api/v1/overview?dataset_id=${encodeURIComponent(datasetId)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}`
+      ),
+    enabled: assetCategory === "ALL" || assetCategory === "PV_INVERTER",
+  });
 
-  const ts: any[] = c.engineering_ts || [];
-  const timestamps = ts.map((r) => String(r.timestamp || "").slice(0, 16));
-  const effSim = eff.simulated_preview;
-  const thSim = th.simulated_preview;
+  const txQ = useQuery({
+    queryKey: ["tx-home"],
+    queryFn: () => apiFetch("/api/v1/multi-asset/transformer-intelligence"),
+    enabled: assetCategory === "POWER_TRANSFORMER",
+  });
 
-  const effSeries: any[] = c.efficiency_supported ? c.efficiency_ts || [] : c.simulated_efficiency_ts || [];
-  const thermalSeries: any[] = th.supported ? ts : c.simulated_thermal_ts || [];
-  const thermalTimestamps = thermalSeries.map((r) => String(r.timestamp || "").slice(0, 16));
-  const tjLimit = th.supported ? c.tj_limit_c : c.simulated_tj_limit_c;
+  const bessQ = useQuery({
+    queryKey: ["bess-home", assetId],
+    queryFn: () =>
+      apiFetch(`/api/v1/multi-asset/bess-intelligence?cell_id=${encodeURIComponent(assetId !== "All Assets" ? assetId : "B0005")}&soh_eol=70`),
+    enabled: assetCategory === "BESS",
+  });
 
-  const derEvs: any[] = c.derating_events_timeline || [];
-  const contrib: any[] = c.contributing_parameters || [];
-  const predTrace: any[] = c.predicted_vs_observed_derating || [];
-  const irrRel: any[] = c.irradiance_temp_power || [];
+  if (v4Q.isLoading) return <LoadingPanel label="Loading multi-asset health, provenance & capability overview..." />;
+  if (v4Q.error) return <ErrorPanel error={v4Q.error} />;
 
-  const condTone =
-    a.operating_status === "Normal"
-      ? "ok"
-      : a.operating_status === "Derating Detected" || a.operating_status === "Thermal Risk"
-        ? "crit"
-        : "warn";
+  const profile = v4Q.data?.profile || {};
+  const kpis: any[] = v4Q.data?.kpis || [];
+  const activeCat = profile.asset_category || "PV_INVERTER";
 
-  const derateDisplay =
-    !b.comparable || b.derating_pct == null
-      ? "NOT COMPARABLE"
-      : b.derating_pct <= 0
-        ? `0.0% (${Math.abs(b.derating_pct).toFixed(1)}% above ref)`
-        : `${b.derating_pct.toFixed(1)}%`;
+  // Historical + Future NOW-split series for PV overview chart
+  const hist: any[] = pvFcQ.data?.historical || [];
+  const fcast: any[] = pvFcQ.data?.forecast || [];
+  const nowTs = pvFcQ.data?.now_timestamp;
+  const allTimes = [...hist.map((r) => r.timestamp), ...fcast.map((r) => r.timestamp)];
+  const padHist = Array(fcast.length).fill(null);
+  const padFut = Array(hist.length).fill(null);
+  const meta = pvFcQ.data?.prediction_metadata || {};
+
+  const assess = pvLegacyQ.data?.operating_assessment;
+  const txSeries: any[] = txQ.data?.telemetry_series || [];
+  const bessSeries: any[] = bessQ.data?.cycle_series || [];
 
   return (
     <div className="space-y-5">
+      {/* Dynamic Asset Profile Banner */}
       <SectionHeader
-        title={`PV Inverter Operating Overview · ${d.selected_inverter}`}
-        subtitle="Derating detection, output power impact, conversion efficiency, IGBT thermal condition & evidence assessment"
+        title={`Asset Health Overview · ${profile.asset_name || profile.asset_id} (${activeCat})`}
+        subtitle={`Dataset: ${profile.dataset_id} · Site: ${profile.site_name} ${profile.site_coordinates_verified ? "(Verified Coords)" : "(Coords Unavailable — Not Fabricated)"} · Module Status: ${profile.module_status}`}
         right={
-          <div className="flex items-center gap-2">
-            <Badge tone={condTone}>{a.operating_status}</Badge>
-            <Badge tone="info">Decision-Support Only</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <ProvenanceBadge provenance={profile.dataset_id === "synthetic_pv_benchmark" ? "SIMULATED" : "MEASURED"} />
+            <Badge tone="info">{(profile.components || []).length} Components</Badge>
+            <button
+              type="button"
+              onClick={() => openImpactingDrawer("overview")}
+              className="inline-flex items-center gap-1.5 rounded border border-[#0047AB]/45 bg-[#0047AB]/15 px-2.5 py-1 text-xs font-semibold text-[#0047AB] hover:bg-[#0047AB]/25 dark:border-[#82C8E5]/45 dark:text-[#82C8E5]"
+            >
+              <Sliders className="h-3.5 w-3.5" />
+              Why / Impacting Parameters
+            </button>
           </div>
         }
       />
 
-      {/* 8 Engineering KPI Cards (A through H) */}
+      {profile.dataset_id === "synthetic_pv_benchmark" && (
+        <AlertBanner
+          tone="warn"
+          title="SIMULATED BENCHMARK TRACK ACTIVE — Not Field Telemetry"
+          message="This track renders synthetic proxy signals for pipeline & thermal software testing only. Never mix synthetic results with MEASURED public asset health."
+        />
+      )}
+
+      {/* 8 Standardized Section 5 KPI Cards (Never Invented; Explicit Unavailable States) */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          label="A. Inverter Operating Condition"
-          value={`${a.selected_inverter} · ${a.operating_status}`}
-          foot={`Last obs: ${String(a.last_observation || "N/A").slice(0, 16)} · Availability: ${fmtNum(a.data_availability_pct, 1)}% (${a.comparable_intervals?.toLocaleString() || 0} daytime)`}
-          tone={condTone}
-        />
-
-        <KpiCard
-          label="B. Current Derating"
-          value={derateDisplay}
-          foot={
-            b.comparable
-              ? `Actual ${fmtNum(b.actual_ac_kw, 2)} kW vs Exp ${fmtNum(b.expected_ac_kw, 2)} kW · Loss ${fmtNum(b.estimated_power_loss_kw, 2)} kW · Dur ${b.duration_minutes} min`
-              : "Expected vs actual power not reliably comparable in current window"
-          }
-          tone={b.derating_pct != null && b.derating_pct >= 15 ? "crit" : b.derating_pct != null && b.derating_pct >= 8 ? "warn" : "ok"}
-        />
-
-        <KpiCard
-          label="C. Conversion Efficiency"
-          value={
-            eff.supported
-              ? `${fmtNum(eff.current_efficiency_pct, 2)}%`
-              : effSim
-                ? `~${fmtNum(effSim.current_efficiency_pct, 2)}% (SIM)`
-                : "NOT AVAILABLE"
-          }
-          foot={
-            eff.supported
-              ? `Ref ${fmtNum(eff.expected_efficiency_pct, 2)}% · Dev ${eff.efficiency_deviation_pct >= 0 ? "+" : ""}${fmtNum(eff.efficiency_deviation_pct, 2)}% · Trend: ${eff.trend}`
-              : effSim
-                ? `SIMULATED FALLBACK (dc_power_kw absent) · Ref ${fmtNum(effSim.reference_efficiency_pct, 2)}% · Trend: ${effSim.trend_direction}`
-                : "REQUIRED INPUT NOT PRESENT (dc_power_kw absent)"
-          }
-          tone={eff.supported ? (eff.efficiency_deviation_pct <= -2 ? "warn" : "ok") : "warn"}
-        />
-
-        <KpiCard
-          label="D. IGBT Thermal Condition"
-          value={
-            th.supported
-              ? `${fmtNum(th.junction_temp_c, 1)} °C`
-              : thSim
-                ? `~${fmtNum(thSim.latest_tj_c, 1)} °C (SIM)`
-                : "NOT AVAILABLE"
-          }
-          foot={
-            th.supported
-              ? `${th.classification} · Headroom ${th.thermal_headroom_c != null ? `${fmtNum(th.thermal_headroom_c, 1)} °C` : "Unconfigured"} · Trend: ${th.trend}`
-              : thSim
-                ? `SIMULATED RC FALLBACK · Heatsink ~${fmtNum(thSim.latest_heatsink_c, 1)} °C · Headroom ~${fmtNum(thSim.thermal_headroom_c, 1)} °C`
-                : `${th.classification} · ${th.validation_status}`
-          }
-          tone={th.thermal_risk === "HIGH" ? "crit" : th.supported || thSim ? "warn" : "warn"}
-        />
-
-        <KpiCard
-          label="E. Predicted Derating"
-          value={pred.supported ? `${fmtNum(pred.predicted_derating_pct, 1)}%` : "UNAVAILABLE"}
-          foot={
-            pred.supported
-              ? `Horizon: 5-min lookahead · Loss ~${fmtNum(pred.expected_power_loss_kw, 2)} kW · MAE ${fmtNum(pred.mae_pct, 2)}%`
-              : pred.reason || "Insufficient daytime history"
-          }
-          tone={pred.supported && pred.predicted_derating_pct >= 8 ? "warn" : "info"}
-        />
-
-        <KpiCard
-          label="F. Engineering Alerts"
-          value={`${al.total_active} Active`}
-          foot={`Derating: ${al.derating_alerts} · Thermal: ${al.thermal_alerts} · Eff: ${al.efficiency_alerts} · Param: ${al.parameter_alerts} · DQ: ${al.data_quality_alerts}`}
-          tone={al.total_active > 0 ? "warn" : "ok"}
-        />
-
-        <KpiCard
-          label="G. Parameter Health"
-          value={`${ph.monitored_parameters} / ${ph.total_catalog_parameters} Monitored`}
-          foot={`Out-of-range: ${ph.outside_operating_range} · Abnormal trends: ${ph.abnormal_trend_parameters} · Simulated fallback: ${ph.unavailable_parameters}`}
-          tone={ph.outside_operating_range > 0 || ph.abnormal_trend_parameters > 0 ? "warn" : "info"}
-        />
-
-        <KpiCard
-          label="H. AI Investigation Status"
-          value={`${ai.requiring_attention} Attention`}
-          foot={`Confirmed: ${ai.confirmed_findings} · Further Inv Req: ${ai.further_investigation_required} · Pending Approvals: ${ai.pending_human_approvals}`}
-          tone={ai.requiring_attention > 0 ? "warn" : "ok"}
-        />
+        {kpis.map((item) => (
+          <ProvenanceKpiCard
+            key={item.key}
+            item={item}
+            onInspectImpact={(metricKey) => openImpactingDrawer(metricKey)}
+          />
+        ))}
       </div>
 
-      {/* 9 Priority Engineering Graphs with distinct multi-color series */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* Graph 1: Actual vs Expected AC Power */}
-        <EChart
-          title="1. Actual AC Power vs Expected AC Power (kW)"
-          provenance={b.expected_power_model || "MODEL_ESTIMATE"}
-          height={295}
-          option={{
-            legend: { top: 4 },
-            xAxis: { type: "category", data: timestamps },
-            yAxis: { type: "value", name: "kW" },
-            dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
-            series: [
-              { name: "Actual AC (kW)", type: "line", showSymbol: false, itemStyle: { color: "#0047AB" }, lineStyle: { color: "#0047AB", width: 2 }, data: ts.map((r) => r.actual_ac_kw) },
-              { name: "Expected AC (kW)", type: "line", showSymbol: false, itemStyle: { color: "#D97706" }, lineStyle: { color: "#D97706", type: "dashed", width: 2 }, data: ts.map((r) => r.expected_ac_kw) },
-            ],
-          }}
-        />
+      {/* Asset-Specific Engineering Graphs */}
+      {activeCat === "PV_INVERTER" && (
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <EChart
+            title="PV Output Power & Horizon Forecast (Historical <= NOW | Forecast > NOW)"
+            provenance={pvFcQ.data?.historical_provenance || "MEASURED"}
+            height={310}
+            option={{
+              legend: { top: 2, type: "scroll" },
+              xAxis: { type: "category", data: allTimes },
+              yAxis: { type: "value", name: "Power (kW)" },
+              dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+              series: [
+                {
+                  name: "Measured AC (kW)",
+                  type: "line",
+                  showSymbol: false,
+                  itemStyle: { color: "#0047AB" },
+                  lineStyle: { color: "#0047AB", width: 2.2 },
+                  data: [...hist.map((r) => r.measured_ac_kw), ...padHist],
+                  markLine: nowTs
+                    ? {
+                        silent: true,
+                        symbol: "none",
+                        label: { formatter: "NOW", color: "#B91C1C", fontWeight: "bold" },
+                        lineStyle: { color: "#B91C1C", type: "dashed", width: 2 },
+                        data: [{ xAxis: nowTs }],
+                      }
+                    : undefined,
+                },
+                {
+                  name: "Expected AC (DERIVED)",
+                  type: "line",
+                  showSymbol: false,
+                  itemStyle: { color: "#0F766E" },
+                  lineStyle: { color: "#0F766E", width: 1.8 },
+                  data: [...hist.map((r) => r.expected_ac_kw), ...padHist],
+                },
+                {
+                  name: "Predicted AC > NOW",
+                  type: "line",
+                  showSymbol: true,
+                  symbolSize: 5,
+                  itemStyle: { color: "#4F46E5" },
+                  lineStyle: { color: "#4F46E5", type: "dashed", width: 2.2 },
+                  data: [...padFut, ...fcast.map((r) => r.predicted_ac_kw)],
+                },
+              ],
+            }}
+          />
 
-        {/* Graph 2: Derating Percentage over Time */}
-        <EChart
-          title="2. Derating Percentage Over Time (%)"
-          provenance="DERIVED_FROM_MEASURED"
-          height={295}
-          option={{
-            legend: { top: 4 },
-            xAxis: { type: "category", data: timestamps },
-            yAxis: { type: "value", name: "Derating %" },
-            dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
-            series: [
-              {
-                name: "Derating (%)",
-                type: "line",
-                showSymbol: false,
-                itemStyle: { color: "#0F766E" },
-                lineStyle: { color: "#0F766E", width: 2 },
-                areaStyle: { color: "rgba(130, 200, 229, 0.22)" },
-                data: ts.map((r) => r.derating_pct),
-              },
-            ],
-          }}
-        />
+          <EChart
+            title="Derating Percentage & Conformal Uncertainty (> NOW)"
+            provenance="DERIVED"
+            height={310}
+            option={{
+              legend: { top: 2, type: "scroll" },
+              xAxis: { type: "category", data: allTimes },
+              yAxis: { type: "value", name: "Derating (%)" },
+              dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+              series: [
+                {
+                  name: "Historical Derating (DERIVED)",
+                  type: "line",
+                  showSymbol: false,
+                  itemStyle: { color: "#0F766E" },
+                  lineStyle: { color: "#0F766E", width: 2 },
+                  data: [...hist.map((r) => r.derating_pct), ...padHist],
+                  markLine: nowTs
+                    ? {
+                        silent: true,
+                        symbol: "none",
+                        label: { formatter: "NOW", color: "#B91C1C" },
+                        lineStyle: { color: "#B91C1C", type: "dashed", width: 2 },
+                        data: [{ xAxis: nowTs }],
+                      }
+                    : undefined,
+                },
+                {
+                  name: "Forecast 90% Upper",
+                  type: "line",
+                  showSymbol: false,
+                  lineStyle: { opacity: 0.35, color: "#4F46E5", type: "dotted" },
+                  data: [...padFut, ...fcast.map((r) => r.ci_high_pct)],
+                },
+                {
+                  name: "Forecast Derating (PREDICTED)",
+                  type: "line",
+                  showSymbol: true,
+                  symbolSize: 5,
+                  itemStyle: { color: "#4F46E5" },
+                  lineStyle: { color: "#4F46E5", type: "dashed", width: 2.2 },
+                  data: [...padFut, ...fcast.map((r) => r.predicted_derating_pct)],
+                },
+                {
+                  name: "Forecast 90% Lower",
+                  type: "line",
+                  showSymbol: false,
+                  lineStyle: { opacity: 0.35, color: "#4F46E5", type: "dotted" },
+                  data: [...padFut, ...fcast.map((r) => r.ci_low_pct)],
+                },
+              ],
+            }}
+          />
+        </div>
+      )}
 
-        {/* Graph 3: Estimated Power Loss over Time */}
-        <EChart
-          title="3. Estimated Power Loss Over Time (kW)"
-          provenance="DERIVED_FROM_MEASURED"
-          height={295}
-          option={{
-            legend: { top: 4 },
-            xAxis: { type: "category", data: timestamps },
-            yAxis: { type: "value", name: "Loss (kW)", min: 0 },
-            dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
-            series: [
-              {
-                name: "Estimated Loss (kW)",
-                type: "line",
-                showSymbol: false,
-                itemStyle: { color: "#B91C1C" },
-                lineStyle: { color: "#B91C1C", width: 1.8 },
-                areaStyle: { color: "rgba(185, 28, 28, 0.20)" },
-                data: ts.map((r) => r.power_loss_kw),
-              },
-            ],
-          }}
-        />
-
-        {/* Graph 4: IGBT Junction Temperature vs Operating Time (Measured/Synthetic or Simulated Fallback) */}
-        <EChart
-          title="4. IGBT Junction, Heatsink & Ambient Temperature vs Time (°C)"
-          provenance={th.supported ? th.classification : "SIMULATED FALLBACK — INPUTS ABSENT"}
-          height={295}
-          option={{
-            legend: { top: 4 },
-            xAxis: { type: "category", data: thermalTimestamps },
-            yAxis: { type: "value", name: "°C" },
-            dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
-            series: [
-              { name: "IGBT Tj (°C)", type: "line" as const, showSymbol: false, itemStyle: { color: "#B91C1C" }, lineStyle: { color: "#B91C1C", width: 2 }, data: thermalSeries.map((r) => r.junction_temp_c) },
-              { name: "Heatsink (°C)", type: "line" as const, showSymbol: false, itemStyle: { color: "#D97706" }, lineStyle: { color: "#D97706", width: 1.8 }, data: thermalSeries.map((r) => r.heatsink_temp_c) },
-              { name: "Ambient (°C)", type: "line" as const, showSymbol: false, itemStyle: { color: "#82C8E5" }, lineStyle: { color: "#82C8E5", width: 1.5 }, data: thermalSeries.map((r) => r.ambient_temp_c) },
-              ...(tjLimit != null
-                ? [{ name: `Ref Limit (${tjLimit} °C)`, type: "line" as const, showSymbol: false, itemStyle: { color: "#0047AB" }, lineStyle: { type: "dotted" as const, color: "#0047AB", width: 2 }, data: thermalTimestamps.map(() => tjLimit) }]
-                : []),
-            ],
-          }}
-        />
-
-        {/* Graph 5: Conversion Efficiency over Time (Measured/Synthetic or Simulated Fallback) */}
-        <EChart
-          title="5. Conversion Efficiency Over Time (%)"
-          provenance={c.efficiency_supported ? eff.status : "SIMULATED FALLBACK — DC POWER ABSENT"}
-          height={295}
-          option={{
-            legend: { top: 4 },
-            xAxis: { type: "category", data: effSeries.map((r) => String(r.timestamp || "").slice(0, 16)) },
-            yAxis: { type: "value", name: "Eff (%)", min: 82, max: 100 },
-            dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
-            series: [
-              { name: "Efficiency (%)", type: "line", showSymbol: false, itemStyle: { color: "#0F766E" }, lineStyle: { color: "#0F766E", width: 2 }, data: effSeries.map((r) => r.efficiency_pct) },
-              { name: "Reference Baseline (%)", type: "line", showSymbol: false, itemStyle: { color: "#0047AB" }, lineStyle: { color: "#0047AB", type: "dashed", width: 2 }, data: effSeries.map((r) => r.reference_efficiency_pct) },
-            ],
-          }}
-        />
-
-        {/* Graph 6: Irradiance, Ambient Temperature & AC Output Relationship */}
-        <EChart
-          title="6. Irradiance, Ambient Temp (°C) & AC Output Relationship"
-          provenance={d.provenance}
-          height={295}
-          option={{
-            tooltip: { trigger: "item" },
-            xAxis: { type: "value", name: "Irradiance (W/m²)" },
-            yAxis: { type: "value", name: "AC Power (kW)" },
-            visualMap: {
-              min: 10,
-              max: 42,
-              dimension: 2,
-              orient: "horizontal",
-              left: "center",
-              top: 2,
-              text: ["High Ta °C", "Low Ta"],
-              inRange: { color: ["#6D8196", "#82C8E5", "#0047AB", "#D97706"] },
-            },
-            series: [
-              {
-                name: "AC Output vs Irradiance & Ta",
-                type: "scatter",
-                symbolSize: 5,
-                data: irrRel.map((r) => [r.irradiance_wm2, r.ac_power_kw, r.ambient_temp_c ?? 25]),
-              },
-            ],
-          }}
-        />
-
-        {/* Graph 7: Derating Severity & Energy Loss Timeline (distinct color per severity + distinct loss line) */}
-        <EChart
-          title="7. Derating Events Severity & Energy Loss Timeline"
-          provenance="DERIVED_FROM_MEASURED"
-          height={295}
-          option={{
-            legend: { top: 4 },
-            xAxis: { type: "category", data: derEvs.map((e) => `${e.event_id} (${String(e.start).slice(5, 16)})`), axisLabel: { rotate: 25, fontSize: 9 } },
-            yAxis: [{ type: "value", name: "Peak Derate %" }, { type: "value", name: "Loss (kWh)" }],
-            series: [
-              {
-                name: "Peak Derating (%)",
-                type: "bar",
-                data: derEvs.map((e) => ({
-                  value: e.peak_derating_pct,
-                  itemStyle: {
-                    color: e.severity === "HIGH" ? "#B91C1C" : e.severity === "MEDIUM" ? "#D97706" : "#0047AB",
-                    borderRadius: [4, 4, 0, 0],
-                  },
-                })),
-              },
-              {
-                name: "Energy Loss (kWh)",
-                type: "line",
-                yAxisIndex: 1,
-                itemStyle: { color: "#82C8E5" },
-                lineStyle: { color: "#82C8E5", width: 2 },
-                data: derEvs.map((e) => e.energy_loss_kwh),
-              },
-            ],
-          }}
-        />
-
-        {/* Graph 8: Top Contributing Parameters (distinct bar colors per parameter) */}
-        <EChart
-          title="8. Top Contributing Parameters (Correlation with Derating)"
-          provenance="DERIVED_FROM_MEASURED"
-          height={295}
-          option={{
-            xAxis: { type: "value", min: -1, max: 1, name: "Pearson r" },
-            yAxis: { type: "category", data: contrib.map((r) => r.display_name), axisLabel: { fontSize: 10 } },
-            series: [
-              {
-                name: "Correlation with Next-Step Derating",
-                type: "bar",
-                data: contrib.map((r, i) => ({
-                  value: r.derating_correlation,
-                  itemStyle: { color: AEGIS_CHART_PALETTE[i % AEGIS_CHART_PALETTE.length], borderRadius: 4 },
-                })),
-              },
-            ],
-          }}
-        />
-      </div>
-
-      {/* Graph 9: Predicted vs Observed Derating */}
-      <EChart
-        title="9. Chronological Predicted vs Observed Derating (%)"
-        provenance={pred.supported ? "Chronological Forward Holdout" : "UNAVAILABLE"}
-        height={285}
-        option={{
-          legend: { top: 4 },
-          xAxis: { type: "category", data: predTrace.map((r) => String(r.timestamp || "").slice(0, 16)) },
-          yAxis: { type: "value", name: "Derating %" },
-          dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
-          series: [
-            { name: "Observed Derating (%)", type: "line", showSymbol: false, itemStyle: { color: "#0047AB" }, lineStyle: { color: "#0047AB", width: 2 }, data: predTrace.map((r) => r.observed_derating_pct) },
-            { name: "Predicted Derating (%)", type: "line", showSymbol: false, itemStyle: { color: "#D97706" }, lineStyle: { color: "#D97706", type: "dashed", width: 2 }, data: predTrace.map((r) => r.predicted_derating_pct) },
-          ],
-        }}
-      />
-
-      {/* Current Operating Assessment */}
-      <div className="aegis-card space-y-3 p-5 text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#6D8196]/35 pb-2">
-          <h3 className="font-display text-sm font-bold text-[#0047AB] dark:text-[#82C8E5]">Current Operating Assessment (Plain-Language Engineering Brief)</h3>
-          <div className="flex gap-2">
-            <Link href="/derating" className="rounded bg-[#0047AB] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#00398A]">Open Derating Analysis</Link>
-            <Link href="/investigations" className="rounded border border-[#6D8196]/50 px-3 py-1 text-[11px] font-semibold text-[#82C8E5] hover:border-[#82C8E5]">Launch AI Investigation</Link>
+      {activeCat === "POWER_TRANSFORMER" && (
+        <div className="space-y-4">
+          <EChart
+            title="ETTh2 Measured Top-Oil Temperature & Useful Load (Winding Hot-Spot Withheld — IEC Params Absent)"
+            provenance="MEASURED"
+            height={310}
+            option={{
+              legend: { top: 2, type: "scroll" },
+              xAxis: { type: "category", data: txSeries.map((r) => String(r.timestamp).slice(0, 13)) },
+              yAxis: [{ type: "value", name: "Temp (°C)" }, { type: "value", name: "HUFL Load" }],
+              series: [
+                { name: "Top-Oil Temp (°C) [MEASURED]", type: "line", showSymbol: false, lineStyle: { color: "#0047AB", width: 2.2 }, data: txSeries.map((r) => r.top_oil_temp_c) },
+                { name: "HUFL Useful Load [MEASURED]", type: "line", yAxisIndex: 1, showSymbol: false, lineStyle: { color: "#0F766E", width: 1.8 }, data: txSeries.map((r) => r.hufl_high_useful_load) },
+              ],
+            }}
+          />
+          <div className="flex justify-end">
+            <Link href="/transformers" className="rounded bg-[#0047AB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#00398A]">
+              Open Full Transformer Intelligence Workspace →
+            </Link>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <div><strong className="text-slate-800 dark:text-[#82C8E5]">What is happening:</strong><p className="mt-0.5 text-slate-600 dark:text-slate-300">{assess.what_is_happening}</p></div>
-          <div><strong className="text-slate-800 dark:text-[#82C8E5]">Which parameters are changing:</strong><p className="mt-0.5 text-slate-600 dark:text-slate-300">{assess.which_parameters_are_changing}</p></div>
-          <div><strong className="text-slate-800 dark:text-[#82C8E5]">Likely physical mechanism:</strong><p className="mt-0.5 text-slate-600 dark:text-slate-300">{assess.likely_mechanism}</p></div>
-          <div><strong className="text-slate-800 dark:text-[#82C8E5]">Estimated engineering impact:</strong><p className="mt-0.5 text-slate-600 dark:text-slate-300">{assess.estimated_impact}</p></div>
-          <div><strong className="text-slate-800 dark:text-[#82C8E5]">Supporting evidence:</strong><p className="mt-0.5 text-slate-600 dark:text-slate-300">{assess.supporting_evidence}</p></div>
-          <div><strong className="text-slate-800 dark:text-amber-300">What is not yet known:</strong><p className="mt-0.5 text-amber-700 dark:text-amber-300">{assess.what_is_not_yet_known}</p></div>
+      )}
+
+      {activeCat === "BESS" && (
+        <div className="space-y-4">
+          <EChart
+            title={`NASA 18650 Cell ${profile.asset_id} Measured SOH Trajectory & 70% Engineering EOL Boundary`}
+            provenance="MEASURED"
+            height={310}
+            option={{
+              legend: { top: 2, type: "scroll" },
+              xAxis: { type: "category", data: bessSeries.map((r) => r.cycle_index), name: "Cycle" },
+              yAxis: { type: "value", name: "SOH (%)", min: 55, max: 105 },
+              series: [
+                {
+                  name: "Measured SOH (%)",
+                  type: "line",
+                  showSymbol: false,
+                  lineStyle: { color: "#0047AB", width: 2.4 },
+                  data: bessSeries.map((r) => r.soh_pct),
+                  markLine: { silent: true, data: [{ yAxis: 70, name: "70% Cell EOL" }], lineStyle: { color: "#B45309", type: "dashed" } },
+                },
+              ],
+            }}
+          />
+          <div className="flex justify-end">
+            <Link href="/bess" className="rounded bg-[#0047AB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#00398A]">
+              Open Full BESS Degradation &amp; LOBO RUL Workspace →
+            </Link>
+          </div>
         </div>
-        <AlertBanner tone="info" title="Recommended Engineering Next Step" message={assess.recommended_investigation} />
-      </div>
+      )}
+
+      {/* Forecast Provenance Card + Current Operating Assessment */}
+      {activeCat === "PV_INVERTER" && meta?.model_id && (
+        <div className="aegis-card flex flex-wrap items-center justify-between gap-3 p-3.5 text-xs">
+          <div className="space-y-0.5">
+            <div className="font-semibold text-[#0047AB] dark:text-[#82C8E5]">
+              Forward Forecast Metadata: <span className="font-mono">{meta.model_id}</span> ({meta.model_version})
+            </div>
+            <div className="text-[#6D8196] dark:text-[#9EB0C2]">
+              Horizon: {meta.horizon} · MAE: {fmtNum(meta.validation_metrics?.mae_pct, 2)}% · R²: {fmtNum(meta.validation_metrics?.r2, 3)} · Applicability: {meta.applicability_status}
+            </div>
+          </div>
+          <Link href="/derating" className="rounded border border-[#0047AB]/45 px-3 py-1 font-semibold text-[#0047AB] hover:bg-[#0047AB]/10 dark:border-[#82C8E5]/45 dark:text-[#82C8E5]">
+            Open Derating &amp; NOW-Split Analysis →
+          </Link>
+        </div>
+      )}
+
+      {assess && (
+        <div className="aegis-card space-y-3 p-4 text-xs">
+          <div className="flex items-center justify-between">
+            <SectionHeader title="Current Operating & Evidence Assessment" subtitle="Strictly separates observed, derived, predicted, and missing information" />
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            <div><strong className="text-[#0047AB] dark:text-[#82C8E5]">What is happening:</strong> {assess.what_is_happening}</div>
+            <div><strong className="text-[#0047AB] dark:text-[#82C8E5]">Changing parameters:</strong> {assess.which_parameters_are_changing}</div>
+            <div><strong className="text-[#0047AB] dark:text-[#82C8E5]">Likely mechanism:</strong> {assess.likely_mechanism}</div>
+            <div><strong className="text-[#0047AB] dark:text-[#82C8E5]">Estimated impact:</strong> {assess.estimated_impact}</div>
+            <div><strong className="text-[#0047AB] dark:text-[#82C8E5]">Supporting evidence:</strong> {assess.supporting_evidence}</div>
+            <div><strong className="text-amber-700 dark:text-amber-300">What is NOT yet known:</strong> {assess.what_is_not_yet_known}</div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

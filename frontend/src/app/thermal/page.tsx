@@ -6,11 +6,12 @@ import { apiFetch } from "@/lib/api";
 import { useAegisGlobal } from "@/lib/store";
 import { EChart } from "@/components/charts/EChart";
 import { DataTable } from "@/components/tables/DataTable";
-import { AlertBanner, Badge, ErrorPanel, LoadingPanel, SectionHeader } from "@/components/ui/primitives";
-import { evidenceTone, fmtNum, provenanceTone } from "@/lib/utils";
+import { AlertBanner, Badge, ErrorPanel, KpiCard, LoadingPanel, ProvenanceBadge, SectionHeader } from "@/components/ui/primitives";
+import { fmtNum } from "@/lib/utils";
+import { Sliders } from "lucide-react";
 
 export default function ThermalIntelligencePage() {
-  const { datasetId, assetId, dateStart, dateEnd } = useAegisGlobal();
+  const { datasetId, assetId, dateStart, dateEnd, openImpactingDrawer } = useAegisGlobal();
   const qs = new URLSearchParams({ dataset_id: datasetId });
   if (assetId && assetId !== "All Assets") qs.set("asset_id", assetId);
   if (dateStart) qs.set("date_start", dateStart);
@@ -21,288 +22,165 @@ export default function ThermalIntelligencePage() {
     queryFn: () => apiFetch(`/api/v1/analytics/thermal?${qs.toString()}`),
   });
 
-  if (q.isLoading) return <LoadingPanel label="Loading IGBT thermal intelligence & model applicability..." />;
+  if (q.isLoading) return <LoadingPanel label="Verifying thermal telemetry & RC model applicability..." />;
   if (q.error) return <ErrorPanel error={q.error} />;
 
   const d = q.data;
   const imp = d.thermal_impact || {};
-  const sim = imp.simulated_preview;
-  const isSimulated = !d.junction_temp_supported && Boolean(sim);
+  const supported = Boolean(d.junction_temp_supported);
+  const ser: any[] = supported ? imp.series || [] : [];
+  const timestamps = ser.map((r) => String(r.timestamp || "").slice(0, 16));
+  const tjLimit = supported ? imp.tj_limit_c : null;
+  const rainCycles: any[] = supported ? d.rainflow?.cycles || [] : [];
+  const isSynth = Boolean(imp.is_synthetic_proxy || datasetId === "synthetic_pv_benchmark");
 
-  const ts: any[] = d.junction_temp_supported ? d.timeseries || [] : sim?.series || [];
-  const timestamps = ts.map((r) => String(r.timestamp || "").slice(0, 16));
-  const ser: any[] = d.junction_temp_supported ? imp.series || [] : sim?.series || [];
-  const sTimestamps = ser.map((r) => String(r.timestamp || "").slice(0, 16));
-  const tjLimit = d.junction_temp_supported ? imp.tj_limit_c : sim?.tj_limit_c;
-  const rainCycles: any[] = d.junction_temp_supported ? d.rainflow?.cycles || [] : sim?.rainflow_cycles || [];
-  const prov = d.provenance || "UNKNOWN";
-  const chartProv = d.junction_temp_supported ? "SYNTHETIC PROXY — DEMONSTRATION ONLY" : "SIMULATED FALLBACK — INPUTS ABSENT";
+  const tjRow = (imp.thermal_parameters || []).find((r: any) => r.parameter === "junction_temp_c");
+  const hsRow = (imp.thermal_parameters || []).find((r: any) => r.parameter === "heatsink_temp_c");
+  const ambRow = (imp.thermal_parameters || []).find((r: any) => r.parameter === "ambient_temp_c");
+  const headroom = supported && tjLimit != null && tjRow?.latest_value != null ? tjLimit - tjRow.latest_value : null;
 
   return (
     <div className="space-y-5">
       <SectionHeader
-        title={`Thermal / IGBT Intelligence · ${d.selected_inverter || assetId}`}
-        subtitle="IGBT junction temperature, semiconductor losses, thermal RC models, Rainflow cycles & thermal impact on derating/efficiency"
-        right={<Badge tone={provenanceTone(prov)}>{prov}</Badge>}
+        title={`Thermal Intelligence · ${d.selected_inverter || assetId}`}
+        subtitle="Measured vs calculated thermal states, RC network applicability, Rainflow cycles & withheld-input protection"
+        right={
+          <div className="flex items-center gap-2">
+            <ProvenanceBadge provenance={isSynth ? "SIMULATED" : supported ? "MEASURED" : "UNKNOWN"} />
+            <button
+              type="button"
+              onClick={() => openImpactingDrawer("thermal")}
+              className="inline-flex items-center gap-1.5 rounded bg-[#0047AB] px-3 py-1 text-xs font-bold text-white hover:bg-[#00398A]"
+            >
+              <Sliders className="h-3.5 w-3.5" />
+              Impacting Thermal Parameters
+            </button>
+          </div>
+        }
       />
 
-      {!d.junction_temp_supported ? (
+      {!supported ? (
         <AlertBanner
-          tone="warn"
-          title="SIMULATED RC FALLBACK ACTIVE — Measured IGBT & Heatsink Telemetry Absent"
-          message={`Zenodo 17775544 measures ambient temperature only. The interactive charts below display a transparent deterministic thermal RC simulation (${sim?.formula || "RC estimate"}) for demonstration — NOT real IGBT measurements. Switch Dataset to synthetic_pv_benchmark to inspect Track B synthetic proxy models.`}
+          tone="crit"
+          title="IGBT JUNCTION TEMPERATURE PREDICTION WITHHELD — Required Inputs Not Present"
+          message="Measured heatsink temperature (heatsink_temp_c), DC/IGBT losses, and calibrated foster/Cauer thermal RC parameters (R_th, C_th) are absent in this dataset. Per AEGIS Section 8 policy, missing thermal predictions are explicitly withheld rather than displaying synthetic fallback curves."
         />
       ) : (
         <AlertBanner
           tone="warn"
-          title="SYNTHETIC PROXY — DEMONSTRATION ONLY"
-          message="Thermal channels in this benchmark are synthetic engineering proxies (`junction_temp_c`). They validate the thermal modelling workflow and MUST NOT be reported as field-measured IGBT junction-temperature accuracy."
+          title="SYNTHETIC BENCHMARK TRACK — Not Field-Measured IGBT Temperature"
+          message="These thermal time series derive from synthetic_pv_benchmark (SIMULATED provenance) for validating Backward-Euler thermal RC & ASTM E1049-85 Rainflow pipelines — NEVER present them as measured industrial IGBT validation."
         />
       )}
 
-      {/* A. Thermal Parameter Monitoring Table */}
-      <SectionHeader title="A. Thermal Parameter Monitoring & Provenance" />
+      {/* Thermal KPI Summary Cards */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <KpiCard
+          label="Ambient Temp (MEASURED)"
+          value={ambRow?.latest_value != null ? `${fmtNum(ambRow.latest_value, 2)} °C` : "UNAVAILABLE"}
+          foot="Meteorological boundary"
+          tone={ambRow?.latest_value != null ? "ok" : "warn"}
+        />
+        <KpiCard
+          label={isSynth ? "Heatsink Temp (SIMULATED)" : "Heatsink Temp (MEASURED)"}
+          value={hsRow?.latest_value != null ? `${fmtNum(hsRow.latest_value, 2)} °C` : "WITHHELD / ABSENT"}
+          foot={hsRow?.status || "NOT_PRESENT"}
+          tone={hsRow?.latest_value != null ? (isSynth ? "warn" : "ok") : "crit"}
+        />
+        <KpiCard
+          label={isSynth ? "IGBT Tj (SIMULATED)" : "IGBT Junction Temp"}
+          value={supported && tjRow?.latest_value != null ? `${fmtNum(tjRow.latest_value, 2)} °C` : "WITHHELD"}
+          foot={supported ? (isSynth ? "SYNTHETIC_PROXY" : "MEASURED / RC") : "REQUIRED TELEMETRY ABSENT"}
+          tone={supported ? (isSynth ? "warn" : "ok") : "crit"}
+        />
+        <KpiCard
+          label="Thermal Headroom"
+          value={headroom != null ? `${fmtNum(headroom, 2)} °C` : "UNAVAILABLE"}
+          foot={tjLimit != null ? `Limit ${tjLimit} °C` : "No verified Tj_max"}
+          tone={headroom != null ? (headroom < 10 ? "crit" : "ok") : "warn"}
+        />
+        <KpiCard
+          label="Rainflow Thermal Cycles"
+          value={supported ? `${rainCycles.length} cycles` : "NOT EXECUTABLE"}
+          foot={supported ? "ASTM E1049-85 on valid Tj" : "Requires continuous Tj(t)"}
+          tone={supported ? "info" : "warn"}
+        />
+      </div>
+
+      {/* Mathematical Equations & Parameter Provenance Guard */}
+      <div className="aegis-card space-y-2 p-4 text-xs">
+        <div className="font-display text-sm font-bold text-[#0047AB] dark:text-[#82C8E5]">Governing Thermal &amp; Fatigue Equations</div>
+        <div className="font-mono text-[11px] opacity-90">
+          Lumped Cauer RC ODE: C_i · dT_i/dt = P_loss,i(t) - Σ (T_i - T_j) / R_ij  [°C]  |  Steady: T_j = T_h + P_loss · (R_jc + R_ch)  [°C]
+        </div>
+        <div className="text-[#6D8196]">
+          Eligibility requires verified semiconductor power losses (never raw P_dc - P_ac), heatsink NTC sensor, and switch datasheet R_th / C_th values.
+        </div>
+      </div>
+
+      {/* Thermal Parameter Table */}
+      <SectionHeader title="Thermal Parameter Provenance & Applicability" />
       <DataTable
-        data={(imp.thermal_parameters || []).map((row: any) => ({
-          ...row,
-          display_val:
-            row.latest_value != null
-              ? fmtNum(row.latest_value, 3)
-              : row.parameter === "junction_temp_c" && sim?.latest_tj_c != null
-                ? `~${fmtNum(sim.latest_tj_c, 2)} (SIM)`
-                : row.parameter === "heatsink_temp_c" && sim?.latest_heatsink_c != null
-                  ? `~${fmtNum(sim.latest_heatsink_c, 2)} (SIM)`
-                  : "—",
-        }))}
+        data={imp.thermal_parameters || []}
         pageSize={10}
         columns={[
-          { accessorKey: "display_name", header: "Parameter", cell: (c) => <span className="font-semibold text-slate-800 dark:text-slate-100">{String(c.getValue())}</span> },
-          { accessorKey: "display_val", header: "Latest / Sim Value" },
+          { accessorKey: "display_name", header: "Parameter", cell: (c) => <span className="font-semibold">{String(c.getValue())}</span> },
+          { accessorKey: "latest_value", header: "Value", cell: (c) => (c.getValue() != null ? fmtNum(c.getValue() as number, 3) : "WITHHELD") },
           { accessorKey: "unit", header: "Unit" },
-          {
-            accessorKey: "status",
-            header: "Classification",
-            cell: (c) => {
-              const s = String(c.getValue());
-              return <Badge tone={s.includes("NOT AVAILABLE") ? "warn" : s.includes("SYNTHETIC") ? "warn" : "ok"}>{s}</Badge>;
-            },
-          },
-          { accessorKey: "provenance", header: "Provenance Source" },
+          { accessorKey: "status", header: "Status", cell: (c) => <Badge tone={String(c.getValue()).includes("NOT AVAILABLE") ? "crit" : "warn"}>{String(c.getValue())}</Badge> },
+          { accessorKey: "provenance", header: "Provenance Source", cell: (c) => <ProvenanceBadge provenance={String(c.getValue())} /> },
         ]}
       />
 
-      {/* C. 10 IGBT-Related Graphs with Distinct Multi-Color Palette */}
-      {(d.junction_temp_supported || isSimulated) && (
+      {/* Missing Requirement Checklist when Withheld */}
+      {!supported && (imp.data_requirements || []).length > 0 && (
         <>
-          <SectionHeader
-            title="B. IGBT Thermal Trajectory, Relationships & Headroom Analysis"
-            subtitle={`Reference Limit: ${tjLimit ?? "Unconfigured"} °C (${d.junction_temp_supported ? imp.tj_limit_source : "Simulated Demo Limit 115 °C"})`}
-          />
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* 1. Tj vs time */}
-            <EChart
-              title="1. IGBT Junction, Heatsink & Ambient Temperature vs Time (°C)"
-              provenance={chartProv}
-              option={{
-                legend: { top: 4 },
-                xAxis: { type: "category", data: timestamps },
-                yAxis: { type: "value", name: "°C" },
-                dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
-                series: [
-                  { name: "IGBT Tj (°C)", type: "line" as const, showSymbol: false, itemStyle: { color: "#B91C1C" }, lineStyle: { color: "#B91C1C", width: 2 }, data: ts.map((r) => r.junction_temp_c) },
-                  { name: "Heatsink (°C)", type: "line" as const, showSymbol: false, itemStyle: { color: "#D97706" }, lineStyle: { color: "#D97706", width: 1.8 }, data: ts.map((r) => r.heatsink_temp_c) },
-                  { name: "Ambient (°C)", type: "line" as const, showSymbol: false, itemStyle: { color: "#82C8E5" }, lineStyle: { color: "#82C8E5", width: 1.5 }, data: ts.map((r) => r.ambient_temp_c) },
-                  ...(tjLimit != null ? [{ name: `Ref Limit (${tjLimit} °C)`, type: "line" as const, showSymbol: false, itemStyle: { color: "#0047AB" }, lineStyle: { type: "dotted" as const, color: "#0047AB", width: 2 }, data: timestamps.map(() => tjLimit) }] : []),
-                ],
-              }}
-            />
-
-            {/* 2. Thermal Headroom vs Time (or Predicted vs Observed when Track B models ran) */}
-            {d.junction_temp_supported && ts.some((r) => r.pred_tj_hybrid != null) ? (
-              <EChart
-                title="2. Temperature Prediction (Hybrid & RC) vs Observed Tj (°C)"
-                provenance="MODEL ESTIMATE vs SYNTHETIC PROXY"
-                option={{
-                  legend: { top: 4 },
-                  xAxis: { type: "category", data: timestamps },
-                  yAxis: { type: "value", name: "°C" },
-                  series: [
-                    { name: "Observed Tj", type: "line", showSymbol: false, itemStyle: { color: "#0047AB" }, lineStyle: { color: "#0047AB", width: 2 }, data: ts.map((r) => r.junction_temp_c) },
-                    { name: "Hybrid ML Tj", type: "line", showSymbol: false, itemStyle: { color: "#D97706" }, lineStyle: { color: "#D97706", type: "dashed", width: 2 }, data: ts.map((r) => r.pred_tj_hybrid) },
-                    { name: "RC Baseline", type: "line", showSymbol: false, itemStyle: { color: "#0F766E" }, lineStyle: { color: "#0F766E" }, data: ts.map((r) => r.tj_physics_c) },
-                  ],
-                }}
-              />
-            ) : (
-              <EChart
-                title="2. Thermal Headroom Over Time (°C below Reference Limit)"
-                provenance={chartProv}
-                option={{
-                  xAxis: { type: "category", data: sTimestamps },
-                  yAxis: { type: "value", name: "Headroom (°C)" },
-                  series: [{ name: "Headroom (°C)", type: "line", areaStyle: { color: "rgba(15, 118, 110, 0.22)" }, itemStyle: { color: "#0F766E" }, lineStyle: { color: "#0F766E", width: 2 }, showSymbol: false, data: ser.map((r) => r.thermal_headroom_c) }],
-                }}
-              />
-            )}
-
-            {/* 3. Tj vs AC Power */}
-            <EChart
-              title="3. IGBT Junction Temp (°C) vs AC Output Power (kW)"
-              provenance={chartProv}
-              option={{
-                tooltip: { trigger: "item" },
-                xAxis: { type: "value", name: "AC Power (kW)" },
-                yAxis: { type: "value", name: "Tj (°C)" },
-                series: [{ type: "scatter", symbolSize: 5, itemStyle: { color: "#0047AB" }, data: ser.filter((r) => r.ac_power_kw != null && r.junction_temp_c != null).map((r) => [r.ac_power_kw, r.junction_temp_c]) }],
-              }}
-            />
-
-            {/* 4. Tj vs DC Current */}
-            <EChart
-              title="4. IGBT Junction Temp (°C) vs DC Current (A)"
-              provenance={chartProv}
-              option={{
-                tooltip: { trigger: "item" },
-                xAxis: { type: "value", name: "DC Current (A)" },
-                yAxis: { type: "value", name: "Tj (°C)" },
-                series: [{ type: "scatter", symbolSize: 5, itemStyle: { color: "#D97706" }, data: ser.filter((r) => r.dc_current_a != null && r.junction_temp_c != null).map((r) => [r.dc_current_a, r.junction_temp_c]) }],
-              }}
-            />
-
-            {/* 5. Tj vs Ambient Temp */}
-            <EChart
-              title="5. IGBT Junction Temp (°C) vs Ambient Temp (°C)"
-              provenance={chartProv}
-              option={{
-                tooltip: { trigger: "item" },
-                xAxis: { type: "value", name: "Ambient (°C)" },
-                yAxis: { type: "value", name: "Tj (°C)" },
-                series: [{ type: "scatter", symbolSize: 5, itemStyle: { color: "#82C8E5" }, data: ser.filter((r) => r.ambient_temp_c != null && r.junction_temp_c != null).map((r) => [r.ambient_temp_c, r.junction_temp_c]) }],
-              }}
-            />
-
-            {/* 6. Heatsink vs Tj */}
-            <EChart
-              title="6. Heatsink Temp (°C) vs IGBT Junction Temp (°C)"
-              provenance={chartProv}
-              option={{
-                tooltip: { trigger: "item" },
-                xAxis: { type: "value", name: "Heatsink (°C)" },
-                yAxis: { type: "value", name: "Tj (°C)" },
-                series: [{ type: "scatter", symbolSize: 5, itemStyle: { color: "#0F766E" }, data: ser.filter((r) => r.heatsink_temp_c != null && r.junction_temp_c != null).map((r) => [r.heatsink_temp_c, r.junction_temp_c]) }],
-              }}
-            />
-
-            {/* 7. Losses vs Tj */}
-            <EChart
-              title="7. Estimated Losses (kW) vs IGBT Junction Temp (°C)"
-              provenance={chartProv}
-              option={{
-                tooltip: { trigger: "item" },
-                xAxis: { type: "value", name: "Losses (kW)" },
-                yAxis: { type: "value", name: "Tj (°C)" },
-                series: [{ type: "scatter", symbolSize: 5, itemStyle: { color: "#B91C1C" }, data: ser.filter((r) => r.estimated_losses_kw != null && r.junction_temp_c != null).map((r) => [r.estimated_losses_kw, r.junction_temp_c]) }],
-              }}
-            />
-
-            {/* 8. Thermal Condition vs Derating Events */}
-            <EChart
-              title="8. IGBT Thermal Condition vs Derating Percentage (%)"
-              provenance={chartProv}
-              option={{
-                legend: { top: 4 },
-                xAxis: { type: "category", data: sTimestamps },
-                yAxis: [{ type: "value", name: "Tj (°C)" }, { type: "value", name: "Derate %" }],
-                series: [
-                  { name: "Tj (°C)", type: "line", showSymbol: false, itemStyle: { color: "#B91C1C" }, lineStyle: { color: "#B91C1C", width: 2 }, data: ser.map((r) => r.junction_temp_c) },
-                  { name: "Derating (%)", type: "line", yAxisIndex: 1, showSymbol: false, itemStyle: { color: "#0047AB" }, lineStyle: { color: "#0047AB", width: 1.8 }, data: ser.map((r) => r.derating_pct) },
-                ],
-              }}
-            />
-
-            {/* 9. Tj vs Efficiency */}
-            <EChart
-              title="9. IGBT Junction Temp (°C) vs Conversion Efficiency (%)"
-              provenance={chartProv}
-              option={{
-                tooltip: { trigger: "item" },
-                xAxis: { type: "value", name: "Tj (°C)" },
-                yAxis: { type: "value", name: "Efficiency (%)", min: 85, max: 100 },
-                series: [{ type: "scatter", symbolSize: 5, itemStyle: { color: "#4F46E5" }, data: ser.filter((r) => r.junction_temp_c != null && r.efficiency_pct != null).map((r) => [r.junction_temp_c, r.efficiency_pct]) }],
-              }}
-            />
-
-            {/* 10. Rainflow Cycle Distribution */}
-            <EChart
-              title="10. Rainflow Thermal Cycle Distribution (ΔTj °C)"
-              provenance={chartProv}
-              option={{
-                xAxis: { type: "value", name: "Mean Tj (°C)" },
-                yAxis: { type: "value", name: "Swing ΔTj (°C)" },
-                tooltip: { trigger: "item" },
-                series: [{ type: "scatter", symbolSize: 8, itemStyle: { color: "#D97706" }, data: rainCycles.map((c: any) => [c.mean_c, c.range_c]) }],
-              }}
-            />
-          </div>
-
-          <div className="aegis-card space-y-2 p-4 text-xs">
-            <div className="font-display text-sm font-bold text-[#0047AB] dark:text-[#82C8E5]">C. Thermal Impact & Correlation vs Causation Analysis</div>
-            {(imp.impact_findings || []).map((f: string, i: number) => (
-              <p key={i} className="text-slate-600 dark:text-slate-300">• {f}</p>
-            ))}
-            <div className="flex flex-wrap gap-1.5 pt-2">
-              {(imp.correlations || []).map((c: any) => (
-                <Badge key={c.pair} tone="info">{c.pair}: r={c.pearson_r}</Badge>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-
-      <SectionHeader title="Data Requirements for Measured Thermal & Efficiency Validation" />
-      <DataTable
-        data={imp.data_requirements || []}
-        pageSize={8}
-        columns={[
-          { accessorKey: "item", header: "Required Input", cell: (c) => <span className="font-mono text-[#82C8E5]">{String(c.getValue())}</span> },
-          { accessorKey: "category", header: "Category" },
-          { accessorKey: "why_required", header: "Why Required" },
-          { accessorKey: "current_public_status", header: "Public Dataset Status" },
-        ]}
-      />
-
-      <SectionHeader title="Thermal Model Applicability & Evidence Gates" />
-      <DataTable
-        data={d.thermal_applicability || []}
-        pageSize={6}
-        columns={[
-          { accessorKey: "display_name", header: "Model Family" },
-          { accessorKey: "applicability_status", header: "Status", cell: (c) => <Badge tone={evidenceTone(String(c.getValue()))}>{String(c.getValue())}</Badge> },
-          { accessorKey: "missing_signals", header: "Missing Signals", cell: (c) => (c.getValue() as string[] || []).join(", ") || "None" },
-          { accessorKey: "missing_config", header: "Missing Parameters", cell: (c) => (c.getValue() as string[] || []).join(", ") || "None" },
-          { accessorKey: "reason", header: "Justification" },
-        ]}
-      />
-
-      {(d.thermal_models || []).length > 0 && (
-        <>
-          <SectionHeader title="Thermal Model Comparison Leaderboard (SYNTHETIC_PROXY Track B)" />
+          <SectionHeader title="Required Missing Inputs for Validated Thermal Execution" />
           <DataTable
-            data={d.thermal_models}
-            pageSize={12}
-            exportName="thermal_models_comparison"
+            data={imp.data_requirements || []}
+            pageSize={10}
             columns={[
-              { accessorKey: "name", header: "Model" },
-              { accessorKey: "category", header: "Family" },
-              { accessorKey: "provenance", header: "Provenance", cell: (c) => <Badge tone="warn">{String(c.getValue())}</Badge> },
-              { accessorKey: "mae", header: "MAE (°C)", cell: (c) => fmtNum(c.getValue() as number, 4) },
-              { accessorKey: "rmse", header: "RMSE (°C)", cell: (c) => fmtNum(c.getValue() as number, 4) },
-              { accessorKey: "r2", header: "R²", cell: (c) => fmtNum(c.getValue() as number, 4) },
-              { accessorKey: "lifecycle", header: "Lifecycle" },
-              { accessorKey: "limitations", header: "Limitations" },
+              { accessorKey: "item", header: "Required Signal / Parameter", cell: (c) => <span className="font-semibold text-red-600 dark:text-red-400">{String(c.getValue())}</span> },
+              { accessorKey: "role", header: "Physical Equation Dependency" },
+              { accessorKey: "status", header: "Current Status", cell: (c) => <Badge tone="crit">{String(c.getValue())}</Badge> },
             ]}
           />
         </>
+      )}
+
+      {/* Charts ONLY rendered when synthetic/measured thermal channels genuinely exist */}
+      {supported && ser.length > 0 && (
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <EChart
+            title="IGBT Junction, Heatsink & Ambient Temperatures (°C)"
+            provenance={isSynth ? "SIMULATED" : "MEASURED"}
+            height={310}
+            option={{
+              legend: { top: 4 },
+              xAxis: { type: "category", data: timestamps },
+              yAxis: { type: "value", name: "°C" },
+              dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+              series: [
+                { name: "Junction Tj (°C)", type: "line", showSymbol: false, lineStyle: { color: "#B91C1C", width: 2.2, type: isSynth ? "dotted" : "solid" }, data: ser.map((r) => r.junction_temp_c) },
+                { name: "Heatsink Th (°C)", type: "line", showSymbol: false, lineStyle: { color: "#B45309", width: 1.8, type: isSynth ? "dotted" : "solid" }, data: ser.map((r) => r.heatsink_temp_c) },
+                { name: "Ambient Ta (°C)", type: "line", showSymbol: false, lineStyle: { color: "#0047AB", width: 1.6 }, data: ser.map((r) => r.ambient_temp_c) },
+              ],
+            }}
+          />
+
+          <EChart
+            title="Thermal Swing Distribution (ASTM E1049-85 Rainflow Cycles)"
+            provenance={isSynth ? "SIMULATED" : "DERIVED"}
+            height={310}
+            option={{
+              xAxis: { type: "category", data: rainCycles.slice(0, 60).map((_, i) => `C${i + 1}`), name: "Cycle" },
+              yAxis: { type: "value", name: "ΔTj (K)" },
+              series: [
+                { name: "Cycle Amplitude ΔTj (K)", type: "bar", itemStyle: { color: "#0047AB" }, data: rainCycles.slice(0, 60).map((r) => r.range_delta_t) },
+              ],
+            }}
+          />
+        </div>
       )}
     </div>
   );

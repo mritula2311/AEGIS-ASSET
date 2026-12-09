@@ -42,9 +42,9 @@ export default function EfficiencyAnalysisPage() {
 
       {!eff.supported ? (
         <AlertBanner
-          tone="warn"
-          title="SIMULATED FALLBACK ACTIVE — DC Input Telemetry Absent in Measured Dataset"
-          message={`${eff.reason} The charts below display a transparent deterministic part-load simulation (${activeEff.formula}) for demonstration — NOT directly measured DC telemetry.`}
+          tone="crit"
+          title="CONVERSION EFFICIENCY WITHHELD — Required DC Input Telemetry Absent"
+          message={`${eff.reason} Per AEGIS strict provenance rules, simulated DC power fallbacks are never injected into measured inverter views.`}
         />
       ) : (
         <AlertBanner

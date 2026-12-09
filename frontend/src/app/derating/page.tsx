@@ -6,156 +6,272 @@ import { apiFetch } from "@/lib/api";
 import { useAegisGlobal } from "@/lib/store";
 import { EChart } from "@/components/charts/EChart";
 import { DataTable } from "@/components/tables/DataTable";
-import { AlertBanner, Badge, ErrorPanel, KpiCard, LoadingPanel, SectionHeader } from "@/components/ui/primitives";
-import { evidenceTone, fmtNum, provenanceTone } from "@/lib/utils";
+import {
+  AlertBanner,
+  Badge,
+  ErrorPanel,
+  KpiCard,
+  LoadingPanel,
+  ProvenanceBadge,
+  SectionHeader,
+} from "@/components/ui/primitives";
+import { fmtNum } from "@/lib/utils";
+import { Sliders } from "lucide-react";
 
-export default function DeratingAnalysisPage() {
-  const { datasetId, assetId, dateStart, dateEnd } = useAegisGlobal();
-  const qs = new URLSearchParams({ dataset_id: datasetId });
-  if (assetId && assetId !== "All Assets") qs.set("asset_id", assetId);
-  if (dateStart) qs.set("date_start", dateStart);
-  if (dateEnd) qs.set("date_end", dateEnd);
+export default function DeratingAndPerformancePage() {
+  const { datasetId, assetCategory, assetId, openImpactingDrawer } = useAegisGlobal();
 
-  const q = useQuery({
-    queryKey: ["derating-ws", datasetId, assetId, dateStart, dateEnd],
-    queryFn: () => apiFetch(`/api/v1/analytics/derating?${qs.toString()}`),
+  const fcQ = useQuery({
+    queryKey: ["v4-derating-fc", datasetId, assetCategory, assetId],
+    queryFn: () =>
+      apiFetch(
+        `/api/v1/v4/derating-forecast-series?dataset_id=${encodeURIComponent(datasetId)}&asset_category=${encodeURIComponent(assetCategory)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}`
+      ),
   });
 
-  if (q.isLoading) return <LoadingPanel label="Running expected-power derating detection & mechanism discrimination..." />;
-  if (q.error) return <ErrorPanel error={q.error} />;
+  const derQ = useQuery({
+    queryKey: ["derating-ws", datasetId, assetId],
+    queryFn: () =>
+      apiFetch(
+        `/api/v1/analytics/derating?dataset_id=${encodeURIComponent(datasetId)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}`
+      ),
+  });
 
-  const d = q.data;
-  const der = d.derating_summary || {};
-  const pred = d.prediction || {};
-  const pol = d.threshold_policy || {};
-  const ts: any[] = d.timeseries || [];
-  const timestamps = ts.map((r) => String(r.timestamp || "").slice(0, 16));
+  const impQ = useQuery({
+    queryKey: ["v4-imp-der", datasetId, assetCategory, assetId],
+    queryFn: () =>
+      apiFetch(
+        `/api/v1/v4/impacting-parameters?dataset_id=${encodeURIComponent(datasetId)}&asset_category=${encodeURIComponent(assetCategory)}&target_metric=derating${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}`
+      ),
+  });
+
+  if (fcQ.isLoading || derQ.isLoading) return <LoadingPanel label="Computing historical derating & chronological NOW-split forecast..." />;
+  if (fcQ.error) return <ErrorPanel error={fcQ.error} />;
+
+  const fc = fcQ.data || {};
+  const der = fc.derating_summary || derQ.data?.derating_summary || {};
+  const hist: any[] = fc.historical || [];
+  const fcast: any[] = fc.forecast || [];
+  const nowTs: string | null = fc.now_timestamp || null;
+  const meta = fc.prediction_metadata || {};
+  const why = impQ.data?.why_this_prediction || {};
+
+  if (!fc.supported) {
+    return (
+      <div className="space-y-4">
+        <SectionHeader title="Derating & Performance Analytics" subtitle="Inverter AC derating vs expected reference capability" />
+        <AlertBanner
+          tone="warn"
+          title="Asset Category Isolation Guard"
+          message={fc.reason || "Switch Asset Category to PV Inverters or select an inverter dataset to inspect PV AC derating."}
+        />
+      </div>
+    );
+  }
+
+  const allTimes = [...hist.map((r) => r.timestamp), ...fcast.map((r) => r.timestamp)];
+  const padHist = Array(fcast.length).fill(null);
+  const padFut = Array(hist.length).fill(null);
+  const evs: any[] = der.events || [];
 
   return (
     <div className="space-y-5">
       <SectionHeader
-        title={`Derating Detection & Prediction Engine · ${d.selected_inverter}`}
-        subtitle={`Reference: ${der.expected_power_model || "Unavailable"} · Formula: Derating (%) = ((Expected AC - Actual AC) / Expected AC) × 100`}
-        right={<Badge tone={provenanceTone(d.provenance)}>{d.provenance}</Badge>}
-      />
-
-      {!der.supported ? (
-        <AlertBanner tone="crit" title="Derating Calculation Blocked" message={der.reason || "Missing required expected-power signals."} />
-      ) : (
-        <AlertBanner
-          tone={der.operating_status === "Normal" ? "info" : "warn"}
-          title={`Operating Condition: ${der.operating_status} (Policy v${der.threshold_policy_version})`}
-          message={`${der.expected_power_reason} Daytime comparable floor: Expected AC >= ${pol.min_expected_power_kw?.value ?? 2.0} kW; Suspected >= ${pol.derating_suspected_pct?.value ?? 8.0}%, Confirmed >= ${pol.derating_confirmed_pct?.value ?? 15.0}% across >= ${pol.min_consecutive_intervals?.value ?? 3} consecutive intervals.`}
-        />
-      )}
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <KpiCard label="Operating Status" value={der.operating_status || "Insufficient Evidence"} foot={`${fmtNum(der.comparable_intervals, 0)} comparable intervals`} tone={der.operating_status === "Normal" ? "ok" : "warn"} />
-        <KpiCard
-          label="Latest Derating %"
-          value={der.latest_derating_pct == null ? "N/A" : der.latest_derating_pct <= 0 ? `0.0% (${Math.abs(der.latest_derating_pct).toFixed(1)}% excess)` : `${fmtNum(der.latest_derating_pct, 2)}%`}
-          foot={der.latest_comparable_timestamp ? String(der.latest_comparable_timestamp).slice(0, 16) : "No daytime point"}
-        />
-        <KpiCard label="Sustained Events" value={der.event_count ?? 0} foot={`Active dur: ${der.active_condition_duration_min ?? 0} min`} tone={(der.event_count ?? 0) > 0 ? "warn" : "ok"} />
-        <KpiCard label="Cumulative Loss" value={`${fmtNum(der.total_event_energy_loss_kwh, 1)} kWh`} foot="Across detected episodes" />
-        <KpiCard
-          label="Next-Step Forecast"
-          value={pred.supported ? `${fmtNum(pred.predicted_derating_pct, 2)}%` : "Unavailable"}
-          foot={pred.supported ? `90% PI [${pred.prediction_interval_90_pct?.[0]}, ${pred.prediction_interval_90_pct?.[1]}]% · MAE ${pred.chronological_mae_pct}%` : pred.reason || "Insufficient history"}
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <EChart
-          title="Actual AC Power vs Expected AC Output (kW)"
-          provenance={der.expected_power_provenance || "MODEL_ESTIMATE"}
-          height={300}
-          option={{
-            legend: { top: 4 },
-            xAxis: { type: "category", data: timestamps },
-            yAxis: { type: "value", name: "kW" },
-            dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
-            series: [
-              { name: "Actual AC (kW)", type: "line", showSymbol: false, itemStyle: { color: "#0047AB" }, lineStyle: { color: "#0047AB", width: 2 }, data: ts.map((r) => r.ac_power_kw) },
-              { name: "Expected AC (kW)", type: "line", showSymbol: false, itemStyle: { color: "#D97706" }, lineStyle: { color: "#D97706", type: "dashed", width: 2 }, data: ts.map((r) => r.expected_ac_kw) },
-            ],
-          }}
-        />
-        <EChart
-          title="Derating Percentage & Estimated Power Loss"
-          provenance="DERIVED_FROM_MEASURED"
-          height={300}
-          option={{
-            legend: { top: 4 },
-            xAxis: { type: "category", data: timestamps },
-            yAxis: [{ type: "value", name: "Derate %" }, { type: "value", name: "Loss kW", min: 0 }],
-            dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
-            series: [
-              { name: "Derating (%)", type: "line", showSymbol: false, itemStyle: { color: "#0F766E" }, lineStyle: { color: "#0F766E", width: 2 }, data: ts.map((r) => r.derating_pct) },
-              { name: "Power Loss (kW)", type: "line", yAxisIndex: 1, showSymbol: false, itemStyle: { color: "#B91C1C" }, lineStyle: { color: "#B91C1C", width: 1.8 }, areaStyle: { color: "rgba(185, 28, 28, 0.16)" }, data: ts.map((r) => (r.power_loss_kw != null && r.power_loss_kw > 0 ? r.power_loss_kw : 0)) },
-            ],
-          }}
-        />
-      </div>
-
-      {pred.supported && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <EChart
-            title={`Chronological Derating Forecast (${pred.model_id})`}
-            provenance={pred.provenance}
-            height={280}
-            option={{
-              legend: { top: 4 },
-              xAxis: { type: "category", data: (pred.predicted_vs_observed_trace || []).map((r: any) => String(r.timestamp).slice(0, 16)) },
-              yAxis: { type: "value", name: "Derate %" },
-              series: [
-                { name: "Observed", type: "line", showSymbol: false, itemStyle: { color: "#0047AB" }, lineStyle: { color: "#0047AB", width: 2 }, data: (pred.predicted_vs_observed_trace || []).map((r: any) => r.observed_derating_pct) },
-                { name: "Predicted", type: "line", showSymbol: false, itemStyle: { color: "#D97706" }, lineStyle: { color: "#D97706", type: "dashed", width: 2 }, data: (pred.predicted_vs_observed_trace || []).map((r: any) => r.predicted_derating_pct) },
-              ],
-            }}
-          />
-          <div className="aegis-card space-y-2 p-4 text-xs">
-            <div className="font-display text-sm font-bold text-[#82C8E5]">Forecast Validation & Uncertainty Disclosure</div>
-            <div><strong className="text-slate-300">Model & Version:</strong> <span className="font-mono">{pred.model_id}</span> ({pred.model_version})</div>
-            <div><strong className="text-slate-300">Horizon:</strong> {pred.prediction_horizon}</div>
-            <div><strong className="text-slate-300">Validation Protocol:</strong> {pred.validation_protocol}</div>
-            <div><strong className="text-slate-300">Chronological Accuracy:</strong> MAE = {pred.chronological_mae_pct}% · R² = {pred.chronological_r2} · 90% Conformal Half-Width = ±{pred.uncertainty_half_width_pct}%</div>
-            <div><strong className="text-slate-300">Applicable Conditions:</strong> {pred.applicable_conditions}</div>
-            <div className="text-amber-300"><strong>Known Limitations:</strong> {pred.limitations}</div>
-            <div className="pt-1">
-              <strong className="text-slate-300">Top Influencing Features:</strong>
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                {(pred.top_influencing_features || []).map((f: any) => (
-                  <Badge key={f.parameter} tone="info">{f.parameter}: r={f.correlation}</Badge>
-                ))}
-              </div>
-            </div>
+        title={`Derating & Performance Analytics · ${fc.selected_inverter}`}
+        subtitle="Strict chronological NOW split: Measured & Derived History (<= NOW) separated from Forward Forecast & Uncertainty (> NOW)"
+        right={
+          <div className="flex items-center gap-2">
+            <ProvenanceBadge provenance={fc.historical_provenance} />
+            <ProvenanceBadge provenance={fcast.length ? "PREDICTED" : "UNKNOWN"} />
+            <button
+              type="button"
+              onClick={() => openImpactingDrawer("derating")}
+              className="inline-flex items-center gap-1.5 rounded bg-[#0047AB] px-3 py-1 text-xs font-bold text-white hover:bg-[#00398A]"
+            >
+              <Sliders className="h-3.5 w-3.5" />
+              Why This Prediction?
+            </button>
           </div>
-        </div>
-      )}
-
-      <SectionHeader
-        title="Sustained Derating Events & Mechanism Discrimination"
-        subtitle="Separates thermal derating, DC-side limits, AC clipping, grid limits, curtailment, low irradiance & sensor faults — returns FURTHER_INVESTIGATION_REQUIRED when unresolvable"
+        }
       />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <KpiCard label="Operating Condition" value={der.operating_status || "Insufficient Evidence"} foot={`${fmtNum(der.comparable_intervals, 0)} comparable daytime intervals`} tone={der.operating_status === "Normal" ? "ok" : "warn"} />
+        <KpiCard label="Current Derating (DERIVED)" value={der.latest_derating_pct != null ? `${fmtNum(Math.max(0, der.latest_derating_pct), 2)}%` : "UNAVAILABLE"} foot={`Expected ${fmtNum(der.latest_comparable_expected_kw, 2)} kW`} tone="info" />
+        <KpiCard label="Cumulative Loss (DERIVED)" value={`${fmtNum(der.total_event_energy_loss_kwh, 1)} kWh`} foot={`${evs.length} sustained episodes`} tone={evs.length > 0 ? "warn" : "ok"} />
+        <KpiCard label="Forecast Next (PREDICTED)" value={fcast.length ? `${fmtNum(fcast[0].predicted_derating_pct, 2)}%` : "WITHHELD"} foot={fcast.length ? `90% PI [${fcast[0].ci_low_pct}, ${fcast[0].ci_high_pct}]%` : "Insufficient sequence"} tone="info" />
+        <KpiCard label="Conversion Efficiency" value={hist.some((r) => r.efficiency_pct != null) ? `${fmtNum(hist[hist.length - 1]?.efficiency_pct, 2)}%` : "WITHHELD"} foot={hist.some((r) => r.efficiency_pct != null) ? "Derived P_ac / P_dc" : "UNKNOWN (dc_power_kw absent)"} tone={hist.some((r) => r.efficiency_pct != null) ? "ok" : "warn"} />
+      </div>
+
+      {/* Main NOW-Separated AC Power & Prediction Uncertainty Charts */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <EChart
+          title="Measured AC vs Derived Expected AC (<= NOW) & Predicted AC (> NOW)"
+          provenance={`${fc.historical_provenance} + PREDICTED`}
+          height={330}
+          option={{
+            legend: { top: 2, type: "scroll" },
+            xAxis: { type: "category", data: allTimes },
+            yAxis: { type: "value", name: "Power (kW)" },
+            dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+            series: [
+              {
+                name: "Measured AC (<= NOW)",
+                type: "line",
+                showSymbol: false,
+                itemStyle: { color: "#0047AB" },
+                lineStyle: { color: "#0047AB", width: 2.4 },
+                data: [...hist.map((r) => r.measured_ac_kw), ...padHist],
+                markLine: nowTs
+                  ? {
+                      silent: true,
+                      symbol: "none",
+                      label: { formatter: "NOW", color: "#B91C1C", fontWeight: "bold" },
+                      lineStyle: { color: "#B91C1C", type: "dashed", width: 2 },
+                      data: [{ xAxis: nowTs }],
+                    }
+                  : undefined,
+              },
+              {
+                name: "Expected AC (DERIVED <= NOW)",
+                type: "line",
+                showSymbol: false,
+                itemStyle: { color: "#0F766E" },
+                lineStyle: { color: "#0F766E", width: 1.8 },
+                data: [...hist.map((r) => r.expected_ac_kw), ...padHist],
+              },
+              {
+                name: "Predicted AC Upper 90% (> NOW)",
+                type: "line",
+                showSymbol: false,
+                lineStyle: { color: "#4F46E5", type: "dotted", opacity: 0.45 },
+                data: [...padFut, ...fcast.map((r) => r.predicted_ac_high_kw)],
+              },
+              {
+                name: "Predicted AC (> NOW)",
+                type: "line",
+                showSymbol: true,
+                symbolSize: 5,
+                itemStyle: { color: "#4F46E5" },
+                lineStyle: { color: "#4F46E5", type: "dashed", width: 2.3 },
+                data: [...padFut, ...fcast.map((r) => r.predicted_ac_kw)],
+              },
+              {
+                name: "Predicted AC Lower 90% (> NOW)",
+                type: "line",
+                showSymbol: false,
+                lineStyle: { color: "#4F46E5", type: "dotted", opacity: 0.45 },
+                data: [...padFut, ...fcast.map((r) => r.predicted_ac_low_kw)],
+              },
+            ],
+          }}
+        />
+
+        <EChart
+          title="Derating Percentage & Forward 90% Uncertainty Band (> NOW)"
+          provenance="DERIVED + PREDICTED"
+          height={330}
+          option={{
+            legend: { top: 2, type: "scroll" },
+            xAxis: { type: "category", data: allTimes },
+            yAxis: { type: "value", name: "Derating (%)" },
+            dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+            series: [
+              {
+                name: "Historical Derating % (<= NOW)",
+                type: "line",
+                showSymbol: false,
+                itemStyle: { color: "#0F766E" },
+                lineStyle: { color: "#0F766E", width: 2 },
+                data: [...hist.map((r) => r.derating_pct), ...padHist],
+                markLine: nowTs
+                  ? {
+                      silent: true,
+                      symbol: "none",
+                      label: { formatter: "NOW", color: "#B91C1C" },
+                      lineStyle: { color: "#B91C1C", type: "dashed", width: 2 },
+                      data: [{ xAxis: nowTs }],
+                    }
+                  : undefined,
+              },
+              {
+                name: "Power Loss kW (<= NOW)",
+                type: "line",
+                showSymbol: false,
+                itemStyle: { color: "#B91C1C" },
+                lineStyle: { color: "#B91C1C", width: 1.5, opacity: 0.8 },
+                data: [...hist.map((r) => r.power_loss_kw), ...padHist],
+              },
+              {
+                name: "Forecast 90% High",
+                type: "line",
+                showSymbol: false,
+                lineStyle: { color: "#4F46E5", type: "dotted", opacity: 0.45 },
+                data: [...padFut, ...fcast.map((r) => r.ci_high_pct)],
+              },
+              {
+                name: "Predicted Derating % (> NOW)",
+                type: "line",
+                showSymbol: true,
+                symbolSize: 5,
+                itemStyle: { color: "#4F46E5" },
+                lineStyle: { color: "#4F46E5", type: "dashed", width: 2.3 },
+                data: [...padFut, ...fcast.map((r) => r.predicted_derating_pct)],
+              },
+              {
+                name: "Forecast 90% Low",
+                type: "line",
+                showSymbol: false,
+                lineStyle: { color: "#4F46E5", type: "dotted", opacity: 0.45 },
+                data: [...padFut, ...fcast.map((r) => r.ci_low_pct)],
+              },
+            ],
+          }}
+        />
+      </div>
+
+      {/* Model Contract & 'Why this prediction?' Panel (Sections 6 & 7) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="aegis-card space-y-2 p-4 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="font-display text-sm font-bold text-[#0047AB] dark:text-[#82C8E5]">Prediction Contract &amp; Validation</span>
+            <ProvenanceBadge provenance={meta.training_provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "PREDICTED"} />
+          </div>
+          <div><strong>Model ID &amp; Version:</strong> <span className="font-mono">{meta.model_id || "—"} ({meta.model_version || "—"})</span></div>
+          <div><strong>Horizon:</strong> {meta.horizon}</div>
+          <div><strong>Training Provenance:</strong> {meta.training_provenance}</div>
+          <div><strong>Chronological MAE / R²:</strong> {fmtNum(meta.validation_metrics?.mae_pct, 2)}% MAE · R²={fmtNum(meta.validation_metrics?.r2, 3)}</div>
+          <div><strong>Applicability Status:</strong> <Badge tone="info">{meta.applicability_status}</Badge></div>
+          <div className="text-[#6D8196]"><strong>Limitations:</strong> {meta.limitations}</div>
+        </div>
+
+        <div className="aegis-card space-y-2 p-4 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="font-display text-sm font-bold text-[#0047AB] dark:text-[#82C8E5]">Why This Prediction? (Real Features &amp; Evidence)</span>
+            <Badge tone="info">{why.ood_status || "IN_DOMAIN"}</Badge>
+          </div>
+          <div><strong>Features Actually Used:</strong> {(why.features_used || []).join(", ") || "—"}</div>
+          <div><strong>Missing / Withheld Inputs:</strong> <span className="text-amber-600 dark:text-amber-300">{(why.missing_or_imputed || []).join("; ") || "None"}</span></div>
+          <div><strong>Supporting Evidence:</strong> {(why.supporting_evidence || []).join(" · ")}</div>
+          <div><strong>Contradicting / Limiting Evidence:</strong> {(why.contradicting_evidence || []).join(" · ")}</div>
+        </div>
+      </div>
+
+      <SectionHeader title="Sustained Derating Episodes & Mechanism Attribution" subtitle="Evaluated exclusively on comparable daytime windows (Expected AC >= policy minimum)" />
       <DataTable
-        data={der.events || []}
+        data={evs}
         pageSize={10}
         exportName={`aegis_derating_events_${datasetId}`}
         columns={[
-          { accessorKey: "event_id", header: "Event", cell: (c) => <span className="font-mono text-[#82C8E5]">{String(c.getValue())}</span> },
-          { accessorKey: "inverter_id", header: "Inverter" },
-          { accessorKey: "start", header: "Start", cell: (c) => String(c.getValue()).slice(0, 16) },
-          { accessorKey: "end", header: "End", cell: (c) => String(c.getValue()).slice(0, 16) },
+          { accessorKey: "start", header: "Start Timestamp" },
+          { accessorKey: "end", header: "End Timestamp" },
           { accessorKey: "duration_minutes", header: "Duration (min)" },
-          { accessorKey: "mean_derating_pct", header: "Avg Derate %", cell: (c) => `${c.getValue()}%` },
-          { accessorKey: "mean_power_loss_kw", header: "Loss (kW)" },
-          { accessorKey: "thermal_status", header: "Thermal Status" },
-          { accessorKey: "mechanism", header: "Discriminated Mechanism", cell: (c) => <Badge tone={evidenceTone(String(c.getValue()))}>{String(c.getValue())}</Badge> },
-          { accessorKey: "likely_contributors", header: "Likely Contributors" },
+          { accessorKey: "peak_derating_pct", header: "Peak Derating (%)", cell: (c) => `${fmtNum(c.getValue() as number, 2)}%` },
+          { accessorKey: "energy_loss_kwh", header: "Lost Energy (kWh)", cell: (c) => fmtNum(c.getValue() as number, 2) },
+          { accessorKey: "mechanism", header: "Mechanism", cell: (c) => <Badge tone="warn">{String(c.getValue())}</Badge> },
+          { accessorKey: "evidence_status", header: "Evidence Status" },
         ]}
       />
     </div>
   );
 }
-

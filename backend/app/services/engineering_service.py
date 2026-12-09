@@ -80,14 +80,16 @@ def _compute_core_bundle(
         frame = der.get("frame") if der.get("frame") is not None else sub
         eff = compute_efficiency_analysis(sub, derating_frame=frame, provenance_map=prov_map, dataset_id=dataset_id, policy=policy)
         therm = compute_thermal_impact_analysis(frame, asset_config=cfg, derating_res=der, dataset_id=dataset_id, policy=policy)
-        sim_bundle = simulate_missing_inverter_telemetry(frame, asset_config=cfg, dataset_id=dataset_id)
+        is_synthetic = (dataset_id == "synthetic_pv_benchmark") or (manifest.get("source_type") == "SYNTHETIC_PROXY")
+        sim_bundle = simulate_missing_inverter_telemetry(frame, asset_config=cfg, dataset_id=dataset_id) if is_synthetic else {"supported": False, "signals": {}, "efficiency_preview": None, "thermal_preview": None}
         pred = predict_derating_horizon(frame, dataset_id=dataset_id, asset_id=selected_inv)
         app = psvc.check_model_applicability(sub, asset_config=cfg, provenance_map=prov_map)
         phealth = compute_parameter_health_table(frame, asset_config=cfg, provenance_map=prov_map, dataset_id=dataset_id, applicability=app)
-        sim_sigs = sim_bundle.get("signals", {})
-        for prow in phealth.get("parameters", []):
-            if prow["validity_status"] == "UNAVAILABLE" and prow["parameter"] in sim_sigs:
-                prow["simulated_value"] = sim_sigs[prow["parameter"]]
+        if is_synthetic:
+            sim_sigs = sim_bundle.get("signals", {})
+            for prow in phealth.get("parameters", []):
+                if prow["validity_status"] == "UNAVAILABLE" and prow["parameter"] in sim_sigs:
+                    prow["simulated_value"] = sim_sigs[prow["parameter"]]
 
         db = get_db()
         invs = db.fetch_table(Investigation, limit=200, filters={"dataset_id": dataset_id})
@@ -433,13 +435,14 @@ def get_parameter_monitoring_workspace(
     ts_cols = [c for c in cand_cols if c in frame and frame[c].notna().any()]
     avail_signals = [c for c in ts_cols if c not in ("timestamp", "inverter_id", "cpdu_quality_q", "anomaly_flag")]
     rows_ts = psvc._clean_records(frame.iloc[::step][ts_cols]) if ts_cols else []
-    # Merge simulated fallback points cleanly for absent telemetry channels
-    sim_eff_rows = ((b.get("simulated_bundle") or {}).get("efficiency_preview") or {}).get("timeseries", [])
-    sim_th_rows = ((b.get("simulated_bundle") or {}).get("thermal_preview") or {}).get("series", [])
+    is_synth = (dataset_id == "synthetic_pv_benchmark") or (b["manifest"].get("source_type") == "SYNTHETIC_PROXY")
+    # Never inject simulated fallback columns onto MEASURED datasets (Section 4 & 8 strict isolation)
+    sim_eff_rows = ((b.get("simulated_bundle") or {}).get("efficiency_preview") or {}).get("timeseries", []) if is_synth else []
+    sim_th_rows = ((b.get("simulated_bundle") or {}).get("thermal_preview") or {}).get("series", []) if is_synth else []
     sim_by_ts = {str(r.get("timestamp", ""))[:19]: r for r in sim_th_rows}
     sim_eff_by_ts = {str(r.get("timestamp", ""))[:19]: r for r in sim_eff_rows}
     extra_sim_cols: list[str] = []
-    if "junction_temp_c" not in avail_signals and sim_th_rows:
+    if is_synth and "junction_temp_c" not in avail_signals and sim_th_rows:
         extra_sim_cols = ["junction_temp_c (SIM)", "heatsink_temp_c (SIM)", "efficiency_pct (SIM)", "dc_power_kw (SIM)", "estimated_losses_kw (SIM)"]
         for r in rows_ts:
             tk = str(r.get("timestamp", ""))[:19]

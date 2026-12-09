@@ -18,6 +18,7 @@ from storage.db import (
     AegisDB,
     AgentEvent,
     ApprovalRecord,
+    AssetConfiguration,
     AuditLog,
     Dataset,
     EvidenceRecord,
@@ -89,12 +90,15 @@ def build_investigation_report_payload(
     eng_brief = a6_out.get("engineering_report_brief", {})
     reg_path = MANIFESTS_DATA_DIR / f"parameter_registry_{inv['dataset_id']}.json"
     param_summary = json.loads(reg_path.read_text(encoding="utf-8")) if reg_path.exists() else []
+    cfg_rows = db.fetch_table(AssetConfiguration, limit=1, filters={"asset_id": inv["asset_id"]})
+    asset_cfg = cfg_rows[0] if cfg_rows else {}
 
     return {
         "report_type": report_type,
-        "report_version": "v3.1",
+        "report_version": "v4.0",
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "investigation": inv,
+        "asset_configuration": asset_cfg,
         "dataset": ds,
         "engineering_report_brief": eng_brief,
         "derating_summary": eng_out.get("derating_summary", {}),
@@ -102,6 +106,15 @@ def build_investigation_report_payload(
         "efficiency_summary": eng_out.get("efficiency_summary", {}),
         "thermal_impact": eng_out.get("thermal_impact", {}),
         "parameter_table": eng_out.get("parameter_table", []),
+        "parameter_impact_summary": [
+            {
+                "parameter": p.get("parameter"),
+                "provenance": p.get("measurement_classification"),
+                "trend": p.get("trend"),
+                "validity": p.get("validity_status"),
+            }
+            for p in eng_out.get("parameter_table", [])[:16]
+        ],
         "agent_events": events,
         "model_executions": models,
         "model_traceability": model_traceability,

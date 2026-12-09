@@ -43,7 +43,7 @@ export function EChart({
     const merged: echarts.EChartsOption = {
       backgroundColor: "transparent",
       textStyle: { color: theme === "dark" ? "#CBD5E1" : "#1E293B" },
-      grid: { left: 52, right: 26, top: 42, bottom: 40, containLabel: true },
+      grid: { left: 56, right: 42, top: 68, bottom: 44, containLabel: true },
       tooltip: {
         trigger: "axis",
         confine: true,

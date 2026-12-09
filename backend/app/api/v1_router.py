@@ -37,6 +37,7 @@ from backend.app.schemas.api import (
 )
 from backend.app.services import engineering_service as esvc
 from backend.app.services import platform_service as svc
+from backend.app.services import v4_service as v4svc
 from engineering.alerts import acknowledge_alert
 from engineering.eol_registry import COMPONENT_EOL_REGISTRY, EOL_REGISTRY_VERSION, WARRANTY_VS_EOL_POLICY
 from engineering.knowledge_graph import ENGINEERING_RELATIONSHIP_GRAPH, summarize_knowledge_graph
@@ -1014,4 +1015,70 @@ def update_model_lifecycle(req: ModelLifecycleUpdateRequest, user: dict[str, Any
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# -------------------- v4 Redesign Multi-Asset Portfolio, Forecast NOW-Split & Impacting Parameters --------------------
+
+@router.get("/v4/portfolio-context", tags=["AEGIS v4 UI"])
+def v4_portfolio_context():
+    return _strip_paths(v4svc.get_portfolio_context())
+
+
+@router.get("/v4/asset-health-overview", tags=["AEGIS v4 UI"])
+def v4_asset_health_overview(
+    dataset_id: str = Query("zenodo_17775544"),
+    asset_category: str = Query("ALL"),
+    asset_id: str | None = None,
+    site: str | None = None,
+    date_start: str | None = None,
+    date_end: str | None = None,
+    provenance_filter: str = Query("ALL"),
+):
+    return _strip_paths(
+        v4svc.get_v4_asset_health_overview(
+            dataset_id=dataset_id,
+            asset_category=asset_category,
+            asset_id=asset_id,
+            site=site,
+            date_start=date_start,
+            date_end=date_end,
+            provenance_filter=provenance_filter,
+        )
+    )
+
+
+@router.get("/v4/derating-forecast-series", tags=["AEGIS v4 UI"])
+def v4_derating_forecast_series(
+    dataset_id: str = Query("zenodo_17775544"),
+    asset_category: str = Query("PV_INVERTER"),
+    asset_id: str | None = None,
+    date_start: str | None = None,
+    date_end: str | None = None,
+):
+    return _strip_paths(
+        v4svc.get_v4_derating_forecast_series(
+            dataset_id=dataset_id,
+            asset_category=asset_category,
+            asset_id=asset_id,
+            date_start=date_start,
+            date_end=date_end,
+        )
+    )
+
+
+@router.get("/v4/impacting-parameters", tags=["AEGIS v4 UI"])
+def v4_impacting_parameters(
+    dataset_id: str = Query("zenodo_17775544"),
+    asset_category: str = Query("PV_INVERTER"),
+    asset_id: str | None = None,
+    target_metric: str = Query("derating"),
+):
+    return _strip_paths(
+        v4svc.get_v4_impacting_parameters(
+            dataset_id=dataset_id,
+            asset_category=asset_category,
+            asset_id=asset_id,
+            target_metric=target_metric,
+        )
+    )
 
