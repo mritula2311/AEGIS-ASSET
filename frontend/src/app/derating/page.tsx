@@ -55,6 +55,10 @@ export default function DeratingAndPerformancePage() {
   const nowTs: string | null = fc.now_timestamp || null;
   const meta = fc.prediction_metadata || {};
   const why = impQ.data?.why_this_prediction || {};
+  const pvoTrace: any[] = derQ.data?.prediction?.predicted_vs_observed_trace || [];
+  const pvoBounds = pvoTrace.flatMap((r) => [r.observed_derating_pct, r.predicted_derating_pct]).filter((v) => v != null) as number[];
+  const pvoMin = pvoBounds.length ? Math.floor(Math.min(...pvoBounds)) : 0;
+  const pvoMax = pvoBounds.length ? Math.ceil(Math.max(...pvoBounds)) : 50;
 
   if (!fc.supported) {
     return (
@@ -229,6 +233,89 @@ export default function DeratingAndPerformancePage() {
           }}
         />
       </div>
+
+      {/* Explicit Observed vs Predicted Derating Holdout Validation Charts */}
+      {pvoTrace.length > 0 && (
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <EChart
+            title="Observed Derating (%) vs Predicted Derating (%) Over Time (Holdout Validation)"
+            provenance="PREDICTED"
+            height={320}
+            option={{
+              legend: { top: 2, type: "scroll" },
+              xAxis: { type: "category", data: pvoTrace.map((r) => String(r.timestamp).slice(0, 16)) },
+              yAxis: { type: "value", name: "Derating (%)" },
+              dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+              series: [
+                {
+                  name: "Observed Derating (%)",
+                  type: "line",
+                  showSymbol: false,
+                  itemStyle: { color: "#0047AB" },
+                  lineStyle: { color: "#0047AB", width: 2 },
+                  data: pvoTrace.map((r) => r.observed_derating_pct),
+                },
+                {
+                  name: "Predicted Derating (%)",
+                  type: "line",
+                  showSymbol: false,
+                  itemStyle: { color: "#D97706" },
+                  lineStyle: { color: "#D97706", type: "dashed", width: 2.1 },
+                  data: pvoTrace.map((r) => r.predicted_derating_pct),
+                },
+                {
+                  name: "90% PI Upper",
+                  type: "line",
+                  showSymbol: false,
+                  lineStyle: { color: "#6D8196", type: "dotted", opacity: 0.45 },
+                  data: pvoTrace.map((r) => r.ci_high),
+                },
+                {
+                  name: "90% PI Lower",
+                  type: "line",
+                  showSymbol: false,
+                  lineStyle: { color: "#6D8196", type: "dotted", opacity: 0.45 },
+                  data: pvoTrace.map((r) => r.ci_low),
+                },
+              ],
+            }}
+          />
+
+          <EChart
+            title={`Observed vs Predicted Derating Parity Scatter (MAE=${fmtNum(meta.validation_metrics?.mae_pct, 2)}% · R²=${fmtNum(meta.validation_metrics?.r2, 3)})`}
+            provenance="PREDICTED"
+            height={320}
+            option={{
+              tooltip: { trigger: "item" },
+              legend: { top: 2 },
+              grid: { left: 56, right: 24, top: 48, bottom: 48, containLabel: true },
+              xAxis: { type: "value", name: "Observed Derating (%)", nameLocation: "middle", nameGap: 26 },
+              yAxis: { type: "value", name: "Predicted Derating (%)" },
+              series: [
+                {
+                  name: "Validation Pairs",
+                  type: "scatter",
+                  symbolSize: 6,
+                  itemStyle: { color: "#0047AB", opacity: 0.72 },
+                  data: pvoTrace
+                    .filter((r) => r.observed_derating_pct != null && r.predicted_derating_pct != null)
+                    .map((r) => [r.observed_derating_pct, r.predicted_derating_pct]),
+                },
+                {
+                  name: "Ideal y = x Parity",
+                  type: "line",
+                  showSymbol: false,
+                  lineStyle: { color: "#B91C1C", type: "dashed", width: 1.8 },
+                  data: [
+                    [pvoMin, pvoMin],
+                    [pvoMax, pvoMax],
+                  ],
+                },
+              ],
+            }}
+          />
+        </div>
+      )}
 
       {/* Model Contract & 'Why this prediction?' Panel (Sections 6 & 7) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

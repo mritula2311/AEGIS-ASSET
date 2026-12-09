@@ -99,6 +99,11 @@ export default function ExecutiveOverviewPage() {
   const irrRel: any[] = legacyCharts.irradiance_temp_power || [];
   const derTimeline: any[] = legacyCharts.derating_events_timeline || [];
   const contribParams: any[] = legacyCharts.contributing_parameters || [];
+  const effSupported = Boolean(legacyCharts.efficiency_supported);
+  const effTs: any[] = legacyCharts.efficiency_ts || [];
+  const tjLimit: number | null = legacyCharts.tj_limit_c ?? null;
+  const hasThermalTj = engTs.some((r) => r.junction_temp_c != null);
+  const pvoTrace: any[] = legacyCharts.predicted_vs_observed_derating || [];
   const txSeries: any[] = txQ.data?.telemetry_series || [];
   const bessSeries: any[] = bessQ.data?.cycle_series || [];
 
@@ -349,6 +354,161 @@ export default function ExecutiveOverviewPage() {
               ],
             }}
           />
+
+          {/* Chart 4 (Executive Overview #4): IGBT Junction, Heatsink & Ambient Temperature vs Time */}
+          <EChart
+            title={
+              hasThermalTj
+                ? "IGBT Junction, Heatsink & Ambient Temp vs Time (with Thermal Limit)"
+                : "Ambient Boundary Temp vs Time (IGBT Tj & Heatsink WITHHELD — Sensors Absent)"
+            }
+            provenance={hasThermalTj ? (pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "MEASURED") : "MEASURED"}
+            height={300}
+            option={{
+              legend: { top: 2, type: "scroll" },
+              xAxis: { type: "category", data: engTs.map((r) => String(r.timestamp).slice(0, 16)) },
+              yAxis: { type: "value", name: "Temp (°C)" },
+              dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+              series: [
+                ...(hasThermalTj
+                  ? [
+                      {
+                        name: "IGBT Junction Tj (°C)",
+                        type: "line" as const,
+                        showSymbol: false,
+                        itemStyle: { color: "#B91C1C" },
+                        lineStyle: { color: "#B91C1C", width: 2 },
+                        data: engTs.map((r) => r.junction_temp_c),
+                        markLine:
+                          tjLimit != null
+                            ? {
+                                silent: true,
+                                label: { formatter: `Tj_max ${tjLimit}°C`, color: "#B91C1C" },
+                                lineStyle: { color: "#B91C1C", type: "dashed" as const, width: 1.8 },
+                                data: [{ yAxis: tjLimit }],
+                              }
+                            : undefined,
+                      },
+                      {
+                        name: "Heatsink Th (°C)",
+                        type: "line" as const,
+                        showSymbol: false,
+                        itemStyle: { color: "#D97706" },
+                        lineStyle: { color: "#D97706", width: 1.8 },
+                        data: engTs.map((r) => r.heatsink_temp_c),
+                      },
+                    ]
+                  : []),
+                {
+                  name: "Ambient Temp Ta (°C)",
+                  type: "line",
+                  showSymbol: false,
+                  itemStyle: { color: "#0047AB" },
+                  lineStyle: { color: "#0047AB", width: 1.8 },
+                  data: engTs.map((r) => r.ambient_temp_c),
+                },
+              ],
+            }}
+          />
+
+          {/* Chart 5 (Executive Overview #5): Conversion Efficiency Over Time */}
+          {effSupported && effTs.length > 0 ? (
+            <EChart
+              title="Conversion Efficiency Over Time (%)"
+              provenance={pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "DERIVED"}
+              height={300}
+              option={{
+                legend: { top: 2 },
+                xAxis: { type: "category", data: effTs.map((r) => String(r.timestamp).slice(0, 16)) },
+                yAxis: { type: "value", name: "Efficiency (%)", min: 82, max: 100 },
+                dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+                series: [
+                  {
+                    name: "Conversion Efficiency (%)",
+                    type: "line",
+                    showSymbol: false,
+                    itemStyle: { color: "#0F766E" },
+                    lineStyle: { color: "#0F766E", width: 2 },
+                    data: effTs.map((r) => r.efficiency_pct),
+                  },
+                  {
+                    name: "Reference Baseline (%)",
+                    type: "line",
+                    showSymbol: false,
+                    itemStyle: { color: "#0047AB" },
+                    lineStyle: { color: "#0047AB", type: "dashed", width: 1.8 },
+                    data: effTs.map((r) => r.reference_efficiency_pct),
+                  },
+                ],
+              }}
+            />
+          ) : (
+            <div className="aegis-card flex flex-col justify-between p-4 text-xs">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-800 dark:text-[#E8F1F8]">Conversion Efficiency Over Time (%)</span>
+                  <ProvenanceBadge provenance="UNKNOWN" />
+                </div>
+                <p className="mt-2 text-[#6D8196] dark:text-[#9EB0C2]">
+                  <strong>WITHHELD — DC Input Telemetry Absent:</strong> Direct conversion efficiency (η = P_AC / P_DC × 100%) requires valid measured <code>dc_power_kw</code> and <code>ac_power_kw</code>. Public dataset <code>zenodo_17775544</code> omits DC bus telemetry.
+                </p>
+              </div>
+              <div className="mt-3 flex justify-end">
+                <Link href="/efficiency" className="rounded border border-[#0047AB]/45 px-2.5 py-1 font-semibold text-[#0047AB] hover:bg-[#0047AB]/10 dark:border-[#82C8E5]/45 dark:text-[#82C8E5]">
+                  Open Conversion Efficiency Workspace →
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* Chart 9 (Executive Overview #9): Predicted vs Observed Derating (Chronological Validation) */}
+          {pvoTrace.length > 0 && (
+            <div className="xl:col-span-2">
+              <EChart
+                title="Predicted vs Observed Derating (Chronological 75/25 Holdout Validation)"
+                provenance="PREDICTED"
+                height={310}
+                option={{
+                  legend: { top: 2, type: "scroll" },
+                  xAxis: { type: "category", data: pvoTrace.map((r) => String(r.timestamp).slice(0, 16)) },
+                  yAxis: { type: "value", name: "Derating (%)" },
+                  dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+                  series: [
+                    {
+                      name: "Observed Derating (%)",
+                      type: "line",
+                      showSymbol: false,
+                      itemStyle: { color: "#0047AB" },
+                      lineStyle: { color: "#0047AB", width: 2 },
+                      data: pvoTrace.map((r) => r.observed_derating_pct),
+                    },
+                    {
+                      name: "Predicted Derating (%)",
+                      type: "line",
+                      showSymbol: false,
+                      itemStyle: { color: "#D97706" },
+                      lineStyle: { color: "#D97706", type: "dashed", width: 2.1 },
+                      data: pvoTrace.map((r) => r.predicted_derating_pct),
+                    },
+                    {
+                      name: "90% PI Upper",
+                      type: "line",
+                      showSymbol: false,
+                      lineStyle: { color: "#6D8196", type: "dotted", opacity: 0.45 },
+                      data: pvoTrace.map((r) => r.ci_high),
+                    },
+                    {
+                      name: "90% PI Lower",
+                      type: "line",
+                      showSymbol: false,
+                      lineStyle: { color: "#6D8196", type: "dotted", opacity: 0.45 },
+                      data: pvoTrace.map((r) => r.ci_low),
+                    },
+                  ],
+                }}
+              />
+            </div>
+          )}
         </div>
       )}
 
