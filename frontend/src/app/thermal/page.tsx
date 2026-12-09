@@ -40,26 +40,42 @@ export default function ThermalIntelligencePage() {
     queryFn: () => apiFetch(`/api/v1/v4/analytics-hub?${hubQs.toString()}`),
   });
 
+  const simThQ = useQuery({
+    queryKey: ["thermal-sim-fallback"],
+    queryFn: () => apiFetch("/api/v1/analytics/thermal?dataset_id=synthetic_pv_benchmark"),
+    enabled: datasetId !== "synthetic_pv_benchmark",
+  });
+
+  const simHubQ = useQuery({
+    queryKey: ["thermal-sim-hub", resolution],
+    queryFn: () => apiFetch(`/api/v1/v4/analytics-hub?dataset_id=synthetic_pv_benchmark&resolution=${resolution}`),
+    enabled: datasetId !== "synthetic_pv_benchmark",
+  });
+
   if (q.isLoading) return <LoadingPanel label="Verifying thermal telemetry & RC model applicability..." />;
   if (q.error) return <ErrorPanel error={q.error} />;
 
   const d = q.data;
   const imp = d.thermal_impact || {};
   const supported = Boolean(d.junction_temp_supported);
-  const ser: any[] = supported ? imp.series || [] : [];
+  const simImp = simThQ.data?.thermal_impact || {};
+  const activeThermalSeries: any[] = supported ? imp.series || [] : simImp.series || [];
+  const ser: any[] = activeThermalSeries;
   const timestamps = ser.map((r) => String(r.timestamp || "").slice(0, 16));
-  const tjLimit = supported ? imp.tj_limit_c : null;
-  const rainCycles: any[] = supported ? d.rainflow?.cycles || [] : [];
+  const tjLimit = supported ? imp.tj_limit_c : simImp.tj_limit_c;
+  const rainCycles: any[] = supported ? d.rainflow?.cycles || [] : simThQ.data?.rainflow?.cycles || [];
   const isSynth = Boolean(imp.is_synthetic_proxy || datasetId === "synthetic_pv_benchmark");
+  const isSimFallback = !supported && ser.length > 0;
 
   const tjRow = (imp.thermal_parameters || []).find((r: any) => r.parameter === "junction_temp_c");
   const hsRow = (imp.thermal_parameters || []).find((r: any) => r.parameter === "heatsink_temp_c");
   const ambRow = (imp.thermal_parameters || []).find((r: any) => r.parameter === "ambient_temp_c");
   const headroom = supported && tjLimit != null && tjRow?.latest_value != null ? tjLimit - tjRow.latest_value : null;
-  const exTherm = hubQ.data?.thermal || {};
+  const exTherm = supported ? hubQ.data?.thermal || {} : simHubQ.data?.thermal || {};
+  const measuredThermStats = hubQ.data?.thermal?.series_stats || {};
   const thStats = exTherm.series_stats || {};
   const thScat = exTherm.scatters || {};
-  const thProv = isSynth ? "SIMULATED" : supported ? "MEASURED" : "UNKNOWN";
+  const thProv = isSimFallback ? "SIMULATED PREVIEW (synthetic_pv_benchmark)" : isSynth ? "SIMULATED" : supported ? "MEASURED" : "UNKNOWN";
 
   return (
     <div className="space-y-5">
@@ -170,9 +186,16 @@ export default function ThermalIntelligencePage() {
         </>
       )}
 
-      {/* Charts ONLY rendered when synthetic/measured thermal channels genuinely exist */}
-      {supported && ser.length > 0 && (
+      {/* Charts rendered directly when measured/synthetic OR as clearly tagged SIMULATED PREVIEW when sensors absent */}
+      {ser.length > 0 && (
         <div className="space-y-4">
+          {isSimFallback && (
+            <SectionHeader
+              title="Simulated Thermal Preview Suite (synthetic_pv_benchmark)"
+              subtitle="Displayed to prevent empty thermal screens while zenodo_17775544 omits IGBT/heatsink NTC sensors — STRICTLY tagged SIMULATED PREVIEW"
+              right={<ProvenanceBadge provenance="SIMULATED" />}
+            />
+          )}
           <div className="aegis-card flex flex-wrap items-center justify-between gap-3 p-3 text-xs">
             <div className="flex flex-wrap gap-1.5" role="tablist">
               {[
@@ -218,7 +241,7 @@ export default function ThermalIntelligencePage() {
                 title="IGBT Junction, Heatsink & Ambient Temperatures (°C)"
                 subtitle={`Thermal boundary channels${tjLimit != null ? ` · Threshold limit Tj_max = ${tjLimit} °C` : ""}`}
                 footerNote="Synthetic proxy thermal ODE signals evaluate Foster/Cauer & Rainflow code paths; never presented as measured field IGBT validation."
-                provenance={isSynth ? "SIMULATED" : "MEASURED"}
+                provenance={thProv}
                 height={310}
                 option={{
                   legend: { top: 4 },
@@ -244,7 +267,7 @@ export default function ThermalIntelligencePage() {
                 title="Thermal Swing Distribution (ASTM E1049-85 Rainflow Cycles)"
                 subtitle={`Extracted ${rainCycles.length} closed thermal hysteresis cycles (showing first 60)`}
                 footerNote="Miner linear cumulative fatigue D(t) remains blocked unless device-specific OEM Bayerer curve coefficients are explicitly registered."
-                provenance={isSynth ? "SIMULATED" : "DERIVED"}
+                provenance={thProv}
                 height={310}
                 option={{
                   xAxis: { type: "category", data: rainCycles.slice(0, 60).map((_, i) => `C${i + 1}`), name: "Thermal Cycle Index", nameLocation: "middle", nameGap: 26 },
@@ -290,12 +313,12 @@ export default function ThermalIntelligencePage() {
         </div>
       )}
 
-      {!supported && thStats.ambient_temp_c?.supported && (
+      {!supported && measuredThermStats.ambient_temp_c?.supported && (
         <div className="space-y-4">
           <SectionHeader title="Measured Ambient Meteorological Boundary Statistics (Available Even While IGBT Tj is Withheld)" />
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            <StatisticalBandChart title="Ambient Temp Boundary (Daily Mean, Median, IQR & OLS)" statData={thStats.ambient_temp_c} provenance="MEASURED" />
-            <BoxplotChart title="Ambient Temp Box Plot [Min, Q1, Median, Q3, Max]" statData={thStats.ambient_temp_c} provenance="MEASURED" />
+            <StatisticalBandChart title="Ambient Temp Boundary (Daily Mean, Median, IQR & OLS)" statData={measuredThermStats.ambient_temp_c} provenance="MEASURED" />
+            <BoxplotChart title="Ambient Temp Box Plot [Min, Q1, Median, Q3, Max]" statData={measuredThermStats.ambient_temp_c} provenance="MEASURED" />
           </div>
         </div>
       )}

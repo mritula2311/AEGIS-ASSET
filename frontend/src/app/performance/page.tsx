@@ -47,10 +47,17 @@ export default function PerformanceAnalyticsPage() {
     queryFn: () => apiFetch(`/api/v1/v4/analytics-hub?${hubQs.toString()}`),
   });
 
+  const simHubQ = useQuery({
+    queryKey: ["perf-sim-hub", resolution, selectedParam],
+    queryFn: () => apiFetch(`/api/v1/v4/analytics-hub?dataset_id=synthetic_pv_benchmark&resolution=${resolution}&parameter=${encodeURIComponent(selectedParam)}`),
+    enabled: datasetId !== "synthetic_pv_benchmark",
+  });
+
   if (q.isLoading) return <LoadingPanel label="Computing electrical & operational analytics from backend..." />;
   if (q.error) return <ErrorPanel error={q.error} />;
   const d = q.data;
   const hub = hubQ.data || {};
+  const simHub = simHubQ.data || {};
   const ts: any[] = d.timeseries || [];
   const prov = d.provenance || "UNKNOWN";
   const v4Prov = datasetId === "synthetic_pv_benchmark" ? "SIMULATED" : "MEASURED";
@@ -58,6 +65,11 @@ export default function PerformanceAnalyticsPage() {
 
   const timestamps = ts.map((r) => String(r.timestamp || "").slice(0, 16));
   const elec = hub.electrical || {};
+  const simElec = simHub.electrical || {};
+  const pickStat = (primary: any, simFallback: any) =>
+    primary?.supported ? { d: primary, p: v4Prov } : simFallback?.supported ? { d: simFallback, p: "SIMULATED PREVIEW (synthetic_pv_benchmark)" } : { d: primary, p: v4Prov };
+  const pickScat = (primary: any, simFallback: any) =>
+    primary?.supported ? { d: primary, p: v4Prov } : simFallback?.supported ? { d: simFallback, p: "SIMULATED PREVIEW (synthetic_pv_benchmark)" } : { d: primary, p: v4Prov };
   const statSeries = hub.statistical_parameter_series || {};
   const ranks = hub.rankings || {};
   const hm = hub.heatmaps || {};
@@ -384,27 +396,42 @@ export default function PerformanceAnalyticsPage() {
             <>
               <AlertBanner
                 tone="info"
-                title="Three-Phase Electrical Metering Convention"
-                message={`${elec.apparent_power_formula || "S = sqrt(P² + Q²), PF = P / S"} · Missing PF, Q, DC V/I channels remain strictly withheld when absent rather than estimated.`}
+                title="Three-Phase Electrical Metering Convention + Simulated Fallbacks"
+                message={`${elec.apparent_power_formula || "S = sqrt(P² + Q²), PF = P / S"} · Missing PF, Q, DC V/I or ΔT channels display clearly labeled SIMULATED PREVIEW (synthetic_pv_benchmark) curves so no chart slot remains empty.`}
               />
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <StatisticalBandChart title={`AC Active Power (${resolution.toUpperCase()} Mean, Median, IQR & OLS)`} statData={elec.active_power} provenance={v4Prov} />
-                <StatisticalBandChart title={`Reactive Power Q (kVAR) (${resolution.toUpperCase()})`} statData={elec.reactive_power} provenance={v4Prov} />
-                <StatisticalBandChart title={`Apparent Power S = sqrt(P² + Q²) (${resolution.toUpperCase()})`} statData={elec.apparent_power} provenance={v4Prov} />
-                <StatisticalBandChart title={`Power Factor PF = P / S (${resolution.toUpperCase()})`} statData={elec.power_factor} provenance={v4Prov} />
+                {(() => {
+                  const sP = pickStat(elec.active_power, simElec.active_power);
+                  const sQ = pickStat(elec.reactive_power, simElec.reactive_power);
+                  const sS = pickStat(elec.apparent_power, simElec.apparent_power);
+                  const sPF = pickStat(elec.power_factor, simElec.power_factor);
+                  return (
+                    <>
+                      <StatisticalBandChart title={`AC Active Power (${resolution.toUpperCase()} Mean, Median, IQR & OLS)`} statData={sP.d} provenance={sP.p} />
+                      <StatisticalBandChart title={`Reactive Power Q (kVAR) (${resolution.toUpperCase()})`} statData={sQ.d} provenance={sQ.p} />
+                      <StatisticalBandChart title={`Apparent Power S = sqrt(P² + Q²) (${resolution.toUpperCase()})`} statData={sS.d} provenance={sS.p} />
+                      <StatisticalBandChart title={`Power Factor PF = P / S (${resolution.toUpperCase()})`} statData={sPF.d} provenance={sPF.p} />
+                    </>
+                  );
+                })()}
               </div>
 
-              <SectionHeader title="Operating-Condition Scatter Relationships" subtitle="Grouped by inverter identity · Correlation ≠ Causation" />
+              <SectionHeader title="Operating-Condition Scatter Relationships" subtitle="Grouped by inverter identity · Absent channels automatically display SIMULATED PREVIEW (synthetic_pv_benchmark) · Correlation ≠ Causation" />
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-                <ScatterRegressionChart title="Active Power vs POA Irradiance" scatter={elec.scatters?.ac_vs_irradiance} provenance={v4Prov} />
-                <ScatterRegressionChart title="Active Power vs Ambient Temperature" scatter={elec.scatters?.ac_vs_ambient} provenance={v4Prov} />
-                <ScatterRegressionChart title="Active Power vs Reactive Power" scatter={elec.scatters?.ac_vs_reactive} provenance={v4Prov} />
-                <ScatterRegressionChart title="Active Power vs DC Bus Voltage" scatter={elec.scatters?.ac_vs_dc_voltage} provenance={v4Prov} />
-                <ScatterRegressionChart title="Active Power vs DC Current" scatter={elec.scatters?.ac_vs_dc_current} provenance={v4Prov} />
-                <ScatterRegressionChart title="Active Power vs Operating Duration" scatter={elec.scatters?.ac_vs_duration} provenance={v4Prov} />
-                <ScatterRegressionChart title="Active Power vs IGBT Temp Rise (ΔT)" scatter={elec.scatters?.ac_vs_temp_rise} provenance={v4Prov} />
-                <ScatterRegressionChart title="Power Factor vs Active Power" scatter={elec.scatters?.pf_vs_ac} provenance={v4Prov} />
-                <ScatterRegressionChart title="Reactive Power vs Power Factor" scatter={elec.scatters?.reactive_vs_pf} provenance={v4Prov} />
+                {[
+                  { t: "Active Power vs POA Irradiance", m: elec.scatters?.ac_vs_irradiance, s: simElec.scatters?.ac_vs_irradiance },
+                  { t: "Active Power vs Ambient Temperature", m: elec.scatters?.ac_vs_ambient, s: simElec.scatters?.ac_vs_ambient },
+                  { t: "Active Power vs Reactive Power", m: elec.scatters?.ac_vs_reactive, s: simElec.scatters?.ac_vs_reactive },
+                  { t: "Active Power vs DC Bus Voltage", m: elec.scatters?.ac_vs_dc_voltage, s: simElec.scatters?.ac_vs_dc_voltage },
+                  { t: "Active Power vs DC Current", m: elec.scatters?.ac_vs_dc_current, s: simElec.scatters?.ac_vs_dc_current },
+                  { t: "Active Power vs Operating Duration", m: elec.scatters?.ac_vs_duration, s: simElec.scatters?.ac_vs_duration },
+                  { t: "Active Power vs IGBT Temp Rise (ΔT)", m: elec.scatters?.ac_vs_temp_rise, s: simElec.scatters?.ac_vs_temp_rise },
+                  { t: "Power Factor vs Active Power", m: elec.scatters?.pf_vs_ac, s: simElec.scatters?.pf_vs_ac },
+                  { t: "Reactive Power vs Power Factor", m: elec.scatters?.reactive_vs_pf, s: simElec.scatters?.reactive_vs_pf },
+                ].map((item) => {
+                  const picked = pickScat(item.m, item.s);
+                  return <ScatterRegressionChart key={item.t} title={item.t} scatter={picked.d} provenance={picked.p} />;
+                })}
               </div>
             </>
           )}

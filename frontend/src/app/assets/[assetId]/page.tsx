@@ -82,6 +82,23 @@ export default function AssetDetailPage() {
     enabled: Boolean(q.data?.asset?.id) && isPv,
   });
 
+  const simAssetId = assetId.replace(/^INV-(\d)$/, "INV-0$1");
+  const simThQ = useQuery({
+    queryKey: ["asset-sim-th", simAssetId],
+    queryFn: () => apiFetch(`/api/v1/analytics/thermal?dataset_id=synthetic_pv_benchmark&asset_id=${encodeURIComponent(simAssetId)}`),
+    enabled: Boolean(q.data?.asset?.id) && isPv && dsId !== "synthetic_pv_benchmark",
+  });
+  const simEffQ = useQuery({
+    queryKey: ["asset-sim-eff", simAssetId],
+    queryFn: () => apiFetch(`/api/v1/analytics/efficiency?dataset_id=synthetic_pv_benchmark&asset_id=${encodeURIComponent(simAssetId)}`),
+    enabled: Boolean(q.data?.asset?.id) && isPv && dsId !== "synthetic_pv_benchmark",
+  });
+  const simHubQ = useQuery({
+    queryKey: ["asset-sim-hub", simAssetId, resolution],
+    queryFn: () => apiFetch(`/api/v1/v4/analytics-hub?dataset_id=synthetic_pv_benchmark&asset_id=${encodeURIComponent(simAssetId)}&resolution=${resolution}`),
+    enabled: Boolean(q.data?.asset?.id) && isPv && dsId !== "synthetic_pv_benchmark",
+  });
+
   if (q.isLoading) return <LoadingPanel label={`Loading Asset Intelligence workspace for ${assetId}...`} />;
   if (q.error) return <ErrorPanel error={q.error} />;
 
@@ -122,10 +139,16 @@ export default function AssetDetailPage() {
 
   const thData = thQ.data || {};
   const thSupported = Boolean(thData.junction_temp_supported);
-  const thSer: any[] = thSupported ? thData.thermal_impact?.series || [] : [];
-  const rainCycles: any[] = thSupported ? thData.rainflow?.cycles || [] : [];
+  const simThData = simThQ.data || {};
+  const thSer: any[] = thSupported ? thData.thermal_impact?.series || [] : simThData.thermal_impact?.series || [];
+  const rainCycles: any[] = thSupported ? thData.rainflow?.cycles || [] : simThData.rainflow?.cycles || [];
+  const isThSimFallback = !thSupported && thSer.length > 0;
+  const activeThermHub = exTherm.thermal_supported ? exTherm : simHubQ.data?.thermal || {};
   const effData = effQ.data?.efficiency || {};
-  const effTs: any[] = effData.supported ? effData.timeseries || [] : [];
+  const simEffData = simEffQ.data?.efficiency || {};
+  const effTs: any[] = effData.supported ? effData.timeseries || [] : simEffData.timeseries || [];
+  const isEffSimFallback = !effData.supported && effTs.length > 0;
+  const simElec = simHubQ.data?.electrical || {};
 
   return (
     <div className="space-y-5">
@@ -466,8 +489,16 @@ export default function AssetDetailPage() {
                 <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                   <StatisticalBandChart statData={statSeries} provenance={v4Prov} />
                   <BoxplotChart statData={statSeries} provenance={v4Prov} />
-                  <StatisticalBandChart title={`${asset.id} · Apparent Power S = sqrt(P² + Q²)`} statData={elec.apparent_power} provenance={v4Prov} />
-                  <StatisticalBandChart title={`${asset.id} · Power Factor PF = P / S`} statData={elec.power_factor} provenance={v4Prov} />
+                  <StatisticalBandChart
+                    title={`${asset.id} · Apparent Power S = sqrt(P² + Q²)`}
+                    statData={elec.apparent_power?.supported ? elec.apparent_power : simElec.apparent_power}
+                    provenance={elec.apparent_power?.supported ? v4Prov : "SIMULATED PREVIEW (synthetic_pv_benchmark)"}
+                  />
+                  <StatisticalBandChart
+                    title={`${asset.id} · Power Factor PF = P / S`}
+                    statData={elec.power_factor?.supported ? elec.power_factor : simElec.power_factor}
+                    provenance={elec.power_factor?.supported ? v4Prov : "SIMULATED PREVIEW (synthetic_pv_benchmark)"}
+                  />
                   <ScatterRegressionChart title={`${asset.id} · Active Power vs Irradiance`} scatter={elec.scatters?.ac_vs_irradiance} provenance={v4Prov} />
                   <ScatterRegressionChart title={`${asset.id} · Active Power vs Ambient Temp`} scatter={elec.scatters?.ac_vs_ambient} provenance={v4Prov} />
                 </div>
@@ -515,12 +546,12 @@ export default function AssetDetailPage() {
 
           {detailTab === "thermal_efficiency" && (
             <div className="space-y-4">
-              {!thSupported ? (
+              {!thSupported && (
                 <>
                   <AlertBanner
                     tone="warn"
-                    title={`${asset.id} Thermal & Efficiency Withheld — Required Sensors Absent`}
-                    message="IGBT junction/heatsink temperatures and DC input power are absent in zenodo_17775544. Measured meteorological Ambient Temperature boundary statistics are shown below."
+                    title={`${asset.id} Measured Thermal & Efficiency Withheld — Showing SIMULATED PREVIEW (${simAssetId})`}
+                    message="IGBT junction/heatsink temperatures and DC input power are absent in zenodo_17775544. Measured meteorological Ambient Temperature statistics and clearly labeled SIMULATED PREVIEW curves from synthetic_pv_benchmark are displayed below."
                   />
                   {exTherm.series_stats?.ambient_temp_c?.supported && (
                     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -529,12 +560,15 @@ export default function AssetDetailPage() {
                     </div>
                   )}
                 </>
-              ) : (
+              )}
+
+              {thSer.length > 0 && (
                 <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                   <EChart
                     title={`${asset.id} · IGBT Junction, Heatsink & Ambient (°C)`}
-                    subtitle="SIMULATED thermal ODE trace for pipeline testing"
-                    provenance="SIMULATED"
+                    subtitle={isThSimFallback ? `SIMULATED PREVIEW from synthetic_pv_benchmark (${simAssetId})` : "SIMULATED thermal ODE trace"}
+                    footerNote="Strict Provenance: Synthetic proxy ODE curves evaluate thermal pipeline without fabricating measured IGBT SCADA."
+                    provenance={isThSimFallback ? "SIMULATED PREVIEW (synthetic_pv_benchmark)" : "SIMULATED"}
                     height={300}
                     option={{
                       legend: { top: 2 },
@@ -551,7 +585,7 @@ export default function AssetDetailPage() {
                   <EChart
                     title={`${asset.id} · ASTM E1049-85 Rainflow Cycles`}
                     subtitle={`Extracted ${rainCycles.length} closed thermal hysteresis swings`}
-                    provenance="SIMULATED"
+                    provenance={isThSimFallback ? "SIMULATED PREVIEW (synthetic_pv_benchmark)" : "SIMULATED"}
                     height={300}
                     option={{
                       xAxis: { type: "category", data: rainCycles.slice(0, 50).map((_, i) => `C${i + 1}`) },
@@ -559,8 +593,16 @@ export default function AssetDetailPage() {
                       series: [{ name: "ΔTj", type: "bar", itemStyle: { color: "#0047AB" }, data: rainCycles.slice(0, 50).map((r) => r.range_delta_t) }],
                     }}
                   />
-                  <ScatterRegressionChart title={`${asset.id} · AC Power vs IGBT Tj`} scatter={exTherm.scatters?.ac_vs_tj} provenance="SIMULATED" />
-                  <ScatterRegressionChart title={`${asset.id} · AC Power vs ΔT_IGBT`} scatter={exTherm.scatters?.ac_vs_delta_t_igbt} provenance="SIMULATED" />
+                  <ScatterRegressionChart
+                    title={`${asset.id} · AC Power vs IGBT Tj`}
+                    scatter={activeThermHub.scatters?.ac_vs_tj}
+                    provenance={isThSimFallback ? "SIMULATED PREVIEW (synthetic_pv_benchmark)" : "SIMULATED"}
+                  />
+                  <ScatterRegressionChart
+                    title={`${asset.id} · AC Power vs ΔT_IGBT`}
+                    scatter={activeThermHub.scatters?.ac_vs_delta_t_igbt}
+                    provenance={isThSimFallback ? "SIMULATED PREVIEW (synthetic_pv_benchmark)" : "SIMULATED"}
+                  />
                 </div>
               )}
 
@@ -568,8 +610,8 @@ export default function AssetDetailPage() {
                 <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                   <EChart
                     title={`${asset.id} · Conversion Efficiency η = (P_AC / P_DC) × 100`}
-                    subtitle="Computed strictly where P_DC > 1.0 kW"
-                    provenance={isSynth ? "SIMULATED" : "DERIVED"}
+                    subtitle={isEffSimFallback ? `SIMULATED PREVIEW (${simAssetId}) — measured dc_power_kw absent` : "Computed strictly where P_DC > 1.0 kW"}
+                    provenance={isEffSimFallback ? "SIMULATED PREVIEW (synthetic_pv_benchmark)" : isSynth ? "SIMULATED" : "DERIVED"}
                     height={290}
                     option={{
                       legend: { top: 2 },
@@ -584,8 +626,8 @@ export default function AssetDetailPage() {
                   />
                   <EChart
                     title={`${asset.id} · Total Conversion Losses (P_DC - P_AC kW)`}
-                    subtitle="Direct electrical dissipation across inverter stage"
-                    provenance={isSynth ? "SIMULATED" : "DERIVED"}
+                    subtitle={isEffSimFallback ? `SIMULATED PREVIEW (${simAssetId}) — direct boundary loss` : "Direct electrical dissipation across inverter stage"}
+                    provenance={isEffSimFallback ? "SIMULATED PREVIEW (synthetic_pv_benchmark)" : isSynth ? "SIMULATED" : "DERIVED"}
                     height={290}
                     option={{
                       xAxis: { type: "category", data: effTs.map((r) => String(r.timestamp).slice(0, 16)) },

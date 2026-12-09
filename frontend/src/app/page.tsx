@@ -105,6 +105,12 @@ export default function ExecutiveOverviewPage() {
     enabled: (assetCategory === "ALL" || assetCategory === "PV_INVERTER") && datasetId !== "synthetic_pv_benchmark",
   });
 
+  const simThQ = useQuery({
+    queryKey: ["ov-sim-th-preview"],
+    queryFn: () => apiFetch("/api/v1/analytics/thermal?dataset_id=synthetic_pv_benchmark"),
+    enabled: (assetCategory === "ALL" || assetCategory === "PV_INVERTER") && datasetId !== "synthetic_pv_benchmark",
+  });
+
   const txQ = useQuery({
     queryKey: ["tx-home"],
     queryFn: () => apiFetch("/api/v1/multi-asset/transformer-intelligence"),
@@ -147,6 +153,8 @@ export default function ExecutiveOverviewPage() {
   const isEffSimPreview = !(effSupported && effTs.length > 0) && simEffTs.length > 0;
   const tjLimit: number | null = legacyCharts.tj_limit_c ?? null;
   const hasThermalTj = engTs.some((r) => r.junction_temp_c != null);
+  const simThSeries: any[] = simThQ.data?.thermal_impact?.series || [];
+  const simTjLimit: number | null = simThQ.data?.thermal_impact?.tj_limit_c ?? null;
   const pvoTrace: any[] = legacyCharts.predicted_vs_observed_derating || [];
   const hub = hubQ.data || {};
   const ranks = hub.rankings || {};
@@ -545,70 +553,103 @@ export default function ExecutiveOverviewPage() {
           />
 
           {/* Chart 4 (Executive Overview #4): IGBT Junction, Heatsink & Ambient Temperature vs Time */}
-          <EChart
-            title={
-              hasThermalTj
-                ? "IGBT Junction, Heatsink & Ambient Temp vs Time (with Thermal Limit)"
-                : "Ambient Boundary Temp vs Time (IGBT Tj & Heatsink WITHHELD — Sensors Absent)"
-            }
-            subtitle={
-              hasThermalTj
-                ? `Shows simulated Tj, heatsink Th & ambient Ta boundaries${tjLimit != null ? ` with Tj_max = ${tjLimit}°C limit` : ""}`
-                : "Only meteorological Ambient Temp is measured in zenodo_17775544; IGBT Tj/Th remain withheld"
-            }
-            footerNote={
-              hasThermalTj
-                ? "Synthetic thermal series validates ODE/thermal pipeline; not field-measured OEM IGBT telemetry."
-                : "Missing internal NTC/IGBT signals are NEVER invented on public SCADA tracks."
-            }
-            provenance={hasThermalTj ? (pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "MEASURED") : "MEASURED"}
-            height={300}
-            option={{
-              legend: { top: 2, type: "scroll" },
-              xAxis: { type: "category", data: engTs.map((r) => String(r.timestamp).slice(0, 16)), name: "UTC Timestamp", nameLocation: "middle", nameGap: 26 },
-              yAxis: { type: "value", name: "Temp (°C)" },
-              dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
-              series: [
-                ...(hasThermalTj
-                  ? [
-                      {
-                        name: "IGBT Junction Tj (°C)",
-                        type: "line" as const,
-                        showSymbol: false,
-                        itemStyle: { color: "#B91C1C" },
-                        lineStyle: { color: "#B91C1C", width: 2 },
-                        data: engTs.map((r) => r.junction_temp_c),
-                        markLine:
-                          tjLimit != null
-                            ? {
-                                silent: true,
-                                label: { formatter: `Tj_max ${tjLimit}°C`, color: "#B91C1C" },
-                                lineStyle: { color: "#B91C1C", type: "dashed" as const, width: 1.8 },
-                                data: [{ yAxis: tjLimit }],
-                              }
-                            : undefined,
-                      },
-                      {
-                        name: "Heatsink Th (°C)",
-                        type: "line" as const,
-                        showSymbol: false,
-                        itemStyle: { color: "#D97706" },
-                        lineStyle: { color: "#D97706", width: 1.8 },
-                        data: engTs.map((r) => r.heatsink_temp_c),
-                      },
-                    ]
-                  : []),
-                {
-                  name: "Ambient Temp Ta (°C)",
-                  type: "line",
-                  showSymbol: false,
-                  itemStyle: { color: "#0047AB" },
-                  lineStyle: { color: "#0047AB", width: 1.8 },
-                  data: engTs.map((r) => r.ambient_temp_c),
+          <div className="flex flex-col gap-2">
+            <EChart
+              title={
+                hasThermalTj
+                  ? "IGBT Junction, Heatsink & Ambient Temp vs Time (with Thermal Limit)"
+                  : simThSeries.length > 0
+                  ? "IGBT Junction, Heatsink & Ambient Temp — Simulated Preview (synthetic_pv_benchmark)"
+                  : "Ambient Boundary Temp vs Time (IGBT Tj & Heatsink WITHHELD — Sensors Absent)"
+              }
+              subtitle={
+                hasThermalTj
+                  ? `Shows simulated Tj, heatsink Th & ambient Ta boundaries${tjLimit != null ? ` with Tj_max = ${tjLimit}°C limit` : ""}`
+                  : simThSeries.length > 0
+                  ? `Measured IGBT/heatsink absent in ${datasetId} — displaying SIMULATED Tj, Th, Ta & Tj_max=${simTjLimit ?? 115}°C from synthetic_pv_benchmark`
+                  : "Only meteorological Ambient Temp is measured in zenodo_17775544; IGBT Tj/Th remain withheld"
+              }
+              footerNote={
+                hasThermalTj || simThSeries.length > 0
+                  ? "STRICT PROVENANCE: IGBT Tj & Th derive from synthetic_pv_benchmark (SIMULATED), NOT zenodo_17775544 measured SCADA."
+                  : "Missing internal NTC/IGBT signals are NEVER invented on public SCADA tracks."
+              }
+              provenance={
+                hasThermalTj
+                  ? pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY"
+                    ? "SIMULATED"
+                    : "MEASURED"
+                  : simThSeries.length > 0
+                  ? "SIMULATED PREVIEW"
+                  : "MEASURED"
+              }
+              height={295}
+              option={{
+                legend: { top: 2, type: "scroll" },
+                xAxis: {
+                  type: "category",
+                  data: (hasThermalTj || simThSeries.length === 0 ? engTs : simThSeries).map((r) => String(r.timestamp).slice(0, 16)),
+                  name: "UTC Timestamp",
+                  nameLocation: "middle",
+                  nameGap: 26,
                 },
-              ],
-            }}
-          />
+                yAxis: { type: "value", name: "Temp (°C)" },
+                dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+                series:
+                  hasThermalTj || simThSeries.length > 0
+                    ? [
+                        {
+                          name: hasThermalTj ? "IGBT Junction Tj (°C)" : "Simulated Tj (°C)",
+                          type: "line" as const,
+                          showSymbol: false,
+                          itemStyle: { color: "#B91C1C" },
+                          lineStyle: { color: "#B91C1C", width: 2, type: hasThermalTj ? "solid" : "dashed" },
+                          data: (hasThermalTj ? engTs : simThSeries).map((r) => r.junction_temp_c),
+                          markLine:
+                            (hasThermalTj ? tjLimit : simTjLimit) != null
+                              ? {
+                                  silent: true,
+                                  label: { formatter: `Tj_max ${(hasThermalTj ? tjLimit : simTjLimit) as number}°C`, color: "#B91C1C" },
+                                  lineStyle: { color: "#B91C1C", type: "dashed" as const, width: 1.8 },
+                                  data: [{ yAxis: (hasThermalTj ? tjLimit : simTjLimit) as number }],
+                                }
+                              : undefined,
+                        },
+                        {
+                          name: hasThermalTj ? "Heatsink Th (°C)" : "Simulated Th (°C)",
+                          type: "line" as const,
+                          showSymbol: false,
+                          itemStyle: { color: "#D97706" },
+                          lineStyle: { color: "#D97706", width: 1.8, type: hasThermalTj ? "solid" : "dashed" },
+                          data: (hasThermalTj ? engTs : simThSeries).map((r) => r.heatsink_temp_c),
+                        },
+                        {
+                          name: "Ambient Temp Ta (°C)",
+                          type: "line",
+                          showSymbol: false,
+                          itemStyle: { color: "#0047AB" },
+                          lineStyle: { color: "#0047AB", width: 1.8 },
+                          data: (hasThermalTj ? engTs : simThSeries).map((r) => r.ambient_temp_c),
+                        },
+                      ]
+                    : [
+                        {
+                          name: "Ambient Temp Ta (°C)",
+                          type: "line",
+                          showSymbol: false,
+                          itemStyle: { color: "#0047AB" },
+                          lineStyle: { color: "#0047AB", width: 1.8 },
+                          data: engTs.map((r) => r.ambient_temp_c),
+                        },
+                      ],
+              }}
+            />
+            <div className="flex justify-end">
+              <Link href="/thermal" className="rounded border border-[#0047AB]/45 px-2.5 py-1 text-xs font-semibold text-[#0047AB] hover:bg-[#0047AB]/10 dark:border-[#82C8E5]/45 dark:text-[#82C8E5]">
+                Open Thermal Intelligence Workspace →
+              </Link>
+            </div>
+          </div>
 
           {/* Chart 5 (Executive Overview #5): Conversion Efficiency Over Time */}
           {activeEffTs.length > 0 ? (
