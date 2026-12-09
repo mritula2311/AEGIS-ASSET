@@ -600,6 +600,9 @@ export default function AssetDetailPage() {
           )}
 
           {detailTab === "heatmaps_anomalies" && (
+            hubQ.isLoading ? (
+              <LoadingPanel label={`Computing ${asset.id} Date×Hour heatmap, correlations & 8-class anomaly taxonomy...`} />
+            ) : (
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <HeatmapChart
@@ -661,6 +664,7 @@ export default function AssetDetailPage() {
                 ]}
               />
             </div>
+            )
           )}
         </div>
       )}
