@@ -216,15 +216,24 @@ export default function ThermalIntelligencePage() {
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
               <EChart
                 title="IGBT Junction, Heatsink & Ambient Temperatures (°C)"
+                subtitle={`Thermal boundary channels${tjLimit != null ? ` · Threshold limit Tj_max = ${tjLimit} °C` : ""}`}
+                footerNote="Synthetic proxy thermal ODE signals evaluate Foster/Cauer & Rainflow code paths; never presented as measured field IGBT validation."
                 provenance={isSynth ? "SIMULATED" : "MEASURED"}
                 height={310}
                 option={{
                   legend: { top: 4 },
-                  xAxis: { type: "category", data: timestamps },
-                  yAxis: { type: "value", name: "°C" },
+                  xAxis: { type: "category", data: timestamps, name: "UTC Timestamp", nameLocation: "middle", nameGap: 26 },
+                  yAxis: { type: "value", name: "Temperature (°C)" },
                   dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
                   series: [
-                    { name: "Junction Tj (°C)", type: "line", showSymbol: false, lineStyle: { color: "#B91C1C", width: 2.2, type: isSynth ? "dotted" : "solid" }, data: ser.map((r) => r.junction_temp_c) },
+                    {
+                      name: "Junction Tj (°C)",
+                      type: "line",
+                      showSymbol: false,
+                      lineStyle: { color: "#B91C1C", width: 2.2, type: isSynth ? "dotted" : "solid" },
+                      data: ser.map((r) => r.junction_temp_c),
+                      markLine: tjLimit != null ? { silent: true, label: { formatter: `Tj_max ${tjLimit}°C`, color: "#B91C1C" }, lineStyle: { color: "#B91C1C", type: "dashed", width: 1.6 }, data: [{ yAxis: tjLimit }] } : undefined,
+                    },
                     { name: "Heatsink Th (°C)", type: "line", showSymbol: false, lineStyle: { color: "#B45309", width: 1.8, type: isSynth ? "dotted" : "solid" }, data: ser.map((r) => r.heatsink_temp_c) },
                     { name: "Ambient Ta (°C)", type: "line", showSymbol: false, lineStyle: { color: "#0047AB", width: 1.6 }, data: ser.map((r) => r.ambient_temp_c) },
                   ],
@@ -233,11 +242,13 @@ export default function ThermalIntelligencePage() {
 
               <EChart
                 title="Thermal Swing Distribution (ASTM E1049-85 Rainflow Cycles)"
+                subtitle={`Extracted ${rainCycles.length} closed thermal hysteresis cycles (showing first 60)`}
+                footerNote="Miner linear cumulative fatigue D(t) remains blocked unless device-specific OEM Bayerer curve coefficients are explicitly registered."
                 provenance={isSynth ? "SIMULATED" : "DERIVED"}
                 height={310}
                 option={{
-                  xAxis: { type: "category", data: rainCycles.slice(0, 60).map((_, i) => `C${i + 1}`), name: "Cycle" },
-                  yAxis: { type: "value", name: "ΔTj (K)" },
+                  xAxis: { type: "category", data: rainCycles.slice(0, 60).map((_, i) => `C${i + 1}`), name: "Thermal Cycle Index", nameLocation: "middle", nameGap: 26 },
+                  yAxis: { type: "value", name: "Cycle Swing ΔTj (K)" },
                   series: [
                     { name: "Cycle Amplitude ΔTj (K)", type: "bar", itemStyle: { color: "#0047AB" }, data: rainCycles.slice(0, 60).map((r) => r.range_delta_t) },
                   ],

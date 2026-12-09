@@ -83,12 +83,14 @@ export default function EfficiencyAnalysisPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <EChart
               title="Instantaneous Efficiency vs Reference Baseline (%)"
+              subtitle="Formula: η = (P_AC / P_DC) × 100 [%] · Reference = median efficiency across daytime non-derated intervals"
+              footerNote="Evaluated strictly where P_DC > 1.0 kW; never estimates conversion efficiency from POA irradiance."
               provenance={provBadge}
               height={300}
               option={{
                 legend: { top: 4 },
-                xAxis: { type: "category", data: timestamps },
-                yAxis: { type: "value", name: "%", min: 82, max: 100 },
+                xAxis: { type: "category", data: timestamps, name: "UTC Timestamp", nameLocation: "middle", nameGap: 26 },
+                yAxis: { type: "value", name: "Efficiency (%)", min: 82, max: 100 },
                 dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
                 series: [
                   { name: "Efficiency (%)", type: "line", showSymbol: false, itemStyle: { color: "#0F766E" }, lineStyle: { color: "#0F766E", width: 2 }, data: ts.map((r) => r.efficiency_pct) },
@@ -99,10 +101,12 @@ export default function EfficiencyAnalysisPage() {
 
             <EChart
               title="Efficiency by AC Output Load Band"
+              subtitle="Reveals expected inverter part-load droop below ~20% rated load vs flat mid-load efficiency plateau"
+              footerNote="Lower part-load efficiency at dawn/dusk is normal semiconductor switching/magnetizing physics, NOT permanent damage."
               provenance={provBadge}
               height={300}
               option={{
-                xAxis: { type: "category", data: (activeEff.vs_load || []).map((r: any) => r.bin), axisLabel: { rotate: 15, fontSize: 10 } },
+                xAxis: { type: "category", data: (activeEff.vs_load || []).map((r: any) => r.bin), axisLabel: { rotate: 15, fontSize: 10 }, name: "AC Output Load Band", nameLocation: "middle", nameGap: 30 },
                 yAxis: { type: "value", name: "Eff (%)", min: 85, max: 100 },
                 series: [
                   {
@@ -118,11 +122,14 @@ export default function EfficiencyAnalysisPage() {
 
             <EChart
               title="Efficiency vs Ambient Temperature (°C)"
+              subtitle="Pairs valid conversion efficiency observations against meteorological ambient boundary temperature"
+              footerNote="High-ambient thermal droop can reflect core/switch heating without irreversible degradation."
               provenance={provBadge}
               height={285}
               option={{
                 tooltip: { trigger: "item" },
-                xAxis: { type: "value", name: "Ambient (°C)" },
+                grid: { left: 56, right: 24, top: 38, bottom: 48, containLabel: true },
+                xAxis: { type: "value", name: "Ambient Temp (°C)", nameLocation: "middle", nameGap: 26 },
                 yAxis: { type: "value", name: "Eff (%)", min: 85, max: 100 },
                 series: [{ name: "Ambient vs Eff", type: "scatter", symbolSize: 5, itemStyle: { color: "#0047AB" }, data: (activeEff.vs_ambient || []).map((r: any) => [r.ambient_temp_c, r.efficiency_pct]) }],
               }}
@@ -130,13 +137,33 @@ export default function EfficiencyAnalysisPage() {
 
             <EChart
               title="Efficiency vs IGBT Junction Temperature (°C)"
+              subtitle="Maps converter conversion efficiency against semiconductor junction temperature"
+              footerNote="Rising on-state resistance R_DS(on)/V_CE(sat) with Tj slightly increases conduction loss at heavy current."
               provenance={provBadge}
               height={285}
               option={{
                 tooltip: { trigger: "item" },
-                xAxis: { type: "value", name: "IGBT Tj (°C)" },
+                grid: { left: 56, right: 24, top: 38, bottom: 48, containLabel: true },
+                xAxis: { type: "value", name: "IGBT Junction Temp Tj (°C)", nameLocation: "middle", nameGap: 26 },
                 yAxis: { type: "value", name: "Eff (%)", min: 85, max: 100 },
                 series: [{ name: "Tj vs Eff", type: "scatter", symbolSize: 5, itemStyle: { color: "#D97706" }, data: (activeEff.vs_tj || []).map((r: any) => [r.junction_temp_c, r.efficiency_pct]) }],
+              }}
+            />
+
+            <EChart
+              title="Total DC-to-AC Conversion Losses (P_DC - P_AC kW) Over Time"
+              subtitle="Direct boundary dissipation P_loss = P_DC - P_AC [kW] Driving Thermal Stress"
+              footerNote="Represents total converter switching + conduction + inductor/filter losses (not standalone IGBT junction loss)."
+              provenance={provBadge}
+              height={295}
+              option={{
+                legend: { top: 2 },
+                xAxis: { type: "category", data: timestamps, name: "UTC Timestamp", nameLocation: "middle", nameGap: 26 },
+                yAxis: { type: "value", name: "Total Losses (kW)" },
+                dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+                series: [
+                  { name: "Conversion Loss P_dc - P_ac (kW)", type: "line", showSymbol: false, itemStyle: { color: "#B91C1C" }, lineStyle: { color: "#B91C1C", width: 2 }, areaStyle: { opacity: 0.14, color: "#B91C1C" }, data: ts.map((r) => r.losses_kw) },
+                ],
               }}
             />
           </div>

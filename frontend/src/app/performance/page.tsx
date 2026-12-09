@@ -427,11 +427,13 @@ export default function PerformanceAnalyticsPage() {
               {statSeries.supported && (statSeries.buckets || []).length > 0 && (
                 <EChart
                   title={`Rolling IQR & MAD Dispersion Monitor (${statSeries.display_name}, ${resolution.toUpperCase()})`}
+                  subtitle="IQR = Q3 - Q1 · MAD = median(|x - median(x)|) · Flagged when |x - med| / (1.4826 * MAD) > 3.5"
+                  footerNote="Dispersion widening without irradiance swings highlights intermittent electrical droop or noisy sensors."
                   provenance="DERIVED"
                   height={280}
                   option={{
                     legend: { top: 2 },
-                    xAxis: { type: "category", data: (statSeries.buckets || []).map((b: any) => b.timestamp) },
+                    xAxis: { type: "category", data: (statSeries.buckets || []).map((b: any) => b.timestamp), name: "UTC Bucket", nameLocation: "middle", nameGap: 26 },
                     yAxis: [{ type: "value", name: `Dispersion (${statSeries.unit || ""})` }, { type: "value", name: "MAD Outlier Count" }],
                     dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
                     series: [
@@ -490,10 +492,12 @@ export default function PerformanceAnalyticsPage() {
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <EChart
                   title="Inverter Provisional Severity Ranking (0-100 Screening Scale)"
+                  subtitle={`Formula: ${ranks.severity_methodology?.formula || "Weighted available indicator sum"}`}
+                  footerNote={ranks.severity_methodology?.missing_data_rule}
                   provenance={ranks.severity_methodology?.provenance || "DERIVED"}
                   height={280}
                   option={{
-                    xAxis: { type: "value", name: "Score", min: 0, max: 100 },
+                    xAxis: { type: "value", name: "Score", min: 0, max: 100, nameLocation: "middle", nameGap: 26 },
                     yAxis: { type: "category", data: [...(ranks.severity_ranking || [])].reverse().map((r: any) => `${r.inverter_id} (${r.weight_coverage_pct}% wt)`) },
                     series: [
                       {
@@ -507,6 +511,25 @@ export default function PerformanceAnalyticsPage() {
                     ],
                   }}
                 />
+
+                {(d.per_inverter || []).length > 0 && (
+                  <EChart
+                    title="Peer Inverter Specific Yield (kW/m²) & Mean AC Output"
+                    subtitle="Normalizes active output across array area to expose fleet efficiency discrepancies"
+                    footerNote="Identifies peer inverter underperformance independent of nominal rating differences."
+                    provenance={prov}
+                    height={280}
+                    option={{
+                      legend: { top: 2 },
+                      xAxis: { type: "category", data: (d.per_inverter || []).map((r: any) => r.inverter_id), name: "Inverter Asset", nameLocation: "middle", nameGap: 24 },
+                      yAxis: [{ type: "value", name: "Mean AC (kW)" }, { type: "value", name: "Specific Yield (kW/m²)" }],
+                      series: [
+                        { name: "Mean AC (kW)", type: "bar", itemStyle: { color: "#0047AB" }, data: (d.per_inverter || []).map((r: any) => r.mean_ac_kw) },
+                        { name: "Specific Yield (kW/m²)", type: "line", yAxisIndex: 1, itemStyle: { color: "#D97706" }, lineStyle: { color: "#D97706", width: 2 }, data: (d.per_inverter || []).map((r: any) => r.specific_yield_kw_m2) },
+                      ],
+                    }}
+                  />
+                )}
 
                 <EChart
                   title="Parameter Impact Ranking (Model Importance vs Statistical Corr)"

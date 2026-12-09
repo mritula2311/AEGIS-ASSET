@@ -21,11 +21,15 @@ export function EChart({
   option,
   height = 320,
   title,
+  subtitle,
+  footerNote,
   provenance,
 }: {
   option: echarts.EChartsOption;
   height?: number;
   title?: string;
+  subtitle?: string;
+  footerNote?: string;
   provenance?: string;
 }) {
   const divRef = useRef<HTMLDivElement>(null);
@@ -148,20 +152,27 @@ export function EChart({
 
   return (
     <>
-      <div className="aegis-card p-3.5">
-        <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-[#6D8196]/25 px-1 pb-1.5">
-          <div className="flex items-center gap-2 truncate text-xs font-semibold text-slate-800 dark:text-[#E8F1F8]">
-            <span className="truncate">{title || "Engineering Chart"}</span>
-            {provenance && (
-              <span
-                className={
-                  provenance.includes("SIMULATED")
-                    ? "rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300"
-                    : "rounded border border-[#0047AB]/40 bg-[#0047AB]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#0047AB] dark:border-[#82C8E5]/40 dark:text-[#82C8E5]"
-                }
-              >
-                {provenance}
-              </span>
+      <div className="aegis-card flex flex-col p-3.5">
+        <div className="mb-1.5 flex items-start justify-between gap-2 border-b border-[#6D8196]/25 px-1 pb-1.5">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-[#E8F1F8]">
+              <span className="truncate">{title || "Engineering Chart"}</span>
+              {provenance && (
+                <span
+                  className={
+                    provenance.includes("SIMULATED")
+                      ? "shrink-0 rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300"
+                      : "shrink-0 rounded border border-[#0047AB]/40 bg-[#0047AB]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#0047AB] dark:border-[#82C8E5]/40 dark:text-[#82C8E5]"
+                  }
+                >
+                  {provenance}
+                </span>
+              )}
+            </div>
+            {subtitle && (
+              <div className="mt-0.5 truncate text-[10px] text-[#6D8196] dark:text-[#9EB0C2]" title={subtitle}>
+                {subtitle}
+              </div>
             )}
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -193,6 +204,11 @@ export function EChart({
           </div>
         </div>
         <div ref={divRef} style={{ height }} className="w-full" />
+        {footerNote && (
+          <div className="mt-1.5 border-t border-[#6D8196]/20 px-1 pt-1 text-[10px] leading-snug text-[#6D8196] dark:text-[#9EB0C2]">
+            {footerNote}
+          </div>
+        )}
       </div>
 
       {isFullScreen && (
@@ -203,9 +219,12 @@ export function EChart({
         >
           <div className="flex h-[90vh] w-[94vw] flex-col rounded-lg border border-[#6D8196]/50 bg-white p-4 shadow-2xl dark:bg-[#0B111A]">
             <div className="mb-3 flex items-center justify-between border-b border-[#6D8196]/30 pb-2">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-[#E8F1F8]">
-                <span>{title || "Full-Screen Chart View"}</span>
-                {provenance && <span className="aegis-badge-muted">{provenance}</span>}
+              <div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-[#E8F1F8]">
+                  <span>{title || "Full-Screen Chart View"}</span>
+                  {provenance && <span className="aegis-badge-muted">{provenance}</span>}
+                </div>
+                {subtitle && <div className="mt-0.5 text-xs text-[#6D8196] dark:text-[#9EB0C2]">{subtitle}</div>}
               </div>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={exportCsv} className="aegis-btn-secondary text-xs">
@@ -225,6 +244,11 @@ export function EChart({
               </div>
             </div>
             <div ref={fullDivRef} className="w-full flex-1" />
+            {footerNote && (
+              <div className="mt-2 border-t border-[#6D8196]/25 pt-2 text-xs text-[#6D8196] dark:text-[#9EB0C2]">
+                {footerNote}
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -155,25 +155,51 @@ export default function FaultAndAnomalyAnalysisPage() {
       />
 
       {Object.keys(taxCounts).length > 0 && (
-        <EChart
-          title="8-Class Persistent Anomaly & Drift Event Frequency"
-          provenance={anom.synthetic_flag ? "SIMULATED" : "DERIVED"}
-          height={270}
-          option={{
-            xAxis: { type: "value", name: "Detected Windows" },
-            yAxis: { type: "category", data: Object.keys(taxCounts).reverse(), axisLabel: { fontSize: 10 } },
-            series: [
-              {
-                name: "Event Count",
-                type: "bar",
-                data: Object.entries(taxCounts).reverse().map(([k, v], i) => ({
-                  value: v,
-                  itemStyle: { color: k.includes("PERSISTENT") || k.includes("DEGRADATION") ? "#B91C1C" : AEGIS_CHART_PALETTE[i % AEGIS_CHART_PALETTE.length] },
-                })),
-              },
-            ],
-          }}
-        />
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <EChart
+            title="8-Class Persistent Anomaly & Drift Event Frequency"
+            subtitle={`Total ${anomEvents.length} classified windows across ${datasetId} using MAD (z>3.5), CUSUM step & EWMA drift`}
+            footerNote="Single-point spikes do not escalate without persistence or repeated recurrence; persistent/degradation classes set requires_investigation = YES."
+            provenance={anom.synthetic_flag ? "SIMULATED" : "DERIVED"}
+            height={280}
+            option={{
+              xAxis: { type: "value", name: "Detected Windows", nameLocation: "middle", nameGap: 26 },
+              yAxis: { type: "category", data: Object.keys(taxCounts).reverse(), axisLabel: { fontSize: 10 } },
+              series: [
+                {
+                  name: "Event Count",
+                  type: "bar",
+                  data: Object.entries(taxCounts).reverse().map(([k, v], i) => ({
+                    value: v,
+                    itemStyle: { color: k.includes("PERSISTENT") || k.includes("DEGRADATION") ? "#B91C1C" : AEGIS_CHART_PALETTE[i % AEGIS_CHART_PALETTE.length] },
+                  })),
+                },
+              ],
+            }}
+          />
+
+          <EChart
+            title="Anomaly Distribution by Telemetry Channel & Escalation Priority"
+            subtitle="Separates electrical output anomalies from meteorological shifts and flatline sensor DQ faults"
+            footerNote="Multi-channel corroboration reduces false alarms caused by passing cloud transients."
+            provenance={anom.synthetic_flag ? "SIMULATED" : "DERIVED"}
+            height={280}
+            option={{
+              xAxis: { type: "category", data: Array.from(new Set(anomEvents.map((e) => e.parameter))), name: "Telemetry Channel", nameLocation: "middle", nameGap: 24 },
+              yAxis: { type: "value", name: "Events" },
+              series: [
+                {
+                  name: "Detected Events",
+                  type: "bar",
+                  data: Array.from(new Set(anomEvents.map((e) => e.parameter))).map((sig, i) => ({
+                    value: anomEvents.filter((e) => e.parameter === sig).length,
+                    itemStyle: { color: AEGIS_CHART_PALETTE[i % AEGIS_CHART_PALETTE.length] },
+                  })),
+                },
+              ],
+            }}
+          />
+        </div>
       )}
 
       <DataTable

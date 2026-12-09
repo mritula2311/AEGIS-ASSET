@@ -8,7 +8,7 @@
     "invalid_model_executions": 5,
     "detection_delay_steps": 11,
     "tool_call_count": 1,
-    "runtime_ms": 0.003,
+    "runtime_ms": 0.002,
     "reproducible": true
   },
   {
@@ -32,7 +32,7 @@
     "invalid_model_executions": 22,
     "detection_delay_steps": 0,
     "tool_call_count": 2,
-    "runtime_ms": 0.078,
+    "runtime_ms": 0.065,
     "reproducible": true
   },
   {
@@ -92,7 +92,7 @@
     "invalid_model_executions": 0,
     "detection_delay_steps": 4,
     "tool_call_count": 7,
-    "runtime_ms": 0.001,
+    "runtime_ms": 0.002,
     "reproducible": true
   },
   {

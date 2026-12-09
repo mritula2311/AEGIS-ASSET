@@ -55,10 +55,17 @@ export function StatisticalBandChart({
   }
   const b: any[] = statData.buckets || [];
   const xs = b.map((r) => r.timestamp);
+  const tr = statData.trend || {};
+  const m = statData.metadata || {};
+  const sum = statData.summary || {};
   const disp = title || `${statData.display_name} (${statData.resolution.toUpperCase()} Mean, Median, IQR Band & OLS Slope)`;
+  const subTxt = `Valid n=${m.valid_observations ?? sum.valid_count} · Missing=${m.missing_observations ?? sum.missing_count} (${m.data_coverage_pct ?? sum.coverage_pct}%) · Mean=${fmtNum(sum.mean, 2)} · Median=${fmtNum(sum.median, 2)} ${statData.unit || ""}${tr.supported ? ` · OLS=${tr.slope_per_day >= 0 ? "+" : ""}${tr.slope_per_day} ${tr.slope_unit}` : ""}`;
+  const footTxt = `${m.timezone || "UTC"} aggregation · IQR (Q1–Q3: ${fmtNum(sum.q1, 2)}–${fmtNum(sum.q3, 2)}, MAD=${fmtNum(sum.mad, 2)}) shows observed distribution range (NOT confidence interval). Zero silent interpolation.`;
   return (
     <EChart
       title={disp}
+      subtitle={subTxt}
+      footerNote={footTxt}
       provenance={provenance}
       height={height}
       option={{
@@ -99,9 +106,12 @@ export function BoxplotChart({
     );
   }
   const boxes: any[] = statData.boxplots || [];
+  const sum = statData.summary || {};
   return (
     <EChart
       title={title || `${statData.display_name} ${statData.resolution.toUpperCase()} Box Plot [Min, Q1, Median, Q3, Max]`}
+      subtitle={`Buckets: ${boxes.length} · Overall Median=${fmtNum(sum.median, 2)} · Q1=${fmtNum(sum.q1, 2)} · Q3=${fmtNum(sum.q3, 2)} · IQR=${fmtNum(sum.iqr, 2)} · MAD=${fmtNum(sum.mad, 2)} ${statData.unit || ""}`}
+      footerNote="Box spans Q1–Q3 (50% IQR distribution range, NOT confidence bounds); whiskers span bucket min–max."
       provenance={provenance}
       height={height}
       option={{
@@ -148,7 +158,9 @@ export function ScatterRegressionChart({
 
   return (
     <EChart
-      title={`${title} [${subTitle}]`}
+      title={title}
+      subtitle={subTitle}
+      footerNote={scatter.note || "Empirical scatter association does NOT imply standalone physical causality."}
       provenance={provenance}
       height={height}
       option={{
@@ -225,6 +237,8 @@ export function HeatmapChart({
   return (
     <EChart
       title={title}
+      subtitle={`Matrix: ${rows.length} × ${cols.length} (${cells.length} valid cells · range ${vmin.toFixed(2)} to ${vmax.toFixed(2)})`}
+      footerNote={diverging ? "Diverging scale [-1, +1]: correlation shows linear/rank association only, never causal proof." : "Blank cells represent missing intervals/unmeasured channels (never zero-filled)."}
       provenance={provenance}
       height={height}
       option={{

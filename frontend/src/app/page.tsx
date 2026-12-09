@@ -1,12 +1,18 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { useAegisGlobal } from "@/lib/store";
 import { fmtNum } from "@/lib/utils";
-import { EChart } from "@/components/charts/EChart";
+import { AEGIS_CHART_PALETTE, EChart } from "@/components/charts/EChart";
+import {
+  BoxplotChart,
+  HeatmapChart,
+  StatisticalBandChart,
+  StatMetaStrip,
+} from "@/components/charts/AnalyticsHelpers";
 import {
   AlertBanner,
   Badge,
@@ -17,6 +23,8 @@ import {
   SectionHeader,
 } from "@/components/ui/primitives";
 import { Sliders } from "lucide-react";
+
+type OverviewExtTab = "fleet_rankings" | "stats_iqr" | "heatmaps" | "anomalies_residuals";
 
 export default function ExecutiveOverviewPage() {
   const {
@@ -29,6 +37,9 @@ export default function ExecutiveOverviewPage() {
     dateEnd,
     openImpactingDrawer,
   } = useAegisGlobal();
+  const [ovExtTab, setOvExtTab] = useState<OverviewExtTab>("fleet_rankings");
+  const [resolution, setResolution] = useState<"hourly" | "daily" | "weekly" | "monthly">("daily");
+  const [corrMethod, setCorrMethod] = useState<"pearson" | "spearman">("pearson");
 
   const v4Qs = new URLSearchParams({
     dataset_id: datasetId,
@@ -61,6 +72,30 @@ export default function ExecutiveOverviewPage() {
       apiFetch(
         `/api/v1/overview?dataset_id=${encodeURIComponent(datasetId)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}${dateQs}`
       ),
+    enabled: assetCategory === "ALL" || assetCategory === "PV_INVERTER",
+  });
+
+  const hubQ = useQuery({
+    queryKey: ["ov-hub", datasetId, assetId, dateStart, dateEnd, resolution, corrMethod],
+    queryFn: () =>
+      apiFetch(
+        `/api/v1/v4/analytics-hub?dataset_id=${encodeURIComponent(datasetId)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}${dateQs}&resolution=${resolution}&corr_method=${corrMethod}`
+      ),
+    enabled: assetCategory === "ALL" || assetCategory === "PV_INVERTER",
+  });
+
+  const perfQ = useQuery({
+    queryKey: ["ov-perf", datasetId, assetId, dateStart, dateEnd],
+    queryFn: () =>
+      apiFetch(
+        `/api/v1/analytics/performance?dataset_id=${encodeURIComponent(datasetId)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}${dateQs}`
+      ),
+    enabled: assetCategory === "ALL" || assetCategory === "PV_INVERTER",
+  });
+
+  const behQ = useQuery({
+    queryKey: ["ov-beh", datasetId],
+    queryFn: () => apiFetch(`/api/v1/multi-asset/behaviour-discovery?dataset_id=${encodeURIComponent(datasetId)}`),
     enabled: assetCategory === "ALL" || assetCategory === "PV_INVERTER",
   });
 
@@ -104,6 +139,16 @@ export default function ExecutiveOverviewPage() {
   const tjLimit: number | null = legacyCharts.tj_limit_c ?? null;
   const hasThermalTj = engTs.some((r) => r.junction_temp_c != null);
   const pvoTrace: any[] = legacyCharts.predicted_vs_observed_derating || [];
+  const hub = hubQ.data || {};
+  const ranks = hub.rankings || {};
+  const hm = hub.heatmaps || {};
+  const elec = hub.electrical || {};
+  const anom = hub.persistent_anomalies || {};
+  const deratingStatSeries = hub.summary_statistics_table?.find((s: any) => s.parameter === "derating_pct") || null;
+  const perInv: any[] = perfQ.data?.per_inverter || [];
+  const dailyGen: any[] = perfQ.data?.daily_generation || [];
+  const regimes: any[] = behQ.data?.regimes || [];
+  const behScatter: any[] = behQ.data?.scatter_points || [];
   const txSeries: any[] = txQ.data?.telemetry_series || [];
   const bessSeries: any[] = bessQ.data?.cycle_series || [];
 
@@ -153,11 +198,13 @@ export default function ExecutiveOverviewPage() {
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <EChart
             title="PV Output Power & Horizon Forecast (Historical <= NOW | Forecast > NOW)"
+            subtitle={`Inverter ${pvFcQ.data?.selected_inverter || "ALL"} · Reference: ${meta.model_id || "Hybrid Physics + ML"} (${hist.length} historical points + ${fcast.length} forward horizon steps)`}
+            footerNote="Measured & derived historical AC power terminates strictly at the red vertical NOW marker; dashed forecast begins strictly after NOW."
             provenance={pvFcQ.data?.historical_provenance || "MEASURED"}
             height={310}
             option={{
               legend: { top: 2, type: "scroll" },
-              xAxis: { type: "category", data: allTimes },
+              xAxis: { type: "category", data: allTimes, name: "UTC Timestamp", nameLocation: "middle", nameGap: 26 },
               yAxis: { type: "value", name: "Power (kW)" },
               dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
               series: [
@@ -201,11 +248,13 @@ export default function ExecutiveOverviewPage() {
 
           <EChart
             title="Derating Percentage & Conformal Uncertainty (> NOW)"
+            subtitle={`Formula: (Expected AC - Actual AC) / Expected AC × 100 · Horizon: ${meta.horizon || "30 min"}`}
+            footerNote="Positive derating indicates output below meteorological expectation; dotted envelope shows 90% conformal uncertainty expanding with horizon √h."
             provenance="DERIVED"
             height={310}
             option={{
               legend: { top: 2, type: "scroll" },
-              xAxis: { type: "category", data: allTimes },
+              xAxis: { type: "category", data: allTimes, name: "UTC Timestamp", nameLocation: "middle", nameGap: 26 },
               yAxis: { type: "value", name: "Derating (%)" },
               dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
               series: [
@@ -256,11 +305,13 @@ export default function ExecutiveOverviewPage() {
           {/* Preserved Historical Executive Overview Charts */}
           <EChart
             title="Estimated Power Loss Over Time (Historical)"
+            subtitle="Loss (kW) = max(0, Expected AC Power - Measured AC Power) during comparable daytime intervals"
+            footerNote="Integrates lost active power into episode lost energy (kWh); excludes nighttime/sub-threshold intervals."
             provenance={pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "DERIVED"}
             height={300}
             option={{
               legend: { top: 2 },
-              xAxis: { type: "category", data: engTs.map((r) => String(r.timestamp).slice(0, 16)) },
+              xAxis: { type: "category", data: engTs.map((r) => String(r.timestamp).slice(0, 16)), name: "UTC Timestamp", nameLocation: "middle", nameGap: 26 },
               yAxis: { type: "value", name: "Power Loss (kW)" },
               dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
               series: [
@@ -279,26 +330,39 @@ export default function ExecutiveOverviewPage() {
 
           <EChart
             title="Irradiance, Ambient Temperature & Inverter Output Relationship"
+            subtitle={`3-Variable Coupling (n=${irrRel.length} points) · Point color encodes Ambient Temp (°C)`}
+            footerNote="Illustrates physical PV output sensitivity to plane-of-array irradiance (W/m²) and ambient thermal derating (°C)."
             provenance={pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "MEASURED"}
-            height={300}
+            height={310}
             option={{
               tooltip: { trigger: "item" },
               legend: { top: 2 },
-              xAxis: { type: "value", name: "POA Irradiance (W/m²)" },
-              yAxis: { type: "value", name: "Actual AC Power (kW)" },
+              grid: { left: 56, right: 66, top: 44, bottom: 48, containLabel: true },
+              xAxis: { type: "value", name: "POA Irradiance (W/m²)", nameLocation: "middle", nameGap: 26 },
+              yAxis: { type: "value", name: "AC Power (kW)" },
+              visualMap: {
+                min: 5,
+                max: 45,
+                dimension: 2,
+                orient: "vertical",
+                right: 4,
+                top: "middle",
+                text: ["45°C", "5°C"],
+                calculable: true,
+                inRange: { color: ["#0047AB", "#82C8E5", "#D97706", "#B91C1C"] },
+              },
               series: [
                 {
-                  name: "Measured Operating Points",
+                  name: "Measured [Irr, AC, Ta°C]",
                   type: "scatter",
                   symbolSize: 5,
-                  itemStyle: { color: "#0047AB", opacity: 0.65 },
-                  data: irrRel.map((r) => [r.irradiance_wm2, r.ac_power_kw]),
+                  data: irrRel.map((r) => [r.irradiance_wm2, r.ac_power_kw, r.ambient_temp_c ?? 25]),
                 },
                 {
                   name: "Expected Baseline (kW)",
                   type: "scatter",
                   symbolSize: 4,
-                  itemStyle: { color: "#D97706", opacity: 0.7 },
+                  itemStyle: { color: "#0F766E", opacity: 0.65 },
                   data: irrRel.map((r) => [r.irradiance_wm2, r.expected_ac_kw]),
                 },
               ],
@@ -307,11 +371,13 @@ export default function ExecutiveOverviewPage() {
 
           <EChart
             title="Derating Severity & Episode Energy Loss Timeline"
+            subtitle={`${derTimeline.length} sustained episodes exceeding policy consecutive-interval gate`}
+            footerNote="Bars show Peak Derating (%) per episode; crimson line overlays Cumulative Energy Loss (kWh)."
             provenance={pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "DERIVED"}
             height={300}
             option={{
               legend: { top: 2 },
-              xAxis: { type: "category", data: derTimeline.map((e) => String(e.start).slice(5, 16)) },
+              xAxis: { type: "category", data: derTimeline.map((e) => String(e.start).slice(5, 16)), name: "Episode Start (UTC)", nameLocation: "middle", nameGap: 26 },
               yAxis: [{ type: "value", name: "Peak Derating (%)" }, { type: "value", name: "Energy Loss (kWh)" }],
               series: [
                 {
@@ -334,11 +400,13 @@ export default function ExecutiveOverviewPage() {
 
           <EChart
             title="Top Contributing Parameters & Statistical Associations"
+            subtitle="Magnitude of empirical association |r| with next-interval derating across comparable observations"
+            footerNote="Empirical correlation highlights co-varying operating factors; physical causality requires thermal/DC boundary validation."
             provenance="DERIVED"
             height={300}
             option={{
               legend: { top: 2 },
-              xAxis: { type: "value", name: "|Correlation| with Derating" },
+              xAxis: { type: "value", name: "|Correlation| with Derating", nameLocation: "middle", nameGap: 26 },
               yAxis: {
                 type: "category",
                 data: [...contribParams].reverse().map((p) => p.display_name),
@@ -362,11 +430,21 @@ export default function ExecutiveOverviewPage() {
                 ? "IGBT Junction, Heatsink & Ambient Temp vs Time (with Thermal Limit)"
                 : "Ambient Boundary Temp vs Time (IGBT Tj & Heatsink WITHHELD — Sensors Absent)"
             }
+            subtitle={
+              hasThermalTj
+                ? `Shows simulated Tj, heatsink Th & ambient Ta boundaries${tjLimit != null ? ` with Tj_max = ${tjLimit}°C limit` : ""}`
+                : "Only meteorological Ambient Temp is measured in zenodo_17775544; IGBT Tj/Th remain withheld"
+            }
+            footerNote={
+              hasThermalTj
+                ? "Synthetic thermal series validates ODE/thermal pipeline; not field-measured OEM IGBT telemetry."
+                : "Missing internal NTC/IGBT signals are NEVER invented on public SCADA tracks."
+            }
             provenance={hasThermalTj ? (pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "MEASURED") : "MEASURED"}
             height={300}
             option={{
               legend: { top: 2, type: "scroll" },
-              xAxis: { type: "category", data: engTs.map((r) => String(r.timestamp).slice(0, 16)) },
+              xAxis: { type: "category", data: engTs.map((r) => String(r.timestamp).slice(0, 16)), name: "UTC Timestamp", nameLocation: "middle", nameGap: 26 },
               yAxis: { type: "value", name: "Temp (°C)" },
               dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
               series: [
@@ -415,11 +493,13 @@ export default function ExecutiveOverviewPage() {
           {effSupported && effTs.length > 0 ? (
             <EChart
               title="Conversion Efficiency Over Time (%)"
+              subtitle="Formula: η = (P_AC / P_DC) × 100 [%] · Computed strictly where simultaneous P_DC > 1.0 kW"
+              footerNote="Compare efficiency trend against load fraction and ambient temperature before inferring permanent converter degradation."
               provenance={pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "DERIVED"}
               height={300}
               option={{
                 legend: { top: 2 },
-                xAxis: { type: "category", data: effTs.map((r) => String(r.timestamp).slice(0, 16)) },
+                xAxis: { type: "category", data: effTs.map((r) => String(r.timestamp).slice(0, 16)), name: "UTC Timestamp", nameLocation: "middle", nameGap: 26 },
                 yAxis: { type: "value", name: "Efficiency (%)", min: 82, max: 100 },
                 dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
                 series: [
@@ -450,7 +530,7 @@ export default function ExecutiveOverviewPage() {
                   <ProvenanceBadge provenance="UNKNOWN" />
                 </div>
                 <p className="mt-2 text-[#6D8196] dark:text-[#9EB0C2]">
-                  <strong>WITHHELD — DC Input Telemetry Absent:</strong> Direct conversion efficiency (η = P_AC / P_DC × 100%) requires valid measured <code>dc_power_kw</code> and <code>ac_power_kw</code>. Public dataset <code>zenodo_17775544</code> omits DC bus telemetry.
+                  <strong>WITHHELD — DC Input Telemetry Absent:</strong> Direct conversion efficiency (η = P_AC / P_DC × 100%) requires valid measured <code>dc_power_kw</code> and <code>ac_power_kw</code>. Public dataset <code>zenodo_17775544</code> omits DC bus telemetry (switch Dataset to <code>synthetic_pv_benchmark</code> to inspect simulated efficiency curves).
                 </p>
               </div>
               <div className="mt-3 flex justify-end">
@@ -466,11 +546,13 @@ export default function ExecutiveOverviewPage() {
             <div className="xl:col-span-2">
               <EChart
                 title="Predicted vs Observed Derating (Chronological 75/25 Holdout Validation)"
+                subtitle={`Out-of-sample test validation (${pvoTrace.length} recent holdout steps) · Model MAE=${fmtNum(meta.validation_metrics?.mae_pct, 2)}% · R²=${fmtNum(meta.validation_metrics?.r2, 3)}`}
+                footerNote="Directly compares model predicted derating (%) against actual observed derating (%) on held-out chronological timestamps with 90% conformal PI bounds."
                 provenance="PREDICTED"
                 height={310}
                 option={{
                   legend: { top: 2, type: "scroll" },
-                  xAxis: { type: "category", data: pvoTrace.map((r) => String(r.timestamp).slice(0, 16)) },
+                  xAxis: { type: "category", data: pvoTrace.map((r) => String(r.timestamp).slice(0, 16)), name: "Validation UTC Timestamp", nameLocation: "middle", nameGap: 26 },
                   yAxis: { type: "value", name: "Derating (%)" },
                   dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
                   series: [
@@ -509,6 +591,334 @@ export default function ExecutiveOverviewPage() {
               />
             </div>
           )}
+
+          {/* EXTENDED OVERVIEW ANALYTICS SUITE: Rankings, Multi-Resolution Stats, Heatmaps & 8-Class Anomalies */}
+          <div className="xl:col-span-2 space-y-4 pt-2">
+            <SectionHeader
+              title="Comprehensive Fleet, Multi-Resolution Statistical, Heatmap & Anomaly Overview"
+              subtitle="All downstream electrical, distribution, unit-grouped slope, heatmap & 8-class anomaly views accessible directly from Executive Overview and expanded on their dedicated pages"
+              right={
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <label className="text-[#6D8196] dark:text-[#9EB0C2]">
+                    Resolution:
+                    <select
+                      value={resolution}
+                      onChange={(e) => setResolution(e.target.value as any)}
+                      aria-label="Overview Extended Resolution"
+                      className="ml-1 rounded border border-[#6D8196]/45 bg-transparent px-2 py-1 font-semibold text-slate-800 dark:bg-[#0B111A] dark:text-[#E8F1F8]"
+                    >
+                      <option value="hourly">Hourly</option>
+                      <option value="daily">Daily</option>
+                      <option value="weekly">Weekly</option>
+                      <option value="monthly">Monthly</option>
+                    </select>
+                  </label>
+                  <label className="text-[#6D8196] dark:text-[#9EB0C2]">
+                    Correlation:
+                    <select
+                      value={corrMethod}
+                      onChange={(e) => setCorrMethod(e.target.value as any)}
+                      aria-label="Overview Correlation Method"
+                      className="ml-1 rounded border border-[#6D8196]/45 bg-transparent px-2 py-1 font-semibold text-slate-800 dark:bg-[#0B111A] dark:text-[#E8F1F8]"
+                    >
+                      <option value="pearson">Pearson (r)</option>
+                      <option value="spearman">Spearman (ρ)</option>
+                    </select>
+                  </label>
+                </div>
+              }
+            />
+
+            <div className="aegis-card flex flex-wrap gap-1.5 p-2.5 text-xs" role="tablist">
+              {[
+                { id: "fleet_rankings", label: "Fleet Severity, Yield & Unit Slopes" },
+                { id: "stats_iqr", label: "Multi-Resolution Stats, IQR/MAD & Boxplots" },
+                { id: "heatmaps", label: "Heatmaps & Correlation Matrix (All 4)" },
+                { id: "anomalies_residuals", label: "8-Class Anomalies, Regimes & Residual Errors" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={ovExtTab === t.id}
+                  onClick={() => setOvExtTab(t.id as OverviewExtTab)}
+                  className={
+                    ovExtTab === t.id
+                      ? "rounded bg-[#0047AB] px-3 py-1.5 font-semibold text-white"
+                      : "rounded border border-[#6D8196]/40 px-3 py-1.5 font-medium text-slate-700 hover:border-[#0047AB] dark:text-[#CBD5E1]"
+                  }
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {ovExtTab === "fleet_rankings" && (
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <EChart
+                  title="Inverter Provisional Severity Ranking (0–100 Screening Scale)"
+                  subtitle={`Formula: ${ranks.severity_methodology?.formula || "Weighted sum over available indicators"}`}
+                  footerNote={ranks.severity_methodology?.missing_data_rule || "Absent thermal/efficiency inputs are NEVER zero-filled; weights renormalize strictly over measured channels."}
+                  provenance={ranks.severity_methodology?.provenance || "DERIVED"}
+                  height={280}
+                  option={{
+                    xAxis: { type: "value", name: "Severity Score (0-100)", min: 0, max: 100, nameLocation: "middle", nameGap: 26 },
+                    yAxis: { type: "category", data: [...(ranks.severity_ranking || [])].reverse().map((r: any) => `${r.inverter_id} (${r.weight_coverage_pct}% wt)`) },
+                    series: [
+                      {
+                        name: "Provisional Severity Score",
+                        type: "bar",
+                        data: [...(ranks.severity_ranking || [])].reverse().map((r: any, idx: number) => ({
+                          value: r.provisional_severity_score,
+                          itemStyle: { color: (r.provisional_severity_score || 0) >= 40 ? "#B91C1C" : AEGIS_CHART_PALETTE[idx % AEGIS_CHART_PALETTE.length] },
+                        })),
+                      },
+                    ],
+                  }}
+                />
+
+                <EChart
+                  title="Peer Inverter Mean vs Peak (P95) AC Output Power (kW)"
+                  subtitle="Compares fleet generation capacity across peer inverters"
+                  footerNote="Highlights systemic inverter imbalance vs isolated unit underperformance."
+                  provenance={pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "MEASURED"}
+                  height={280}
+                  option={{
+                    legend: { top: 2 },
+                    xAxis: { type: "category", data: perInv.map((r) => r.inverter_id), name: "Inverter Asset", nameLocation: "middle", nameGap: 24 },
+                    yAxis: { type: "value", name: "AC Power (kW)" },
+                    series: [
+                      { name: "Mean AC Power (kW)", type: "bar", itemStyle: { color: "#0047AB" }, data: perInv.map((r) => r.mean_ac_kw) },
+                      { name: "P95 Peak Power (kW)", type: "bar", itemStyle: { color: "#0F766E" }, data: perInv.map((r) => r.p95_ac_kw) },
+                    ],
+                  }}
+                />
+
+                <EChart
+                  title="Operating-Condition Impact (Mean AC Output by Irradiance Bin)"
+                  subtitle="Stratifies observed inverter output across meteorological solar irradiance bands"
+                  footerNote="Sparse bins (n < 5) excluded cleanly."
+                  provenance={pvLegacyQ.data?.provenance === "SYNTHETIC_PROXY" ? "SIMULATED" : "MEASURED"}
+                  height={270}
+                  option={{
+                    xAxis: { type: "value", name: "Mean AC Power (kW)", nameLocation: "middle", nameGap: 26 },
+                    yAxis: { type: "category", data: [...(ranks.operating_condition_impact || [])].reverse().map((o: any) => o.condition) },
+                    series: [
+                      {
+                        name: "Mean AC (kW)",
+                        type: "bar",
+                        data: [...(ranks.operating_condition_impact || [])].reverse().map((o: any, i: number) => ({
+                          value: o.mean_ac_kw,
+                          itemStyle: { color: AEGIS_CHART_PALETTE[i % AEGIS_CHART_PALETTE.length] },
+                        })),
+                      },
+                    ],
+                  }}
+                />
+
+                {Object.entries(ranks.trend_slopes_by_unit || {}).slice(0, 1).map(([unitKey, rows]: [string, any]) => (
+                  <EChart
+                    key={unitKey}
+                    title={`Elapsed-Time OLS Trend Slopes — Group [${unitKey}]`}
+                    subtitle={`Exact time-elapsed OLS b = Σ(t-t̄)(y-ȳ)/Σ(t-t̄)² · Separated strictly by compatible unit (${unitKey})`}
+                    footerNote="Positive or negative statistical window slope is distinct from irreversible component ageing."
+                    provenance="DERIVED"
+                    height={270}
+                    option={{
+                      xAxis: { type: "value", name: unitKey, nameLocation: "middle", nameGap: 26 },
+                      yAxis: { type: "category", data: [...rows].reverse().map((r: any) => `${r.inverter_id} · ${r.display_name}`), axisLabel: { fontSize: 10 } },
+                      series: [
+                        {
+                          name: `Slope (${unitKey})`,
+                          type: "bar",
+                          data: [...rows].reverse().map((r: any) => ({
+                            value: r.slope,
+                            itemStyle: { color: r.slope < 0 ? "#B91C1C" : "#0F766E" },
+                          })),
+                        },
+                      ],
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+
+            {ovExtTab === "stats_iqr" && (
+              <div className="space-y-4">
+                <StatMetaStrip statData={elec.active_power} />
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                  <StatisticalBandChart statData={elec.active_power} provenance={pvFcQ.data?.historical_provenance || "MEASURED"} />
+                  <BoxplotChart statData={elec.active_power} provenance={pvFcQ.data?.historical_provenance || "MEASURED"} />
+                  {elec.active_power?.supported && (
+                    <EChart
+                      title={`Rolling IQR, MAD & Bucket MAD-Outliers (${resolution.toUpperCase()})`}
+                      subtitle="IQR = Q3 - Q1 · MAD = median(|x - median(x)|) · Flagged when |x - med| / (1.4826 * MAD) > 3.5"
+                      footerNote="IQR and MAD describe empirical spread without Gaussian assumptions."
+                      provenance="DERIVED"
+                      height={290}
+                      option={{
+                        legend: { top: 2 },
+                        xAxis: { type: "category", data: (elec.active_power.buckets || []).map((b: any) => b.timestamp) },
+                        yAxis: [{ type: "value", name: "kW" }, { type: "value", name: "Outlier Count" }],
+                        dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+                        series: [
+                          { name: "Rolling IQR (kW)", type: "line", showSymbol: false, itemStyle: { color: "#0047AB" }, data: (elec.active_power.buckets || []).map((b: any) => b.rolling_iqr) },
+                          { name: "Rolling MAD (kW)", type: "line", showSymbol: false, itemStyle: { color: "#0F766E" }, data: (elec.active_power.buckets || []).map((b: any) => b.rolling_mad) },
+                          { name: "Outliers / Bucket", type: "bar", yAxisIndex: 1, itemStyle: { color: "#D97706", opacity: 0.7 }, data: (elec.active_power.buckets || []).map((b: any) => b.anomaly_count) },
+                        ],
+                      }}
+                    />
+                  )}
+                  {deratingStatSeries && (
+                    <EChart
+                      title="Derating Distribution Quartile Summary (Overall Window)"
+                      subtitle={`Valid n=${deratingStatSeries.valid_count} · Median=${deratingStatSeries.median}% · IQR=${deratingStatSeries.iqr}% · MAD=${deratingStatSeries.mad}%`}
+                      footerNote="Distribution bounds (Q1–Q3) quantify spread of observed daytime derating episodes."
+                      provenance="DERIVED"
+                      height={290}
+                      option={{
+                        tooltip: { trigger: "item" },
+                        xAxis: { type: "category", data: ["Observed Derating (%)"] },
+                        yAxis: { type: "value", name: "Derating (%)" },
+                        series: [
+                          {
+                            name: "Min / Q1 / Med / Q3 / Max",
+                            type: "boxplot",
+                            itemStyle: { color: "#82C8E5", borderColor: "#0047AB", borderWidth: 1.5 },
+                            data: [[deratingStatSeries.min, deratingStatSeries.q1, deratingStatSeries.median, deratingStatSeries.q3, deratingStatSeries.max]],
+                          },
+                        ],
+                      }}
+                    />
+                  )}
+                </div>
+              </div>
+            )}
+
+            {ovExtTab === "heatmaps" && (
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <HeatmapChart
+                  title={`Inverter × Time Heatmap (${hm.metric} [${hm.metric_unit || ""}], ${resolution})`}
+                  rows={hm.inverter_time?.rows || []}
+                  cols={hm.inverter_time?.cols || []}
+                  cells={hm.inverter_time?.cells || []}
+                  provenance={pvFcQ.data?.historical_provenance || "MEASURED"}
+                />
+                <HeatmapChart
+                  title={`Parameter Correlation Matrix (${String(hm.correlation?.method || corrMethod).toUpperCase()})`}
+                  rows={hm.correlation?.variables || []}
+                  cols={hm.correlation?.variables || []}
+                  cells={hm.correlation?.cells || []}
+                  minVal={-1}
+                  maxVal={1}
+                  diverging
+                  provenance="DERIVED"
+                />
+                <HeatmapChart
+                  title={`Date × Hour-of-Day Heatmap (${hm.metric} [${hm.metric_unit || ""}])`}
+                  rows={hm.date_hour?.rows || []}
+                  cols={hm.date_hour?.cols || []}
+                  cells={hm.date_hour?.cells || []}
+                  provenance={pvFcQ.data?.historical_provenance || "MEASURED"}
+                />
+                <HeatmapChart
+                  title="Inverter × Provisional Severity Indicator Matrix (0–100)"
+                  rows={hm.severity_matrix?.rows || []}
+                  cols={hm.severity_matrix?.cols || []}
+                  cells={hm.severity_matrix?.cells || []}
+                  minVal={0}
+                  maxVal={100}
+                  provenance="DERIVED"
+                />
+              </div>
+            )}
+
+            {ovExtTab === "anomalies_residuals" && (
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <EChart
+                  title="8-Class Persistent Change & Anomaly Event Frequency"
+                  subtitle={`${(anom.events || []).length} events scanned across active signals (CUSUM, EWMA Drift, MAD Persistence, Flatline DQ)`}
+                  footerNote={anom.provenance_note || "Separates transient single-point spikes from persistent anomalies & DQ faults."}
+                  provenance={anom.synthetic_flag ? "SIMULATED" : "DERIVED"}
+                  height={290}
+                  option={{
+                    xAxis: { type: "value", name: "Event Count", nameLocation: "middle", nameGap: 26 },
+                    yAxis: { type: "category", data: Object.keys(anom.taxonomy_counts || {}).reverse(), axisLabel: { fontSize: 10 } },
+                    series: [
+                      {
+                        name: "Detected Events",
+                        type: "bar",
+                        data: Object.entries(anom.taxonomy_counts || {}).reverse().map(([k, v]: any, i) => ({
+                          value: v,
+                          itemStyle: { color: k.includes("PERSISTENT") || k.includes("DEGRADATION") ? "#B91C1C" : AEGIS_CHART_PALETTE[i % AEGIS_CHART_PALETTE.length] },
+                        })),
+                      },
+                    ],
+                  }}
+                />
+
+                <EChart
+                  title="Daytime Operating Regimes (KMeans k=4 Discovery)"
+                  subtitle="Isolates meteorological irradiance regimes from anomalous underperformance"
+                  footerNote="Low-irradiance ramps and cloud transients are clustered cleanly before attributing physical faults."
+                  provenance="DERIVED"
+                  height={290}
+                  option={{
+                    legend: { type: "scroll", top: 2, data: regimes.map((r) => r.regime) },
+                    grid: { left: 56, right: 22, top: 48, bottom: 48, containLabel: true },
+                    xAxis: { type: "value", name: "Irradiance (W/m²)", nameLocation: "middle", nameGap: 26 },
+                    yAxis: { type: "value", name: "AC Power (kW)" },
+                    series: regimes.map((r, i) => ({
+                      name: r.regime,
+                      type: "scatter",
+                      symbolSize: 5,
+                      itemStyle: { color: AEGIS_CHART_PALETTE[i % AEGIS_CHART_PALETTE.length], opacity: 0.78 },
+                      data: behScatter.filter((p) => p.regime === r.regime).map((p) => [p.irradiance_wm2, p.ac_power_kw]),
+                    })),
+                  }}
+                />
+
+                {pvoTrace.length > 0 && (
+                  <EChart
+                    title="Holdout Derating Prediction Error (Observed - Predicted %)"
+                    subtitle="Residual trace across held-out validation intervals (0% = exact agreement)"
+                    footerNote="Positive error means actual derating exceeded prediction; negative error means model over-predicted derating."
+                    provenance="PREDICTED"
+                    height={280}
+                    option={{
+                      xAxis: { type: "category", data: pvoTrace.map((r) => String(r.timestamp).slice(0, 16)), name: "Validation UTC", nameLocation: "middle", nameGap: 26 },
+                      yAxis: { type: "value", name: "Error (Δ %)" },
+                      series: [
+                        {
+                          name: "Observed - Predicted (%)",
+                          type: "bar",
+                          data: pvoTrace.map((r) => {
+                            const err = Number(((r.observed_derating_pct ?? 0) - (r.predicted_derating_pct ?? 0)).toFixed(2));
+                            return { value: err, itemStyle: { color: Math.abs(err) > 20 ? "#B91C1C" : "#0047AB" } };
+                          }),
+                        },
+                      ],
+                    }}
+                  />
+                )}
+
+                {dailyGen.length > 0 && (
+                  <EChart
+                    title="Daily Energy Generation Across Fleet (kWh)"
+                    subtitle="Latest 60 inverter-day integrated active energy totals"
+                    footerNote="Computed by trapezoid/interval power integration across valid daytime SCADA timestamps."
+                    provenance="DERIVED"
+                    height={280}
+                    option={{
+                      xAxis: { type: "category", data: dailyGen.slice(-60).map((r) => `${r.date} (${r.inverter_id})`), axisLabel: { rotate: 28, fontSize: 9 } },
+                      yAxis: { type: "value", name: "Energy (kWh)" },
+                      series: [{ name: "Daily kWh", type: "bar", itemStyle: { color: "#0F766E" }, data: dailyGen.slice(-60).map((r) => r.energy_kwh) }],
+                    }}
+                  />
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

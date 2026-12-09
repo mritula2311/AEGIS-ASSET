@@ -45,6 +45,14 @@ export default function DeratingAndPerformancePage() {
       ),
   });
 
+  const hubQ = useQuery({
+    queryKey: ["der-hub", datasetId, assetId],
+    queryFn: () =>
+      apiFetch(
+        `/api/v1/v4/analytics-hub?dataset_id=${encodeURIComponent(datasetId)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}&resolution=daily&parameter=derating_pct`
+      ),
+  });
+
   if (fcQ.isLoading || derQ.isLoading) return <LoadingPanel label="Computing historical derating & chronological NOW-split forecast..." />;
   if (fcQ.error) return <ErrorPanel error={fcQ.error} />;
 
@@ -56,6 +64,8 @@ export default function DeratingAndPerformancePage() {
   const meta = fc.prediction_metadata || {};
   const why = impQ.data?.why_this_prediction || {};
   const pvoTrace: any[] = derQ.data?.prediction?.predicted_vs_observed_trace || [];
+  const derStat = hubQ.data?.statistical_parameter_series || {};
+  const derBoxes: any[] = derStat.boxplots || [];
   const pvoBounds = pvoTrace.flatMap((r) => [r.observed_derating_pct, r.predicted_derating_pct]).filter((v) => v != null) as number[];
   const pvoMin = pvoBounds.length ? Math.floor(Math.min(...pvoBounds)) : 0;
   const pvoMax = pvoBounds.length ? Math.ceil(Math.max(...pvoBounds)) : 50;
@@ -111,6 +121,8 @@ export default function DeratingAndPerformancePage() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <EChart
           title="Measured AC vs Derived Expected AC (<= NOW) & Predicted AC (> NOW)"
+          subtitle={`Model: ${meta.model_id || "Hybrid Physics + ML"} · Historical points: ${hist.length} · Forward horizon: ${fcast.length} steps`}
+          footerNote="Red vertical line marks NOW. Expected AC comes from irradiance/temperature physics; dashed purple line shows 90% forecast interval."
           provenance={`${fc.historical_provenance} + PREDICTED`}
           height={330}
           option={{
@@ -173,6 +185,8 @@ export default function DeratingAndPerformancePage() {
 
         <EChart
           title="Derating Percentage & Forward 90% Uncertainty Band (> NOW)"
+          subtitle="Derating (%) = (Expected AC - Measured AC) / Expected AC × 100 · Power Loss (kW) overlaid on left history"
+          footerNote="Future predicted derating only starts after NOW; uncertainty interval expands cleanly with √horizon step."
           provenance="DERIVED + PREDICTED"
           height={330}
           option={{
@@ -239,11 +253,13 @@ export default function DeratingAndPerformancePage() {
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <EChart
             title="Observed Derating (%) vs Predicted Derating (%) Over Time (Holdout Validation)"
+            subtitle={`Chronological 75/25 holdout test trace (n=${pvoTrace.length}) · MAE=${fmtNum(meta.validation_metrics?.mae_pct, 2)}%`}
+            footerNote="Compares ground-truth observed daytime derating against out-of-sample HistGradientBoosting predictions and 90% conformal bounds."
             provenance="PREDICTED"
             height={320}
             option={{
               legend: { top: 2, type: "scroll" },
-              xAxis: { type: "category", data: pvoTrace.map((r) => String(r.timestamp).slice(0, 16)) },
+              xAxis: { type: "category", data: pvoTrace.map((r) => String(r.timestamp).slice(0, 16)), name: "Holdout UTC Timestamp", nameLocation: "middle", nameGap: 26 },
               yAxis: { type: "value", name: "Derating (%)" },
               dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
               series: [
@@ -283,6 +299,8 @@ export default function DeratingAndPerformancePage() {
 
           <EChart
             title={`Observed vs Predicted Derating Parity Scatter (MAE=${fmtNum(meta.validation_metrics?.mae_pct, 2)}% · R²=${fmtNum(meta.validation_metrics?.r2, 3)})`}
+            subtitle="Points closer to y = x dashed line indicate accurate calibration across normal and high-derating regimes"
+            footerNote="Evaluated strictly on held-out timestamps (zero target leakage from future observations)."
             provenance="PREDICTED"
             height={320}
             option={{
@@ -314,6 +332,52 @@ export default function DeratingAndPerformancePage() {
               ],
             }}
           />
+
+          <EChart
+            title="Holdout Derating Prediction Residuals (Observed - Predicted %)"
+            subtitle="Signed prediction error across held-out validation points (mean-zero residuals indicate unbiased calibration)"
+            footerNote="Excursions > |20%| are highlighted in crimson for engineering review of cloud-transient or curtailment misses."
+            provenance="PREDICTED"
+            height={290}
+            option={{
+              xAxis: { type: "category", data: pvoTrace.map((r) => String(r.timestamp).slice(0, 16)), name: "Holdout Timestamp", nameLocation: "middle", nameGap: 26 },
+              yAxis: { type: "value", name: "Residual (Δ %)" },
+              series: [
+                {
+                  name: "Observed - Predicted (%)",
+                  type: "bar",
+                  data: pvoTrace.map((r) => {
+                    const err = Number(((r.observed_derating_pct ?? 0) - (r.predicted_derating_pct ?? 0)).toFixed(2));
+                    return { value: err, itemStyle: { color: Math.abs(err) > 20 ? "#B91C1C" : "#0F766E" } };
+                  }),
+                },
+              ],
+            }}
+          />
+
+          {derBoxes.length > 0 && (
+            <EChart
+              title="Daily Derating Distribution Box Plot [Min, Q1, Median, Q3, Max]"
+              subtitle={`Valid observations: ${derStat.metadata?.valid_observations ?? "—"} · Median=${fmtNum(derStat.summary?.median, 2)}% · IQR=${fmtNum(derStat.summary?.iqr, 2)}% · MAD=${fmtNum(derStat.summary?.mad, 2)}%`}
+              footerNote="Quartiles represent daily distribution spread of daytime derating (NOT statistical confidence intervals)."
+              provenance={fc.derived_provenance || "DERIVED"}
+              height={290}
+              option={{
+                tooltip: { trigger: "item" },
+                xAxis: { type: "category", data: derBoxes.map((b) => b.label), axisLabel: { rotate: 28, fontSize: 9 } },
+                yAxis: { type: "value", name: "Derating (%)" },
+                dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+                series: [
+                  {
+                    name: "Daily Derating Box Plot",
+                    type: "boxplot",
+                    itemStyle: { color: "#82C8E5", borderColor: "#0047AB", borderWidth: 1.5 },
+                    data: derBoxes.map((b) => b.box),
+                  },
+                ],
+              }}
+            />
+          )}
         </div>
       )}
 
