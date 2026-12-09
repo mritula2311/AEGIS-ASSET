@@ -724,13 +724,20 @@ def compute_heatmaps(
     step = max(1, len(tbuckets) // 45)
     t_cols = tbuckets[::step]
     inv_time_cells = []
+    fleet_series: dict[str, list[float | None]] = {}
     if metric in w:
         grp = w[w["t_bucket"].isin(t_cols)].groupby(["inverter_id", "t_bucket"], observed=True)[metric].mean() if "inverter_id" in w else w[w["t_bucket"].isin(t_cols)].groupby("t_bucket")[metric].mean()
         for r_i, inv in enumerate(invs):
+            arr_inv: list[float | None] = []
             for c_i, tb in enumerate(t_cols):
                 v = grp.get((inv, tb) if "inverter_id" in w else tb, np.nan)
                 if pd.notna(v):
-                    inv_time_cells.append([c_i, r_i, round(float(v), 3)])
+                    fv = round(float(v), 3)
+                    inv_time_cells.append([c_i, r_i, fv])
+                    arr_inv.append(fv)
+                else:
+                    arr_inv.append(None)
+            fleet_series[str(inv)] = arr_inv
 
     # 8B. Parameter Correlation Heatmap (Pearson or Spearman with sample counts)
     cand_vars = [c for c in [
@@ -781,7 +788,7 @@ def compute_heatmaps(
     return {
         "metric": metric,
         "metric_unit": UNIT_MAP.get(metric, (metric, "", ""))[1],
-        "inverter_time": {"rows": invs, "cols": t_cols, "cells": inv_time_cells},
+        "inverter_time": {"rows": invs, "cols": t_cols, "cells": inv_time_cells, "fleet_series": fleet_series},
         "correlation": {
             "method": cm,
             "variables": cand_vars,

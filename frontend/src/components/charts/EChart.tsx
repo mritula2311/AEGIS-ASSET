@@ -39,20 +39,34 @@ export function EChart({
   const { theme } = useAegisGlobal();
   const [isFullScreen, setIsFullScreen] = useState(false);
 
-  const buildMergedOption = (): echarts.EChartsOption => ({
-    backgroundColor: "transparent",
-    textStyle: { color: theme === "dark" ? "#CBD5E1" : "#1E293B" },
-    grid: { left: 56, right: 42, top: 68, bottom: 44, containLabel: true },
-    tooltip: {
-      trigger: "axis",
-      confine: true,
-      backgroundColor: theme === "dark" ? "#121B28" : "#FFFFFF",
-      borderColor: "#6D8196",
-      textStyle: { color: theme === "dark" ? "#E8F1F8" : "#0F172A", fontSize: 11 },
-    },
-    color: AEGIS_CHART_PALETTE,
-    ...option,
-  });
+  const buildMergedOption = (): echarts.EChartsOption => {
+    const hasSlider = Array.isArray(option.dataZoom) && option.dataZoom.some((dz: any) => dz?.type === "slider");
+    const defaultBottom = hasSlider ? 68 : 48;
+    const baseGrid = { left: 56, right: 38, top: 64, bottom: defaultBottom, containLabel: true };
+    const mergedGrid =
+      option.grid && !Array.isArray(option.grid)
+        ? { ...baseGrid, ...option.grid, bottom: Math.max(defaultBottom, Number((option.grid as any).bottom ?? 0)) }
+        : option.grid || baseGrid;
+    const normalizedDz = Array.isArray(option.dataZoom)
+      ? option.dataZoom.map((dz: any) => (dz?.type === "slider" ? { bottom: 6, ...dz } : dz))
+      : option.dataZoom;
+
+    return {
+      backgroundColor: "transparent",
+      textStyle: { color: theme === "dark" ? "#CBD5E1" : "#1E293B" },
+      tooltip: {
+        trigger: "axis",
+        confine: true,
+        backgroundColor: theme === "dark" ? "#121B28" : "#FFFFFF",
+        borderColor: "#6D8196",
+        textStyle: { color: theme === "dark" ? "#E8F1F8" : "#0F172A", fontSize: 11 },
+      },
+      color: AEGIS_CHART_PALETTE,
+      ...option,
+      grid: mergedGrid,
+      ...(normalizedDz !== undefined ? { dataZoom: normalizedDz } : {}),
+    };
+  };
 
   useEffect(() => {
     if (!divRef.current) return;

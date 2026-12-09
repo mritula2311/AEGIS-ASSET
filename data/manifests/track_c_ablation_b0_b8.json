@@ -8,7 +8,7 @@
     "invalid_model_executions": 0,
     "detection_delay_steps": -1,
     "tool_call_count": 1,
-    "runtime_ms": 0.004,
+    "runtime_ms": 0.002,
     "reproducible": true
   },
   {
@@ -20,7 +20,7 @@
     "invalid_model_executions": 21,
     "detection_delay_steps": 0,
     "tool_call_count": 2,
-    "runtime_ms": 0.003,
+    "runtime_ms": 0.002,
     "reproducible": true
   },
   {
@@ -32,7 +32,7 @@
     "invalid_model_executions": 20,
     "detection_delay_steps": 1,
     "tool_call_count": 2,
-    "runtime_ms": 0.084,
+    "runtime_ms": 0.066,
     "reproducible": true
   },
   {
@@ -56,7 +56,7 @@
     "invalid_model_executions": 0,
     "detection_delay_steps": 0,
     "tool_call_count": 4,
-    "runtime_ms": 0.004,
+    "runtime_ms": 0.003,
     "reproducible": true
   },
   {
@@ -80,7 +80,7 @@
     "invalid_model_executions": 0,
     "detection_delay_steps": 4,
     "tool_call_count": 6,
-    "runtime_ms": 0.003,
+    "runtime_ms": 0.002,
     "reproducible": true
   },
   {
@@ -92,7 +92,7 @@
     "invalid_model_executions": 0,
     "detection_delay_steps": 7,
     "tool_call_count": 7,
-    "runtime_ms": 0.002,
+    "runtime_ms": 0.001,
     "reproducible": true
   },
   {

@@ -146,6 +146,10 @@ export default function ExecutiveOverviewPage() {
   const anom = hub.persistent_anomalies || {};
   const deratingStatSeries = hub.summary_statistics_table?.find((s: any) => s.parameter === "derating_pct") || null;
   const perInv: any[] = perfQ.data?.per_inverter || [];
+  const fleetMap = hm.inverter_time?.fleet_series || {};
+  const fleetTimes: string[] = hm.inverter_time?.cols || [];
+  const fleetInvNames = Object.keys(fleetMap);
+  const sevMap: Record<string, any> = Object.fromEntries((ranks.severity_ranking || []).map((r: any) => [r.inverter_id, r]));
   const dailyGen: any[] = perfQ.data?.daily_generation || [];
   const regimes: any[] = behQ.data?.regimes || [];
   const behScatter: any[] = behQ.data?.scatter_points || [];
@@ -156,8 +160,12 @@ export default function ExecutiveOverviewPage() {
     <div className="space-y-5">
       {/* Dynamic Asset Profile Banner */}
       <SectionHeader
-        title={`Asset Health Overview · ${profile.asset_name || profile.asset_id} (${activeCat})`}
-        subtitle={`Dataset: ${profile.dataset_id} · Site: ${profile.site_name} ${profile.site_coordinates_verified ? "(Verified Coords)" : "(Coords Unavailable — Not Fabricated)"} · Module Status: ${profile.module_status}`}
+        title={
+          activeCat === "PV_INVERTER" && (assetId === "All Assets" || !assetId)
+            ? `PV Inverter Fleet Overview · All Inverters (${perInv.length || fleetInvNames.length || 3} Units)`
+            : `Asset Health Overview · ${profile.asset_name || profile.asset_id} (${activeCat})`
+        }
+        subtitle={`Dataset: ${profile.dataset_id} · Active KPI Scope: ${pvLegacyQ.data?.selected_inverter || profile.asset_id} · Site: ${profile.site_name} ${profile.site_coordinates_verified ? "(Verified Coords)" : "(Coords Unavailable — Not Fabricated)"} · Module Status: ${profile.module_status}`}
         right={
           <div className="flex flex-wrap items-center gap-2">
             <ProvenanceBadge provenance={profile.dataset_id === "synthetic_pv_benchmark" ? "SIMULATED" : "MEASURED"} />
@@ -192,6 +200,110 @@ export default function ExecutiveOverviewPage() {
           />
         ))}
       </div>
+
+      {/* All-Inverters Fleet Cards & Multi-Inverter Side-by-Side Comparison (Always Visible on Overview!) */}
+      {activeCat === "PV_INVERTER" && (
+        <div className="space-y-4">
+          <SectionHeader
+            title={`All PV Inverters Fleet Summary & Comparative Performance (${perInv.length || fleetInvNames.length} Inverters)`}
+            subtitle="Inspect all inverters side-by-side below or open any inverter's Individual Detailed Analysis page"
+            right={
+              <Link href="/fleet" className="rounded border border-[#0047AB]/45 px-2.5 py-1 text-xs font-semibold text-[#0047AB] hover:bg-[#0047AB]/10 dark:border-[#82C8E5]/45 dark:text-[#82C8E5]">
+                Open Full Asset Fleet Registry →
+              </Link>
+            }
+          />
+
+          {hubQ.isLoading || perfQ.isLoading ? (
+            <LoadingPanel label="Loading multi-inverter fleet comparison & severity metrics..." />
+          ) : (
+            <>
+              {perInv.length > 0 && (
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                  {perInv.map((inv: any, idx: number) => {
+                    const sv = sevMap[inv.inverter_id] || {};
+                    return (
+                      <div key={inv.inverter_id} className="aegis-card flex flex-col justify-between gap-2 p-3.5 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="inline-block h-2.5 w-2.5 rounded-full"
+                              style={{ backgroundColor: AEGIS_CHART_PALETTE[idx % AEGIS_CHART_PALETTE.length] }}
+                            />
+                            <span className="font-display text-sm font-bold text-[#0047AB] dark:text-[#82C8E5]">{inv.inverter_id}</span>
+                          </div>
+                          <Badge tone={(sv.provisional_severity_score || 0) >= 35 ? "warn" : "ok"}>
+                            Severity: {sv.provisional_severity_score != null ? `${fmtNum(sv.provisional_severity_score, 1)}/100` : "N/A"}
+                          </Badge>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5 text-[11px] text-[#6D8196] dark:text-[#9EB0C2]">
+                          <div>Mean AC: <strong className="text-slate-900 dark:text-[#E8F1F8]">{fmtNum(inv.mean_ac_kw, 2)} kW</strong></div>
+                          <div>Peak P95: <strong className="text-slate-900 dark:text-[#E8F1F8]">{fmtNum(inv.p95_ac_kw, 2)} kW</strong></div>
+                          <div>Specific Yield: <strong className="text-slate-900 dark:text-[#E8F1F8]">{inv.specific_yield_kw_m2 != null ? `${fmtNum(inv.specific_yield_kw_m2, 4)} kW/m²` : "—"}</strong></div>
+                          <div>Mean Derate: <strong className="text-slate-900 dark:text-[#E8F1F8]">{sv.mean_daytime_derating_pct != null ? `${fmtNum(sv.mean_daytime_derating_pct, 2)}%` : "—"}</strong></div>
+                        </div>
+                        <div className="flex items-center justify-between border-t border-[#6D8196]/20 pt-2">
+                          <span className="text-[10px] text-[#6D8196]">{fmtNum(inv.rows, 0)} intervals · {sv.weight_coverage_pct ?? 100}% weight cov.</span>
+                          <Link
+                            href={`/assets/${encodeURIComponent(inv.inverter_id)}`}
+                            className="rounded bg-[#0047AB] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#00398A]"
+                          >
+                            Detailed Analysis →
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {fleetTimes.length > 0 && fleetInvNames.length > 0 && (
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                  <EChart
+                    title={`All Inverters AC Output Comparison Over Time (${resolution.toUpperCase()})`}
+                    subtitle={`Multi-inverter comparison across ${fleetInvNames.join(", ")} · Mean ${hm.metric || "ac_power_kw"} [${hm.metric_unit || "kW"}] per UTC bucket`}
+                    footerNote="Directly tracks peer divergence across all fleet inverters; sustained gaps below peers indicate unit-specific derating or soiling."
+                    provenance={pvFcQ.data?.historical_provenance || "MEASURED"}
+                    height={300}
+                    option={{
+                      legend: { top: 2, type: "scroll" },
+                      xAxis: { type: "category", data: fleetTimes, name: "UTC Bucket", nameLocation: "middle", nameGap: 26 },
+                      yAxis: { type: "value", name: `${hm.metric || "ac_power_kw"} (${hm.metric_unit || "kW"})` },
+                      dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+                      series: fleetInvNames.map((invName, idx) => ({
+                        name: invName,
+                        type: "line",
+                        showSymbol: false,
+                        itemStyle: { color: AEGIS_CHART_PALETTE[idx % AEGIS_CHART_PALETTE.length] },
+                        lineStyle: { color: AEGIS_CHART_PALETTE[idx % AEGIS_CHART_PALETTE.length], width: 2 },
+                        data: fleetMap[invName],
+                      })),
+                    }}
+                  />
+
+                  <EChart
+                    title="All Inverters Mean vs Peak (P95) Power & Specific Yield"
+                    subtitle="Compares operating utilization and normalized area yield (kW/m²) across all inverters"
+                    footerNote="Specific yield accounts for configured rack aperture area; peer drops highlight unit-level losses."
+                    provenance={pvFcQ.data?.historical_provenance || "MEASURED"}
+                    height={300}
+                    option={{
+                      legend: { top: 2 },
+                      xAxis: { type: "category", data: perInv.map((r) => r.inverter_id), name: "Inverter ID", nameLocation: "middle", nameGap: 24 },
+                      yAxis: [{ type: "value", name: "Power (kW)" }, { type: "value", name: "Specific Yield (kW/m²)" }],
+                      series: [
+                        { name: "Mean AC Power (kW)", type: "bar", itemStyle: { color: "#0047AB" }, data: perInv.map((r) => r.mean_ac_kw) },
+                        { name: "Peak P95 Power (kW)", type: "bar", itemStyle: { color: "#0F766E" }, data: perInv.map((r) => r.p95_ac_kw) },
+                        { name: "Specific Yield (kW/m²)", type: "line", yAxisIndex: 1, itemStyle: { color: "#D97706" }, lineStyle: { color: "#D97706", width: 2.2 }, data: perInv.map((r) => r.specific_yield_kw_m2) },
+                      ],
+                    }}
+                  />
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       {/* Asset-Specific Engineering Graphs */}
       {activeCat === "PV_INVERTER" && (
@@ -653,6 +765,10 @@ export default function ExecutiveOverviewPage() {
               ))}
             </div>
 
+            {hubQ.isLoading || perfQ.isLoading ? (
+              <LoadingPanel label="Loading multi-resolution fleet rankings, IQR bands & heatmaps..." />
+            ) : (
+            <>
             {ovExtTab === "fleet_rankings" && (
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <EChart
@@ -902,7 +1018,7 @@ export default function ExecutiveOverviewPage() {
                   />
                 )}
 
-                {dailyGen.length > 0 && (
+                    {dailyGen.slice(-60).length > 0 && (
                   <EChart
                     title="Daily Energy Generation Across Fleet (kWh)"
                     subtitle="Latest 60 inverter-day integrated active energy totals"
@@ -917,6 +1033,8 @@ export default function ExecutiveOverviewPage() {
                   />
                 )}
               </div>
+            )}
+            </>
             )}
           </div>
         </div>
