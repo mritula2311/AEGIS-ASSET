@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { AEGIS_CHART_PALETTE, EChart } from "@/components/charts/EChart";
+import { SlopeEfficiencyAndDriverGrid } from "@/components/charts/SlopeAndDriverCharts";
 import {
   BoxplotChart,
   HeatmapChart,
@@ -522,6 +523,8 @@ export default function AssetDetailPage() {
                     ))}
                   </div>
                 )}
+
+                <SlopeEfficiencyAndDriverGrid ranks={ranks} simRanks={simHubQ.data?.rankings} titlePrefix={asset.id} />
 
                 <DataTable
                   data={hub.summary_statistics_table || []}

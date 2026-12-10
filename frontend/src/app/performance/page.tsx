@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { useAegisGlobal } from "@/lib/store";
 import { AEGIS_CHART_PALETTE, EChart } from "@/components/charts/EChart";
+import { SlopeEfficiencyAndDriverGrid } from "@/components/charts/SlopeAndDriverCharts";
 import {
   BoxplotChart,
   HeatmapChart,
@@ -633,6 +634,8 @@ export default function PerformanceAnalyticsPage() {
                   />
                 )}
               </div>
+
+              <SlopeEfficiencyAndDriverGrid ranks={ranks} simRanks={simHub.rankings} titlePrefix="Fleet Performance" />
 
               <DataTable
                 data={ranks.severity_ranking || []}

@@ -4,34 +4,35 @@ cachedir: .pytest_cache
 hypothesis profile 'default' -> database=DirectoryBasedExampleDatabase(WindowsPath('D:/INTERNSHIP L&T/PV_Sentinel_Agentic_AI_Prototype/aegis_asset_intelligence/.hypothesis/examples'))
 rootdir: D:\INTERNSHIP L&T\PV_Sentinel_Agentic_AI_Prototype\aegis_asset_intelligence
 plugins: anyio-4.16.0, hypothesis-6.112.1, langsmith-0.16.9
-collecting ... collected 28 items
+collecting ... collected 29 items
 
 tests/test_aegis_platform.py::test_dynamic_inventory_classification_handles_singular_and_plural PASSED [  3%]
-tests/test_aegis_platform.py::test_zenodo_raw_checksums_and_processed_alignment PASSED [  7%]
+tests/test_aegis_platform.py::test_zenodo_raw_checksums_and_processed_alignment PASSED [  6%]
 tests/test_aegis_platform.py::test_engineering_calculations_cusum_ewma_and_safety_blocks PASSED [ 10%]
-tests/test_aegis_platform.py::test_multi_asset_module_isolation PASSED   [ 14%]
+tests/test_aegis_platform.py::test_multi_asset_module_isolation PASSED   [ 13%]
 tests/test_aegis_platform.py::test_aegmo_applicability_and_voi PASSED    [ 17%]
-tests/test_aegis_platform.py::test_leakage_audit_dl_sequences_and_model_cards PASSED [ 21%]
-tests/test_aegis_platform.py::test_track_c_ablation_b0_to_b8 PASSED      [ 25%]
-tests/test_aegis_platform.py::test_langgraph_supervisor_retry_lifecycle_and_reports PASSED [ 28%]
-tests/test_aegis_platform.py::test_fastapi_enterprise_endpoints_and_no_streamlit PASSED [ 32%]
-tests/test_aegis_platform.py::test_derating_efficiency_thermal_discrimination_and_approval_scope PASSED [ 35%]
-tests/test_multi_asset_engines.py::test_eol_warranty_separation_and_parameter_registry PASSED [ 39%]
-tests/test_multi_asset_engines.py::test_pv_inverter_losses_rc_bayerer_and_capacitor_gates PASSED [ 42%]
-tests/test_multi_asset_engines.py::test_transformer_iec60076_7_and_oil_only_rul_abstention PASSED [ 46%]
-tests/test_multi_asset_engines.py::test_bess_chemistry_isolation_coulomb_ecm_and_pf_rul PASSED [ 50%]
-tests/test_multi_asset_engines.py::test_capability_derating_and_cpdu_evidence_gate PASSED [ 53%]
-tests/test_multi_asset_engines.py::test_10_role_16_state_orchestrator_on_transformer_and_bess PASSED [ 57%]
-tests/test_multi_asset_engines.py::test_knowledge_graph_pq_derating_health_agg_and_ai_architectures PASSED [ 60%]
-tests/test_advanced_analytics.py::test_time_resolution_aggregations_no_silent_interpolation PASSED [ 64%]
-tests/test_advanced_analytics.py::test_elapsed_time_ols_slope_and_low_sample_warning PASSED [ 67%]
-tests/test_advanced_analytics.py::test_summary_distribution_iqr_and_mad PASSED [ 71%]
-tests/test_advanced_analytics.py::test_electrical_apparent_power_and_missing_withholding PASSED [ 75%]
-tests/test_advanced_analytics.py::test_thermal_and_efficiency_strict_withholding_vs_simulated_tag PASSED [ 78%]
-tests/test_advanced_analytics.py::test_heatmaps_and_unit_grouped_rankings PASSED [ 82%]
-tests/test_advanced_analytics.py::test_eight_class_persistent_anomaly_taxonomy PASSED [ 85%]
+tests/test_aegis_platform.py::test_leakage_audit_dl_sequences_and_model_cards PASSED [ 20%]
+tests/test_aegis_platform.py::test_track_c_ablation_b0_to_b8 PASSED      [ 24%]
+tests/test_aegis_platform.py::test_langgraph_supervisor_retry_lifecycle_and_reports PASSED [ 27%]
+tests/test_aegis_platform.py::test_fastapi_enterprise_endpoints_and_no_streamlit PASSED [ 31%]
+tests/test_aegis_platform.py::test_derating_efficiency_thermal_discrimination_and_approval_scope PASSED [ 34%]
+tests/test_multi_asset_engines.py::test_eol_warranty_separation_and_parameter_registry PASSED [ 37%]
+tests/test_multi_asset_engines.py::test_pv_inverter_losses_rc_bayerer_and_capacitor_gates PASSED [ 41%]
+tests/test_multi_asset_engines.py::test_transformer_iec60076_7_and_oil_only_rul_abstention PASSED [ 44%]
+tests/test_multi_asset_engines.py::test_bess_chemistry_isolation_coulomb_ecm_and_pf_rul PASSED [ 48%]
+tests/test_multi_asset_engines.py::test_capability_derating_and_cpdu_evidence_gate PASSED [ 51%]
+tests/test_multi_asset_engines.py::test_10_role_16_state_orchestrator_on_transformer_and_bess PASSED [ 55%]
+tests/test_multi_asset_engines.py::test_knowledge_graph_pq_derating_health_agg_and_ai_architectures PASSED [ 58%]
+tests/test_advanced_analytics.py::test_time_resolution_aggregations_no_silent_interpolation PASSED [ 62%]
+tests/test_advanced_analytics.py::test_elapsed_time_ols_slope_and_low_sample_warning PASSED [ 65%]
+tests/test_advanced_analytics.py::test_summary_distribution_iqr_and_mad PASSED [ 68%]
+tests/test_advanced_analytics.py::test_electrical_apparent_power_and_missing_withholding PASSED [ 72%]
+tests/test_advanced_analytics.py::test_thermal_and_efficiency_strict_withholding_vs_simulated_tag PASSED [ 75%]
+tests/test_advanced_analytics.py::test_heatmaps_and_unit_grouped_rankings PASSED [ 79%]
+tests/test_advanced_analytics.py::test_eight_class_persistent_anomaly_taxonomy PASSED [ 82%]
+tests/test_advanced_analytics.py::test_sorted_slope_over_avg_efficiency_and_four_driver_effects PASSED [ 86%]
 backend/tests/test_api_v1.py::test_api_all_read_endpoints_and_no_fabricated_coords PASSED [ 89%]
-backend/tests/test_api_v1.py::test_rbac_auth_prediction_and_isolated_module_rejection PASSED [ 92%]
+backend/tests/test_api_v1.py::test_rbac_auth_prediction_and_isolated_module_rejection PASSED [ 93%]
 backend/tests/test_api_v1.py::test_filesystem_path_redaction_in_api_responses PASSED [ 96%]
 backend/tests/test_api_v1.py::test_p0_hardening_corrupt_artifact_deprecated_block_and_fk_enforced PASSED [100%]
 
@@ -41,4 +42,4 @@ C:\Users\MRITULA SHANKAR\AppData\Local\Programs\Python\Python312\Lib\site-packag
     _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================= 28 passed, 1 warning in 29.04s ========================
+================== 29 passed, 1 warning in 65.71s (0:01:05) ===================

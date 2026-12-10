@@ -204,3 +204,50 @@ def test_eight_class_persistent_anomaly_taxonomy() -> None:
     hub = compute_analytics_hub_bundle(df, dataset_id="synthetic_pv_benchmark", is_synthetic=True)
     assert "summary_statistics_table" in hub
     assert "persistent_anomalies" in hub
+
+
+def test_sorted_slope_over_avg_efficiency_and_four_driver_effects() -> None:
+    df_syn = _make_synthetic_frame(n_hours=96, include_thermal_dc=True)
+    # Supply explicit aperture configuration & temperature-dependent efficiency / PF variation
+    # (consistent with real physical measurements where Q and efficiency vary with thermal load)
+    t_idx = np.arange(len(df_syn), dtype=float)
+    df_syn["rack_area_m2"] = 320.0
+    df_syn["power_factor"] = 0.985 + 0.008 * np.cos(t_idx * 0.25)
+    eta_phys = np.clip(0.978 - 0.0007 * np.maximum(0.0, df_syn["junction_temp_c"] - 35.0), 0.88, 0.985)
+    df_syn["dc_power_kw"] = df_syn["ac_power_kw"] / eta_phys
+
+    rankings = compute_horizontal_rankings(
+        df_syn,
+        dataset_id="synthetic_pv_benchmark",
+        cfg={"rack_area_m2": 320.0, "tj_max_c": 115.0},
+        dq_events_count=1,
+        is_synthetic=True,
+    )
+
+    norm_rows = rankings["normalized_slope_ratio_ranking"]
+    assert len(norm_rows) > 0
+    for row in norm_rows:
+        assert row["avg_efficiency_pct"] is not None
+        assert row["slope_over_avg_eff"] == pytest.approx(row["slope"] / row["avg_efficiency_pct"], abs=1e-5)
+
+    # Verify descending absolute magnitude sort order
+    mags = [abs(r["slope_over_avg_eff"]) for r in norm_rows]
+    assert mags == sorted(mags, reverse=True)
+
+    # Verify all 4 requested physical drivers are analyzed cleanly across all targets
+    for tgt in ("derating_pct", "efficiency_pct", "power_loss_kw"):
+        eff_drv = rankings["driver_effects"]["by_target"][tgt]
+        driver_names = [e["driver"] for e in eff_drv]
+        assert set(["ac_power_kw", "reactive_power_kvar", "ambient_temp_c", "junction_temp_c"]) == set(driver_names)
+        assert all(e["supported"] is True for e in eff_drv)
+
+    # Verify strict withholding when Q / Tj / eff absent
+    df_pub = _make_synthetic_frame(n_hours=96, include_thermal_dc=False)
+    df_pub["rack_area_m2"] = 320.0
+    r_pub = compute_horizontal_rankings(df_pub, dataset_id="zenodo_17775544", cfg={"rack_area_m2": 320.0}, is_synthetic=False)
+    assert all(r["slope_over_avg_eff"] is None for r in r_pub["normalized_slope_ratio_ranking"])
+    pub_drv = {e["driver"]: e for e in r_pub["driver_effects"]["by_target"]["derating_pct"]}
+    assert pub_drv["ac_power_kw"]["supported"] is True
+    assert pub_drv["ambient_temp_c"]["supported"] is True
+    assert pub_drv["reactive_power_kvar"]["supported"] is False
+    assert pub_drv["junction_temp_c"]["supported"] is False

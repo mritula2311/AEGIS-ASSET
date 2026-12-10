@@ -801,6 +801,121 @@ def compute_heatmaps(
     }
 
 
+def compute_driver_effects(df: pd.DataFrame, is_synthetic: bool = False) -> dict[str, Any]:
+    """Quantify standardized OLS effect (beta), Pearson r & marginal sensitivity of 4 key physical drivers:
+    1. Active Power (ac_power_kw)
+    2. Reactive Power (reactive_power_kvar)
+    3. Site / Ambient Temp (ambient_temp_c)
+    4. IGBT Junction Temp (junction_temp_c)
+    against Derating %, Conversion Efficiency %, and Power Loss (kW).
+    """
+    w = _enrich_derived_columns(df)
+    drivers = [
+        ("ac_power_kw", "Active Power P", "kW"),
+        ("reactive_power_kvar", "Reactive Power Q", "kVAR"),
+        ("ambient_temp_c", "Site / Ambient Temp Ta", "°C"),
+        ("junction_temp_c", "IGBT Junction Temp Tj", "°C"),
+    ]
+    targets = [
+        ("derating_pct", "Derating (%)"),
+        ("efficiency_pct", "Conversion Efficiency (%)"),
+        ("power_loss_kw", "Power Loss (kW)"),
+    ]
+
+    effects: list[dict[str, Any]] = []
+    for t_col, t_label in targets:
+        if t_col not in w or w[t_col].notna().sum() < 20:
+            for d_col, d_label, d_unit in drivers:
+                effects.append({
+                    "target": t_col,
+                    "target_label": t_label,
+                    "driver": d_col,
+                    "driver_label": d_label,
+                    "driver_unit": d_unit,
+                    "supported": False,
+                    "reason": f"Target `{t_col}` unavailable in this dataset.",
+                })
+            continue
+
+        # Build standardized multivariate OLS coefficients across available drivers
+        avail_d = [d_col for d_col, _, _ in drivers if d_col in w and w[d_col].notna().sum() >= 20]
+        beta_map: dict[str, float] = {}
+        if avail_d:
+            sub_mv = w[avail_d + [t_col]].dropna()
+            if len(sub_mv) >= 25 and float(sub_mv[t_col].std()) > 1e-9:
+                X = sub_mv[avail_d].to_numpy(dtype=float)
+                y = sub_mv[t_col].to_numpy(dtype=float)
+                x_std = np.std(X, axis=0)
+                keep = x_std > 1e-9
+                if np.any(keep):
+                    Xk = (X[:, keep] - np.mean(X[:, keep], axis=0)) / x_std[keep]
+                    yk = (y - np.mean(y)) / max(float(np.std(y)), 1e-9)
+                    coefs, *_ = np.linalg.lstsq(Xk, yk, rcond=None)
+                    for col_name, b_val in zip([c for c, k in zip(avail_d, keep) if k], coefs):
+                        beta_map[col_name] = round(float(b_val), 4)
+
+        for d_col, d_label, d_unit in drivers:
+            if d_col not in w or w[d_col].notna().sum() < 20:
+                effects.append({
+                    "target": t_col,
+                    "target_label": t_label,
+                    "driver": d_col,
+                    "driver_label": d_label,
+                    "driver_unit": d_unit,
+                    "supported": False,
+                    "reason": f"Required signal `{d_col}` absent in this dataset.",
+                })
+                continue
+            pair = w[[d_col, t_col]].dropna()
+            if len(pair) < 20 or float(pair[d_col].std()) <= 1e-9 or float(pair[t_col].std()) <= 1e-9:
+                effects.append({
+                    "target": t_col,
+                    "target_label": t_label,
+                    "driver": d_col,
+                    "driver_label": d_label,
+                    "driver_unit": d_unit,
+                    "supported": False,
+                    "reason": "Insufficient paired variance.",
+                })
+                continue
+            xv = pair[d_col].to_numpy(dtype=float)
+            yv = pair[t_col].to_numpy(dtype=float)
+            r_val, p_val = stats.pearsonr(xv, yv)
+            slope_dy_dx = float(stats.linregress(xv, yv).slope)
+            beta_val = beta_map.get(d_col, round(float(r_val), 4))
+            effects.append({
+                "target": t_col,
+                "target_label": t_label,
+                "driver": d_col,
+                "driver_label": d_label,
+                "driver_unit": d_unit,
+                "supported": True,
+                "sample_count": int(len(pair)),
+                "pearson_r": round(float(r_val), 4),
+                "p_value": round(float(p_val), 5),
+                "standardized_beta": beta_val,
+                "abs_effect": round(abs(beta_val), 4),
+                "marginal_sensitivity": round(slope_dy_dx, 4),
+                "direction": "INCREASING" if beta_val > 0.02 else ("DECREASING" if beta_val < -0.02 else "NEUTRAL"),
+                "provenance": "SIMULATED" if is_synthetic else ("DERIVED" if t_col != "ac_power_kw" else "MEASURED"),
+            })
+
+    # Pre-sorted driver impact ranking per target (sorted descending by |standardized_beta|)
+    by_target: dict[str, list[dict[str, Any]]] = {}
+    for t_col, _ in targets:
+        rows_t = [e for e in effects if e["target"] == t_col]
+        rows_t.sort(key=lambda r: (0 if r["supported"] else 1, -abs(r.get("standardized_beta") or 0.0)))
+        by_target[t_col] = rows_t
+
+    return {
+        "effects": effects,
+        "by_target": by_target,
+        "drivers_tested": [d[0] for d in drivers],
+        "method": "Standardized Multivariate OLS (beta) + Pearson r + Bivariate dY/dX Marginal Sensitivity",
+        "caution": "Empirical driver effects show statistical sensitivity across operating states; physical root-cause confirmation requires controlled boundary measurements.",
+    }
+
+
 def compute_horizontal_rankings(
     df: pd.DataFrame,
     dataset_id: str,
@@ -808,7 +923,9 @@ def compute_horizontal_rankings(
     dq_events_count: int = 0,
     is_synthetic: bool = False,
 ) -> dict[str, Any]:
-    """Section 7 Horizontal Bars: Provisional Severity Ranking (formula exposed) & Unit-Grouped Trend Slopes."""
+    """Section 7 Horizontal Bars: Provisional Severity Ranking, Unit-Grouped Trend Slopes,
+    Sorted Slope / Avg Efficiency Ranking & 4-Driver Effects.
+    """
     w = _enrich_derived_columns(df, cfg=cfg)
     policy = get_threshold_policy()
     invs = sorted(w["inverter_id"].dropna().unique().tolist()) if "inverter_id" in w else ["Asset"]
@@ -817,12 +934,15 @@ def compute_horizontal_rankings(
     base_weights = {"derating_norm": 0.30, "efficiency_drop_norm": 0.20, "anomaly_norm": 0.20, "dq_deficit_norm": 0.15, "thermal_norm": 0.15}
     sev_rows = []
     slope_groups: dict[str, list[dict[str, Any]]] = {"kW/day": [], "%/day": [], "°C/day": [], "kVAR/day": []}
+    norm_slope_rows: list[dict[str, Any]] = []
+    enriched_frames: list[pd.DataFrame] = []
 
     for inv in invs:
         sub = w[w["inverter_id"] == inv].copy() if "inverter_id" in w else w.copy()
         der = analyze_inverter_derating(sub, asset_config=cfg or {}, dataset_id=dataset_id, policy=policy)
         eff = compute_efficiency_analysis(sub, derating_frame=der.get("frame"), dataset_id=dataset_id, policy=policy)
         frame = der.get("frame") if der.get("frame") is not None else sub
+        enriched_frames.append(frame)
 
         # Indicators normalized cleanly to [0, 100] screening scale
         norms: dict[str, float | None] = {
@@ -844,10 +964,13 @@ def compute_horizontal_rankings(
         score = sum(norms[k] * (wt / w_sum) for k, wt in avail_w.items()) if w_sum > 0 else None
         missing_ind = [k for k, v in norms.items() if v is None]
 
+        avg_eff_val = _sf(eff.get("average_efficiency_pct"), 3) if eff.get("supported") else None
+
         sev_rows.append({
             "inverter_id": inv,
             "provisional_severity_score": round(score, 2) if score is not None else None,
             "mean_daytime_derating_pct": der.get("mean_daytime_derating_pct"),
+            "average_efficiency_pct": avg_eff_val,
             "efficiency_deviation_pct": eff.get("efficiency_deviation_pct"),
             "missing_indicators": missing_ind,
             "weight_coverage_pct": round(100.0 * w_sum, 1),
@@ -856,6 +979,7 @@ def compute_horizontal_rankings(
         })
 
         # Elapsed-time trend slopes per inverter grouped STRICTLY by compatible physical units
+        # Plus Sorted Slope / Avg Efficiency & Baseline-Normalized Slopes
         for p, grp_unit in [
             ("ac_power_kw", "kW/day"),
             ("reactive_power_kvar", "kVAR/day"),
@@ -868,18 +992,36 @@ def compute_horizontal_rankings(
             if p in frame and frame[p].notna().sum() >= 12 and "timestamp" in frame:
                 tr = compute_elapsed_time_trend(frame["timestamp"], frame[p], param_name=p)
                 if tr.get("supported"):
-                    slope_groups[grp_unit].append({
+                    slope_val = float(tr["slope_per_day"])
+                    mean_val = float(pd.to_numeric(frame[p], errors="coerce").dropna().mean())
+                    norm_pct_day = round((slope_val / max(abs(mean_val), 1e-3)) * 100.0, 4)
+                    slope_over_eff = round(slope_val / avg_eff_val, 6) if (avg_eff_val and avg_eff_val > 1.0) else None
+                    row_sl = {
                         "inverter_id": inv,
                         "parameter": p,
                         "display_name": UNIT_MAP.get(p, (p,))[0],
-                        "slope": tr["slope_per_day"],
+                        "label": f"{inv} · {UNIT_MAP.get(p, (p,))[0]}",
+                        "slope": slope_val,
                         "slope_unit": grp_unit,
+                        "mean_value": round(mean_val, 3),
+                        "avg_efficiency_pct": avg_eff_val,
+                        "slope_over_avg_eff": slope_over_eff,
+                        "normalized_slope_pct_per_day": norm_pct_day,
                         "direction": tr["trend_direction"],
                         "elapsed_days": tr["elapsed_days"],
                         "sample_count": tr["sample_count"],
-                    })
+                    }
+                    slope_groups[grp_unit].append(row_sl)
+                    norm_slope_rows.append(row_sl)
 
     sev_rows.sort(key=lambda r: -(r["provisional_severity_score"] or -1.0))
+    norm_slope_rows.sort(
+        key=lambda x: -(abs(x["slope_over_avg_eff"]) if x["slope_over_avg_eff"] is not None else abs(x["normalized_slope_pct_per_day"]))
+    )
+
+    driver_df = pd.concat(enriched_frames, ignore_index=True) if enriched_frames else w
+    driver_effects = compute_driver_effects(driver_df, is_synthetic=is_synthetic)
+
     return {
         "severity_ranking": sev_rows,
         "severity_methodology": {
@@ -891,6 +1033,8 @@ def compute_horizontal_rankings(
             "provenance": "SIMULATED" if is_synthetic else "DERIVED",
         },
         "trend_slopes_by_unit": {u: sorted(rows, key=lambda x: -abs(x["slope"])) for u, rows in slope_groups.items() if rows},
+        "normalized_slope_ratio_ranking": norm_slope_rows,
+        "driver_effects": driver_effects,
     }
 
 

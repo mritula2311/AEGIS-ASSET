@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/api";
 import { useAegisGlobal } from "@/lib/store";
 import { fmtNum } from "@/lib/utils";
 import { AEGIS_CHART_PALETTE, EChart } from "@/components/charts/EChart";
+import { SlopeEfficiencyAndDriverGrid } from "@/components/charts/SlopeAndDriverCharts";
 import {
   BoxplotChart,
   HeatmapChart,
@@ -108,6 +109,15 @@ export default function ExecutiveOverviewPage() {
   const simThQ = useQuery({
     queryKey: ["ov-sim-th-preview"],
     queryFn: () => apiFetch("/api/v1/analytics/thermal?dataset_id=synthetic_pv_benchmark"),
+    enabled: (assetCategory === "ALL" || assetCategory === "PV_INVERTER") && datasetId !== "synthetic_pv_benchmark",
+  });
+
+  const simHubQ = useQuery({
+    queryKey: ["ov-sim-hub-preview", resolution, corrMethod],
+    queryFn: () =>
+      apiFetch(
+        `/api/v1/v4/analytics-hub?dataset_id=synthetic_pv_benchmark${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}&resolution=${resolution}&corr_method=${corrMethod}`
+      ),
     enabled: (assetCategory === "ALL" || assetCategory === "PV_INVERTER") && datasetId !== "synthetic_pv_benchmark",
   });
 
@@ -925,6 +935,10 @@ export default function ExecutiveOverviewPage() {
                     }}
                   />
                 ))}
+
+                <div className="xl:col-span-2">
+                  <SlopeEfficiencyAndDriverGrid ranks={ranks} simRanks={simHubQ.data?.rankings} titlePrefix="Fleet" />
+                </div>
               </div>
             )}
 
