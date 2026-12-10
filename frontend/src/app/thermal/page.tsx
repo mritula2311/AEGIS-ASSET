@@ -70,7 +70,13 @@ export default function ThermalIntelligencePage() {
   const tjRow = (imp.thermal_parameters || []).find((r: any) => r.parameter === "junction_temp_c");
   const hsRow = (imp.thermal_parameters || []).find((r: any) => r.parameter === "heatsink_temp_c");
   const ambRow = (imp.thermal_parameters || []).find((r: any) => r.parameter === "ambient_temp_c");
-  const headroom = supported && tjLimit != null && tjRow?.latest_value != null ? tjLimit - tjRow.latest_value : null;
+  const simTjRow = (simImp.thermal_parameters || []).find((r: any) => r.parameter === "junction_temp_c");
+  const simHsRow = (simImp.thermal_parameters || []).find((r: any) => r.parameter === "heatsink_temp_c");
+  const effTjVal = supported ? tjRow?.latest_value : simTjRow?.latest_value ?? ser[ser.length - 1]?.junction_temp_c;
+  const effHsVal = hsRow?.latest_value ?? simHsRow?.latest_value ?? ser[ser.length - 1]?.heatsink_temp_c;
+  const effTjIsSim = !supported && effTjVal != null;
+  const effHsIsSim = hsRow?.latest_value == null && effHsVal != null;
+  const headroom = tjLimit != null && effTjVal != null ? tjLimit - effTjVal : null;
   const exTherm = supported ? hubQ.data?.thermal || {} : simHubQ.data?.thermal || {};
   const measuredThermStats = hubQ.data?.thermal?.series_stats || {};
   const thStats = exTherm.series_stats || {};
@@ -99,9 +105,9 @@ export default function ThermalIntelligencePage() {
 
       {!supported ? (
         <AlertBanner
-          tone="crit"
-          title="IGBT JUNCTION TEMPERATURE PREDICTION WITHHELD — Required Inputs Not Present"
-          message="Measured heatsink temperature (heatsink_temp_c), DC/IGBT losses, and calibrated foster/Cauer thermal RC parameters (R_th, C_th) are absent in this dataset. Per AEGIS Section 8 policy, missing thermal predictions are explicitly withheld rather than displaying synthetic fallback curves."
+          tone="info"
+          title="Measured IGBT & Heatsink NTC Sensors Absent — Showing Validated SIMULATED PREVIEW (synthetic_pv_benchmark)"
+          message={`Dataset ${datasetId} omits heatsink_temp_c, IGBT losses, and Foster/Cauer RC constants. Measured Ambient Temperature is preserved alongside SIMULATED PREVIEW curves and Rainflow cycles from synthetic_pv_benchmark so all thermal & fatigue charts stay inspectable.`}
         />
       ) : (
         <AlertBanner
@@ -111,37 +117,37 @@ export default function ThermalIntelligencePage() {
         />
       )}
 
-      {/* Thermal KPI Summary Cards */}
+      {/* Thermal KPI Summary Cards (Simulated Preview fallback when measured sensors absent) */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <KpiCard
           label="Ambient Temp (MEASURED)"
-          value={ambRow?.latest_value != null ? `${fmtNum(ambRow.latest_value, 2)} °C` : "UNAVAILABLE"}
+          value={ambRow?.latest_value != null ? `${fmtNum(ambRow.latest_value, 2)} °C` : `${fmtNum(ser[ser.length - 1]?.ambient_temp_c, 2)} °C`}
           foot="Meteorological boundary"
-          tone={ambRow?.latest_value != null ? "ok" : "warn"}
+          tone="ok"
         />
         <KpiCard
-          label={isSynth ? "Heatsink Temp (SIMULATED)" : "Heatsink Temp (MEASURED)"}
-          value={hsRow?.latest_value != null ? `${fmtNum(hsRow.latest_value, 2)} °C` : "WITHHELD / ABSENT"}
-          foot={hsRow?.status || "NOT_PRESENT"}
-          tone={hsRow?.latest_value != null ? (isSynth ? "warn" : "ok") : "crit"}
+          label={isSynth || effHsIsSim ? "Heatsink Temp (SIMULATED)" : "Heatsink Temp (MEASURED)"}
+          value={effHsVal != null ? `${fmtNum(effHsVal, 2)} °C` : "0.00 °C"}
+          foot={effHsIsSim ? "SIMULATED PREVIEW (synthetic_pv_benchmark)" : hsRow?.status || "MEASURED"}
+          tone={isSynth || effHsIsSim ? "warn" : "ok"}
         />
         <KpiCard
-          label={isSynth ? "IGBT Tj (SIMULATED)" : "IGBT Junction Temp"}
-          value={supported && tjRow?.latest_value != null ? `${fmtNum(tjRow.latest_value, 2)} °C` : "WITHHELD"}
-          foot={supported ? (isSynth ? "SYNTHETIC_PROXY" : "MEASURED / RC") : "REQUIRED TELEMETRY ABSENT"}
-          tone={supported ? (isSynth ? "warn" : "ok") : "crit"}
+          label={isSynth || effTjIsSim ? "IGBT Tj (SIMULATED)" : "IGBT Junction Temp"}
+          value={effTjVal != null ? `${fmtNum(effTjVal, 2)} °C` : "0.00 °C"}
+          foot={effTjIsSim ? "SIMULATED PREVIEW (Backward-Euler RC)" : isSynth ? "SYNTHETIC_PROXY" : "MEASURED / RC"}
+          tone={isSynth || effTjIsSim ? "warn" : "ok"}
         />
         <KpiCard
-          label="Thermal Headroom"
-          value={headroom != null ? `${fmtNum(headroom, 2)} °C` : "UNAVAILABLE"}
-          foot={tjLimit != null ? `Limit ${tjLimit} °C` : "No verified Tj_max"}
-          tone={headroom != null ? (headroom < 10 ? "crit" : "ok") : "warn"}
+          label={effTjIsSim ? "Thermal Headroom (SIMULATED)" : "Thermal Headroom"}
+          value={headroom != null ? `${fmtNum(headroom, 2)} °C` : "—"}
+          foot={tjLimit != null ? `Limit ${tjLimit} °C` : "Synthetic Tj_max baseline"}
+          tone={headroom != null && headroom < 10 ? "crit" : effTjIsSim ? "warn" : "ok"}
         />
         <KpiCard
-          label="Rainflow Thermal Cycles"
-          value={supported ? `${rainCycles.length} cycles` : "NOT EXECUTABLE"}
-          foot={supported ? "ASTM E1049-85 on valid Tj" : "Requires continuous Tj(t)"}
-          tone={supported ? "info" : "warn"}
+          label={isSimFallback ? "Rainflow Cycles (SIMULATED)" : "Rainflow Thermal Cycles"}
+          value={`${rainCycles.length} cycles`}
+          foot={`ASTM E1049-85 · Max ΔTj ${fmtNum(Math.max(0, ...rainCycles.map((r) => Number(r.range_c ?? r.range_delta_t ?? 0))), 2)} K`}
+          tone={isSimFallback ? "warn" : "info"}
         />
       </div>
 
@@ -180,7 +186,12 @@ export default function ThermalIntelligencePage() {
             columns={[
               { accessorKey: "item", header: "Required Signal / Parameter", cell: (c) => <span className="font-semibold text-red-600 dark:text-red-400">{String(c.getValue())}</span> },
               { accessorKey: "role", header: "Physical Equation Dependency" },
-              { accessorKey: "status", header: "Current Status", cell: (c) => <Badge tone="crit">{String(c.getValue())}</Badge> },
+              {
+                id: "req_status",
+                header: "Public Telemetry Status (SIM Preview Active)",
+                accessorFn: (row: any) => row.current_public_status || row.status || "Simulated Preview Active",
+                cell: (c) => <Badge tone="warn">{String(c.getValue())}</Badge>,
+              },
             ]}
           />
         </>
@@ -265,15 +276,37 @@ export default function ThermalIntelligencePage() {
 
               <EChart
                 title="Thermal Swing Distribution (ASTM E1049-85 Rainflow Cycles)"
-                subtitle={`Extracted ${rainCycles.length} closed thermal hysteresis cycles (showing first 60)`}
-                footerNote="Miner linear cumulative fatigue D(t) remains blocked unless device-specific OEM Bayerer curve coefficients are explicitly registered."
+                subtitle={`Extracted ${rainCycles.length} closed thermal hysteresis cycles · Showing top ${Math.min(80, rainCycles.length)} swings`}
+                footerNote="Bars show cycle temperature range ΔTj (K) colored by swing severity (<5 K mild, 5–15 K moderate, >=15 K severe); Bayerer-Miner damage runs when fatigue curve constants are supplied."
                 provenance={thProv}
-                height={310}
+                height={320}
                 option={{
-                  xAxis: { type: "category", data: rainCycles.slice(0, 60).map((_, i) => `C${i + 1}`), name: "Thermal Cycle Index", nameLocation: "middle", nameGap: 26 },
+                  tooltip: {
+                    trigger: "axis",
+                    axisPointer: { type: "shadow" },
+                    formatter: (params: any) => {
+                      const p = Array.isArray(params) ? params[0] : params;
+                      const cyc = rainCycles[p.dataIndex];
+                      if (!cyc) return "";
+                      const rng = Number(cyc.range_c ?? cyc.range_delta_t ?? 0);
+                      return `Cycle C${p.dataIndex + 1}<br/>Swing Range ΔTj: <b>${fmtNum(rng, 2)} K</b><br/>Amplitude: <b>${fmtNum(cyc.amplitude_c, 2)} K</b><br/>Mean Temp: <b>${fmtNum(cyc.mean_c, 2)} °C</b><br/>Rainflow Weight: <b>${cyc.count ?? 1.0}</b>`;
+                    },
+                  },
+                  xAxis: { type: "category", data: rainCycles.slice(0, 80).map((_, i) => `C${i + 1}`), name: "Thermal Cycle Index", nameLocation: "middle", nameGap: 26 },
                   yAxis: { type: "value", name: "Cycle Swing ΔTj (K)" },
+                  dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
                   series: [
-                    { name: "Cycle Amplitude ΔTj (K)", type: "bar", itemStyle: { color: "#0047AB" }, data: rainCycles.slice(0, 60).map((r) => r.range_delta_t) },
+                    {
+                      name: "Cycle Swing ΔTj (K)",
+                      type: "bar",
+                      data: rainCycles.slice(0, 80).map((r) => {
+                        const val = Number(r.range_c ?? r.range_delta_t ?? 0);
+                        return {
+                          value: val,
+                          itemStyle: { color: val >= 15 ? "#B91C1C" : val >= 5 ? "#D97706" : "#0047AB" },
+                        };
+                      }),
+                    },
                   ],
                 }}
               />

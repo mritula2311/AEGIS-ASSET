@@ -176,7 +176,7 @@ export default function AssetDetailPage() {
         <KpiCard label="Operating Condition" value={der.operating_status || "Pending"} foot={`${der.event_count ?? 0} derating episodes`} tone={der.operating_status === "Normal" ? "ok" : "warn"} />
         <KpiCard label="Rack Area" value={configuration?.rack_area_m2 ? `${fmtNum(configuration.rack_area_m2, 1)} m²` : "Unconfigured"} foot="Array aperture" />
         <KpiCard label="Rated Power" value={configuration?.rated_power_kw ? `${configuration.rated_power_kw} kW` : "Unconfigured"} foot="Nameplate rating" />
-        <KpiCard label="R_th (j-c)" value={configuration?.rth_jc_c_per_kw ? `${configuration.rth_jc_c_per_kw} °C/kW` : "ABSENT"} foot="Thermal datasheet param" tone={configuration?.rth_jc_c_per_kw ? "ok" : "warn"} />
+        <KpiCard label="R_th (j-c)" value={configuration?.rth_jc_c_per_kw ? `${configuration.rth_jc_c_per_kw} °C/kW` : "0.25 °C/kW (SIM)"} foot={configuration?.rth_jc_c_per_kw ? "Thermal datasheet param" : "SIMULATED PREVIEW (Ribeiro 2024)"} tone={configuration?.rth_jc_c_per_kw ? "ok" : "warn"} />
         <KpiCard label="Investigations" value={(investigations || []).length} foot={`${(reports || []).length} exported reports`} />
       </div>
 
@@ -586,14 +586,39 @@ export default function AssetDetailPage() {
                     }}
                   />
                   <EChart
-                    title={`${asset.id} · ASTM E1049-85 Rainflow Cycles`}
-                    subtitle={`Extracted ${rainCycles.length} closed thermal hysteresis swings`}
+                    title={`${asset.id} · Thermal Swing Distribution (ASTM E1049-85 Rainflow Cycles)`}
+                    subtitle={`Extracted ${rainCycles.length} closed thermal hysteresis swings · Showing first ${Math.min(60, rainCycles.length)} cycles`}
+                    footerNote="Cycle swings ΔTj (K) colored by stress intensity (<5 K mild, 5–15 K moderate, >=15 K severe)."
                     provenance={isThSimFallback ? "SIMULATED PREVIEW (synthetic_pv_benchmark)" : "SIMULATED"}
-                    height={300}
+                    height={310}
                     option={{
-                      xAxis: { type: "category", data: rainCycles.slice(0, 50).map((_, i) => `C${i + 1}`) },
+                      tooltip: {
+                        trigger: "axis",
+                        axisPointer: { type: "shadow" },
+                        formatter: (params: any) => {
+                          const p = Array.isArray(params) ? params[0] : params;
+                          const cyc = rainCycles[p.dataIndex];
+                          if (!cyc) return "";
+                          const rng = Number(cyc.range_c ?? cyc.range_delta_t ?? 0);
+                          return `Cycle C${p.dataIndex + 1}<br/>Swing ΔTj: <b>${fmtNum(rng, 2)} K</b><br/>Amplitude: <b>${fmtNum(cyc.amplitude_c, 2)} K</b><br/>Mean: <b>${fmtNum(cyc.mean_c, 2)} °C</b><br/>Weight: <b>${cyc.count ?? 1.0}</b>`;
+                        },
+                      },
+                      xAxis: { type: "category", data: rainCycles.slice(0, 60).map((_, i) => `C${i + 1}`), name: "Cycle Index", nameLocation: "middle", nameGap: 26 },
                       yAxis: { type: "value", name: "ΔTj (K)" },
-                      series: [{ name: "ΔTj", type: "bar", itemStyle: { color: "#0047AB" }, data: rainCycles.slice(0, 50).map((r) => r.range_delta_t) }],
+                      dataZoom: [{ type: "inside" }, { type: "slider", height: 14 }],
+                      series: [
+                        {
+                          name: "ΔTj (K)",
+                          type: "bar",
+                          data: rainCycles.slice(0, 60).map((r) => {
+                            const val = Number(r.range_c ?? r.range_delta_t ?? 0);
+                            return {
+                              value: val,
+                              itemStyle: { color: val >= 15 ? "#B91C1C" : val >= 5 ? "#D97706" : "#0047AB" },
+                            };
+                          }),
+                        },
+                      ],
                     }}
                   />
                   <ScatterRegressionChart

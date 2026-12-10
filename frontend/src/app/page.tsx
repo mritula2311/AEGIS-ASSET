@@ -112,6 +112,15 @@ export default function ExecutiveOverviewPage() {
     enabled: (assetCategory === "ALL" || assetCategory === "PV_INVERTER") && datasetId !== "synthetic_pv_benchmark",
   });
 
+  const simV4Q = useQuery({
+    queryKey: ["ov-sim-v4-kpis", assetCategory, provenanceFilter],
+    queryFn: () =>
+      apiFetch(
+        `/api/v1/v4/asset-health-overview?dataset_id=synthetic_pv_benchmark&asset_category=${encodeURIComponent(assetCategory === "ALL" ? "PV_INVERTER" : assetCategory)}`
+      ),
+    enabled: (assetCategory === "ALL" || assetCategory === "PV_INVERTER") && datasetId !== "synthetic_pv_benchmark",
+  });
+
   const simHubQ = useQuery({
     queryKey: ["ov-sim-hub-preview", resolution, corrMethod],
     queryFn: () =>
@@ -138,7 +147,26 @@ export default function ExecutiveOverviewPage() {
   if (v4Q.error) return <ErrorPanel error={v4Q.error} />;
 
   const profile = v4Q.data?.profile || {};
-  const kpis: any[] = v4Q.data?.kpis || [];
+  const rawKpis: any[] = v4Q.data?.kpis || [];
+  const simKpiMap = new Map<string, any>(
+    ((simV4Q.data?.kpis || []) as any[]).map((c: any) => [c.key, c])
+  );
+  const kpis: any[] = rawKpis.map((item: any) => {
+    if (item.available && item.provenance !== "UNKNOWN") return item;
+    const simItem = simKpiMap.get(item.key);
+    if (simItem && simItem.available) {
+      return {
+        ...simItem,
+        provenance: "SIMULATED",
+        available: true,
+        source_id: `SIMULATED PREVIEW · synthetic_pv_benchmark (${simItem.source_id})`,
+        validation_status: "SIMULATED PREVIEW (synthetic_pv_benchmark)",
+        unavailable_reason: null,
+        tooltip: `${item.tooltip || ""} Displaying simulated preview because ${datasetId} omits required sensors.`,
+      };
+    }
+    return item;
+  });
   const activeCat = profile.asset_category || "PV_INVERTER";
 
   // Historical + Future NOW-split series for PV overview chart

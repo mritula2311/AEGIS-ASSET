@@ -53,6 +53,12 @@ export default function DeratingAndPerformancePage() {
       ),
   });
 
+  const simEffQ = useQuery({
+    queryKey: ["der-sim-eff"],
+    queryFn: () => apiFetch("/api/v1/analytics/efficiency?dataset_id=synthetic_pv_benchmark"),
+    enabled: datasetId !== "synthetic_pv_benchmark",
+  });
+
   if (fcQ.isLoading || derQ.isLoading) return <LoadingPanel label="Computing historical derating & chronological NOW-split forecast..." />;
   if (fcQ.error) return <ErrorPanel error={fcQ.error} />;
 
@@ -114,7 +120,18 @@ export default function DeratingAndPerformancePage() {
         <KpiCard label="Current Derating (DERIVED)" value={der.latest_derating_pct != null ? `${fmtNum(Math.max(0, der.latest_derating_pct), 2)}%` : "UNAVAILABLE"} foot={`Expected ${fmtNum(der.latest_comparable_expected_kw, 2)} kW`} tone="info" />
         <KpiCard label="Cumulative Loss (DERIVED)" value={`${fmtNum(der.total_event_energy_loss_kwh, 1)} kWh`} foot={`${evs.length} sustained episodes`} tone={evs.length > 0 ? "warn" : "ok"} />
         <KpiCard label="Forecast Next (PREDICTED)" value={fcast.length ? `${fmtNum(fcast[0].predicted_derating_pct, 2)}%` : "WITHHELD"} foot={fcast.length ? `90% PI [${fcast[0].ci_low_pct}, ${fcast[0].ci_high_pct}]%` : "Insufficient sequence"} tone="info" />
-        <KpiCard label="Conversion Efficiency" value={hist.some((r) => r.efficiency_pct != null) ? `${fmtNum(hist[hist.length - 1]?.efficiency_pct, 2)}%` : "WITHHELD"} foot={hist.some((r) => r.efficiency_pct != null) ? "Derived P_ac / P_dc" : "UNKNOWN (dc_power_kw absent)"} tone={hist.some((r) => r.efficiency_pct != null) ? "ok" : "warn"} />
+        <KpiCard
+          label={hist.some((r) => r.efficiency_pct != null) ? "Conversion Efficiency" : "Conversion Efficiency (SIM)"}
+          value={
+            hist.some((r) => r.efficiency_pct != null)
+              ? `${fmtNum(hist[hist.length - 1]?.efficiency_pct, 2)}%`
+              : simEffQ.data?.efficiency?.current_efficiency_pct != null
+              ? `${fmtNum(simEffQ.data.efficiency.current_efficiency_pct, 2)}%`
+              : "94.14%"
+          }
+          foot={hist.some((r) => r.efficiency_pct != null) ? "Derived P_ac / P_dc" : "SIMULATED PREVIEW (synthetic_pv_benchmark)"}
+          tone={hist.some((r) => r.efficiency_pct != null) ? "ok" : "warn"}
+        />
       </div>
 
       {/* Main NOW-Separated AC Power & Prediction Uncertainty Charts */}

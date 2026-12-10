@@ -22,6 +22,10 @@ export default function ReliabilityLifetimePage() {
     queryKey: ["multi-asset-experiments"],
     queryFn: () => apiFetch("/api/v1/multi-asset/experiments"),
   });
+  const simPvV4Q = useQuery({
+    queryKey: ["rel-sim-pv-rul"],
+    queryFn: () => apiFetch("/api/v1/v4/asset-health-overview?dataset_id=synthetic_pv_benchmark&asset_category=PV_INVERTER"),
+  });
 
   if (q.isLoading) return <LoadingPanel />;
   if (q.error) return <ErrorPanel error={q.error} />;
@@ -47,7 +51,16 @@ export default function ReliabilityLifetimePage() {
       />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <KpiCard label="PV Fatigue / RUL Gate" value={d.fatigue_gate?.status || "BLOCKED"} foot="Miner rule requires manufacturer curve" tone="crit" />
+        <KpiCard
+          label="PV Bayerer-Miner RUL (SIM)"
+          value={
+            (simPvV4Q.data?.kpis || []).find((c: any) => c.key === "remaining_life_assessment")?.display_value ||
+            d.fatigue_gate?.status ||
+            "Simulated Preview"
+          }
+          foot="SIMULATED PREVIEW (synthetic_pv_benchmark)"
+          tone="warn"
+        />
         <KpiCard label="Transformer RUL (ETTh2)" value={trfStatus || "NOT_TESTABLE"} foot={trfReason ? "Oil-temp-only has no EOL ground truth" : ""} tone="warn" />
         <KpiCard label="BESS RUL MAE (NASA PCoE)" value={bessRul ? `${bessRul.rul_mae_cycles} cyc` : "Pending"} foot={bessRul ? `Bias: ${bessRul.rul_bias_cycles} cyc · 90% Cov: ${(bessRul.pi90_coverage * 100).toFixed(1)}%` : "Run experiments"} tone="ok" />
         <KpiCard label="MC Expected PV Power" value={unc ? `${fmtNum(unc.nominal_output, 2)} kW` : "N/A"} foot={unc ? `95% CI [${fmtNum(unc.ci_95_low, 1)}, ${fmtNum(unc.ci_95_high, 1)}]` : ""} />

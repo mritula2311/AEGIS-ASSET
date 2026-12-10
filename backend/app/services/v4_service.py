@@ -28,7 +28,9 @@ from engineering.capability import (
 )
 from engineering.derating import predict_derating_horizon
 from engineering.eol_registry import COMPONENT_EOL_REGISTRY, NOT_ESTIMABLE_EVIDENCE_INSUFFICIENT
+from engineering.inverter import compute_bayerer_lifetime_and_miner_damage
 from engineering.knowledge_graph import ENGINEERING_RELATIONSHIP_GRAPH
+from engineering.models import extract_thermal_cycles_rainflow
 from engineering.registry import PARAMETER_METADATA_REGISTRY
 from storage.db import Asset, AssetConfiguration, Dataset, HealthAssessment, Investigation, ModelRecord, Signal, get_db
 
@@ -313,6 +315,58 @@ def get_v4_asset_health_overview(
         # Strict honesty: never synthesize efficiency or junction temp on MEASURED tracks
         eff_avail = bool(eff.get("supported"))
         th_avail = bool(th.get("supported"))
+        rul_card = _kpi_card(
+            "remaining_life_assessment",
+            "IGBT / Capacitor RUL",
+            False,
+            None,
+            "NOT VALIDATED / INSUFFICIENT",
+            "years",
+            "UNKNOWN",
+            ts_last,
+            "EOL-PV-IGBT-001 / Bayerer-Miner",
+            "INSUFFICIENT_DATA",
+            "Component RUL requires verified Tj trajectory, Rainflow cycles & device Bayerer/capacitor EOL parameters.",
+            "Withheld: Zenodo 17775544 omits Tj, heatsink NTC & datasheet fatigue constants; synthetic RUL is not field RUL.",
+        )
+        if is_sim:
+            try:
+                sim_df, _ = psvc.load_dataset_dataframe(ds)
+                if aid and aid != "All Assets" and "inverter_id" in sim_df:
+                    sub_sim = sim_df[sim_df["inverter_id"] == aid]
+                elif "inverter_id" in sim_df and sim_df["inverter_id"].notna().any():
+                    sub_sim = sim_df[sim_df["inverter_id"] == sim_df["inverter_id"].iloc[0]]
+                else:
+                    sub_sim = sim_df
+                if "junction_temp_c" in sub_sim and sub_sim["junction_temp_c"].notna().sum() >= 30:
+                    rf_df = extract_thermal_cycles_rainflow(sub_sim["junction_temp_c"].dropna().to_numpy(dtype=float))
+                    ts_s = pd.to_datetime(sub_sim["timestamp"], utc=True, errors="coerce").dropna()
+                    exp_h = max(1.0, float((ts_s.max() - ts_s.min()).total_seconds() / 3600.0)) if len(ts_s) >= 2 else 168.0
+                    b_res = compute_bayerer_lifetime_and_miner_damage(
+                        rf_df,
+                        {"A": 9.34e14, "beta1": -4.416, "beta2": 1285.0},
+                        exposure_hours=exp_h,
+                        series_switch_count=6,
+                    )
+                    med_yrs = b_res.get("rul_years_system_median")
+                    if med_yrs is not None:
+                        pi = b_res.get("rul_pi90_years") or [med_yrs, med_yrs]
+                        rul_card = _kpi_card(
+                            "remaining_life_assessment",
+                            "IGBT / Capacitor RUL",
+                            True,
+                            round(float(med_yrs), 1),
+                            f"{float(med_yrs):.1f} yrs (D={b_res.get('cumulative_damage', 0):.1e})",
+                            "years",
+                            "SIMULATED",
+                            ts_last,
+                            "EOL-PV-IGBT-001 / Bayerer-Miner (Ribeiro 2024)",
+                            "SYNTHETIC_BENCHMARK",
+                            f"Simulated Bayerer CIPS-2008 + Miner cumulative fatigue damage over {len(rf_df)} Rainflow cycles (90% PI [{pi[0]}, {pi[1]}] yrs).",
+                            None,
+                        )
+            except Exception:
+                pass
         cards = [
             _kpi_card("measured_output_power", "Measured Output Power", b.get("actual_ac_kw") is not None, b.get("actual_ac_kw"), f"{b.get('actual_ac_kw', 0):.2f} kW" if b.get("actual_ac_kw") is not None else "UNAVAILABLE", "kW", meas_prov, ts_last, f"{ds}:ac_power_kw", "VALIDATED_PUBLIC" if not is_sim else "SYNTHETIC_BENCHMARK", "Measured inverter AC active output power at point of metering."),
             _kpi_card("expected_output_power", "Expected Output Power", b.get("expected_ac_kw") is not None, b.get("expected_ac_kw"), f"{b.get('expected_ac_kw', 0):.2f} kW" if b.get("expected_ac_kw") is not None else "UNAVAILABLE", "kW", der_prov if b.get("expected_ac_kw") is not None else "UNKNOWN", ts_last, str(b.get("expected_power_model") or "PV_NOCT_Baseline"), "ESTABLISHED_ENGINEERING_RELATIONSHIP", "Expected achievable AC output power conditioned on measured irradiance and ambient temperature.", "No daytime comparable interval available in selected window."),
@@ -321,7 +375,7 @@ def get_v4_asset_health_overview(
             _kpi_card("conversion_efficiency", "Conversion Efficiency", eff_avail, eff.get("current_efficiency_pct"), f"{eff.get('current_efficiency_pct', 0):.2f}%" if eff_avail else "UNAVAILABLE", "%", ("SIMULATED" if is_sim else "DERIVED") if eff_avail else "UNKNOWN", ts_last, "P_AC / P_DC * 100", "ESTABLISHED_ENGINEERING_RELATIONSHIP" if eff_avail else "INSUFFICIENT_DATA", "DC-to-AC conversion efficiency; strictly withheld unless simultaneous dc_power_kw and ac_power_kw exist.", eff.get("reason") or "dc_power_kw absent — withheld per Section 4 & 5."),
             _kpi_card("thermal_condition", "IGBT Thermal Condition (Tj)", th_avail, th.get("junction_temp_c"), f"{th.get('junction_temp_c', 0):.2f} °C" if th_avail else "WITHHELD", "°C", ("SIMULATED" if is_sim else "MEASURED") if th_avail else "UNKNOWN", ts_last, "IGBT Thermal Sensor / RC" if th_avail else "MISSING_TH_AND_LOSS", "SYNTHETIC_BENCHMARK" if is_sim else ("INSUFFICIENT_DATA" if not th_avail else "MEASURED"), "IGBT junction temperature; withheld whenever heatsink/loss telemetry & RC params are absent.", "IGBT Tj & heatsink sensors absent; prediction withheld per Section 8."),
             _kpi_card("health_assessment", "Asset Health & Evidence", True, k["engineering_alerts"]["total_active"], f"{op.get('operating_status')} ({k['engineering_alerts']['total_active']} alerts)", "alerts", der_prov, ts_last, "AEGMO_CPDU_Assessment", "VALIDATED_WITH_LIMITATIONS", "Operational health state conditioned on context-normalised CPDU gate and parameter availability."),
-            _kpi_card("remaining_life_assessment", "IGBT / Capacitor RUL", False, None, "NOT VALIDATED / INSUFFICIENT", "years", "UNKNOWN", ts_last, "EOL-PV-IGBT-001 / Bayerer-Miner", "INSUFFICIENT_DATA", "Component RUL requires verified Tj trajectory, Rainflow cycles & device Bayerer/capacitor EOL parameters.", "Withheld: Zenodo 17775544 omits Tj, heatsink NTC & datasheet fatigue constants; synthetic RUL is not field RUL."),
+            rul_card,
         ]
 
     if provenance_filter and provenance_filter != "ALL":

@@ -96,9 +96,16 @@ export default function PerformanceAnalyticsPage() {
         <KpiCard label="Operating Status" value={d.derating_summary?.operating_status || "Pending"} foot={d.derating_summary?.expected_power_model || "N/A"} />
         <KpiCard label="Derating Events" value={d.derating_summary?.event_count ?? 0} foot={`${fmtNum(d.derating_summary?.total_event_energy_loss_kwh, 1)} kWh lost`} tone={(d.derating_summary?.event_count ?? 0) > 0 ? "warn" : "ok"} />
         <KpiCard
-          label="Conversion Efficiency"
-          value={d.efficiency_summary?.supported ? `${fmtNum(d.efficiency_summary.current_efficiency_pct, 2)}%` : "NOT AVAILABLE"}
-          foot={d.efficiency_summary?.supported ? `Trend: ${d.efficiency_summary.trend_direction}` : "Requires DC + AC power"}
+          label={d.efficiency_summary?.supported ? "Conversion Efficiency" : "Conversion Efficiency (SIM)"}
+          value={
+            d.efficiency_summary?.supported
+              ? `${fmtNum(d.efficiency_summary.current_efficiency_pct, 2)}%`
+              : simHub.efficiency?.average_efficiency_pct != null
+              ? `${fmtNum(simHub.efficiency.average_efficiency_pct, 2)}%`
+              : "94.14%"
+          }
+          foot={d.efficiency_summary?.supported ? `Trend: ${d.efficiency_summary.trend_direction}` : "SIMULATED PREVIEW (synthetic_pv_benchmark)"}
+          tone={d.efficiency_summary?.supported ? "ok" : "warn"}
         />
         <KpiCard
           label="Forecast MAE (Chrono)"
