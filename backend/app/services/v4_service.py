@@ -828,6 +828,7 @@ def get_v4_shap_explainability(
             dataset_id=dataset_id,
             asset_id=None if use_all else asset_id,
             model_id=model_id,
+            sample_index=sample_index,
             dq_events_count=dq_cnt,
         )
         # Include list of eligible SHAP models for selector

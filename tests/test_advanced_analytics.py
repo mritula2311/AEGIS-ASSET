@@ -308,5 +308,17 @@ def test_shap_explainability_counterfactuals_and_langgraph_agent5b() -> None:
     assert sh["shap"]["explainer_family"] in ("TreeExplainer", "LinearExplainer", "KernelExplainer")
     assert len(sh["shap"]["global_importance"]) >= 3
     assert len(sh["shap"]["local_waterfall"]) >= 3
+    assert len(sh["shap"]["dependence"]) == len(sh["shap"]["global_importance"])
+    assert len(sh["shap"]["parameter_relationships"]) == len(sh["shap"]["global_importance"])
+    assert len(sh["shap"]["demonstrations"]) >= 2
     assert len(sh["counterfactuals"]) >= 1
     assert all("within_engineering_bounds" in cf for cf in sh["counterfactuals"])
+
+    # Verify quantile_gb median quantile head unwraps cleanly in SHAP
+    sh_q = client.get("/api/v1/v4/shap-explainability?dataset_id=zenodo_17775544&model_id=zenodo_17775544__quantile_gb").json()
+    assert sh_q["supported"] is True
+    assert sh_q["shap"]["explainer_family"] == "TreeExplainer"
+
+    # Verify alerts pipeline across public inverters
+    alerts_j = client.get("/api/v1/alerts?dataset_id=zenodo_17775544").json()
+    assert len(alerts_j.get("alerts", [])) >= 1

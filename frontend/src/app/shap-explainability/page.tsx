@@ -23,6 +23,7 @@ export default function ShapExplainabilityPage() {
   const { datasetId, assetId } = useAegisGlobal();
   const [selectedModel, setSelectedModel] = useState<string>("");
   const [selectedSampleIdx, setSelectedSampleIdx] = useState<string>("");
+  const [selectedDepFeature, setSelectedDepFeature] = useState<string>("");
 
   const qs = new URLSearchParams({ dataset_id: datasetId });
   if (assetId && assetId !== "All Assets") qs.set("asset_id", assetId);
@@ -45,10 +46,13 @@ export default function ShapExplainabilityPage() {
   const beeswarm: any[] = sh.beeswarm_points || [];
   const waterfall: any[] = sh.local_waterfall || [];
   const dependence: any[] = sh.dependence || [];
+  const paramRels: any[] = sh.parameter_relationships || [];
+  const demonstrations: any[] = sh.demonstrations || [];
   const counterfactuals: any[] = d.counterfactuals || [];
   const priorities: any[] = d.investigation_priorities || [];
   const loc = sh.local_sample || {};
   const topAnom = d.top_anomaly;
+  const activeDep = dependence.find((dep) => dep.feature === selectedDepFeature) || dependence[0] || null;
 
   // Beeswarm feature index order (most important at top -> reverse for ECharts Y category)
   const beeFeatures = [...globalImp.slice(0, 8)].reverse().map((r) => r.display_name);
@@ -199,6 +203,51 @@ export default function ShapExplainabilityPage() {
             </div>
           </div>
 
+          {/* Interactive Real Operating Demonstrations Bar */}
+          {demonstrations.length > 0 && (
+            <div className="aegis-card space-y-2.5 p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-sm font-bold text-[#0047AB] dark:text-[#82C8E5]">
+                    Interactive SHAP Operating-State Demonstrations (Real Evaluated Intervals)
+                  </h3>
+                  <p className="text-[11px] text-[#6D8196] dark:text-[#9EB0C2]">
+                    Select any real operating regime below to inspect local SHAP waterfall attribution, active parameter contributions &amp; bounded counterfactuals
+                  </p>
+                </div>
+                <span className="font-mono text-[11px] text-[#6D8196]">Active Sample #{loc.sample_index ?? 0}</span>
+              </div>
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-3 xl:grid-cols-5">
+                {demonstrations.map((demo) => {
+                  const isActive = Number(loc.sample_index) === Number(demo.sample_index);
+                  return (
+                    <button
+                      key={demo.id}
+                      type="button"
+                      onClick={() => setSelectedSampleIdx(String(demo.sample_index))}
+                      className={
+                        isActive
+                          ? "flex flex-col items-start gap-1 rounded border-2 border-[#0047AB] bg-[#0047AB]/15 p-2.5 text-left dark:border-[#82C8E5]"
+                          : "flex flex-col items-start gap-1 rounded border border-[#6D8196]/35 p-2.5 text-left hover:border-[#0047AB]/60"
+                      }
+                    >
+                      <span className="font-semibold text-slate-900 dark:text-[#E8F1F8]">{demo.label}</span>
+                      <span className="font-mono text-[10px] text-[#6D8196] dark:text-[#9EB0C2]">
+                        {demo.inverter_id} · {demo.timestamp || `idx ${demo.sample_index}`}
+                      </span>
+                      <div className="text-[10px]">
+                        Pred: <strong>{fmtNum(demo.predicted_value, 2)}</strong> {sh.target_unit}
+                        {demo.observed_value != null && ` · Obs: ${fmtNum(demo.observed_value, 2)}`}
+                      </div>
+                      <div className="text-[10px] text-teal-700 dark:text-teal-300">+ {demo.top_positive_driver}</div>
+                      <div className="text-[10px] text-rose-700 dark:text-rose-300">− {demo.top_negative_driver}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Core SHAP Plots Row 1: Global Bar + Beeswarm Summary */}
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <EChart
@@ -301,31 +350,105 @@ export default function ShapExplainabilityPage() {
             )}
           </div>
 
-          {/* SHAP Dependence Plots (Top 3 Features) */}
+          {/* All-Feature SHAP Dependence Explorer + Top 3 Overview */}
           {dependence.length > 0 && (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-              {dependence.map((dep, idx) => (
-                <EChart
-                  key={dep.feature}
-                  title={`SHAP Dependence · ${dep.display_name}`}
-                  subtitle="Feature value (X) vs model SHAP effect (Y)"
-                  provenance={sh.provenance}
-                  height={250}
-                  option={{
-                    xAxis: { type: "value", name: dep.unit || dep.feature, nameLocation: "middle", nameGap: 24 },
-                    yAxis: { type: "value", name: `SHAP (${sh.target_unit})` },
-                    series: [
-                      {
-                        name: dep.display_name,
-                        type: "scatter",
-                        symbolSize: 6,
-                        itemStyle: { color: AEGIS_CHART_PALETTE[idx % AEGIS_CHART_PALETTE.length], opacity: 0.72 },
-                        data: dep.points || [],
-                      },
-                    ],
-                  }}
-                />
-              ))}
+            <div className="space-y-4">
+              {activeDep && (
+                <div className="aegis-card space-y-3 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                      <h3 className="font-display text-sm font-bold text-[#0047AB] dark:text-[#82C8E5]">
+                        Interactive Parameter Dependence Explorer (All {dependence.length} Features)
+                      </h3>
+                      <p className="text-[11px] text-[#6D8196] dark:text-[#9EB0C2]">
+                        Inspect how any input variable shifts the predicted output across its observed range [{activeDep.feature_min}, {activeDep.feature_max}] {activeDep.unit} · Linear SHAP slope = {activeDep.slope_shap_per_unit} {sh.target_unit}/{activeDep.unit || "unit"}
+                      </p>
+                    </div>
+                    <select
+                      value={activeDep.feature}
+                      onChange={(e) => setSelectedDepFeature(e.target.value)}
+                      aria-label="Dependence Feature Selector"
+                      className="rounded border border-[#6D8196]/45 bg-transparent px-2.5 py-1 font-semibold text-slate-800 dark:bg-[#0B111A] dark:text-[#E8F1F8]"
+                    >
+                      {dependence.map((dep) => (
+                        <option key={dep.feature} value={dep.feature}>
+                          {dep.display_name} ({dep.unit || dep.feature})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <EChart
+                    title={`Full-Detail SHAP Dependence · ${activeDep.display_name} vs Model Attribution (${sh.target_unit})`}
+                    subtitle={`Slope=${activeDep.slope_shap_per_unit} ${sh.target_unit}/${activeDep.unit || "unit"} · Domain [${activeDep.feature_min}, ${activeDep.feature_max}]`}
+                    provenance={sh.provenance}
+                    height={270}
+                    option={{
+                      xAxis: { type: "value", name: `${activeDep.display_name} (${activeDep.unit || activeDep.feature})`, nameLocation: "middle", nameGap: 26 },
+                      yAxis: { type: "value", name: `SHAP Impact (${sh.target_unit})` },
+                      series: [
+                        {
+                          name: activeDep.display_name,
+                          type: "scatter",
+                          symbolSize: 7,
+                          itemStyle: { color: "#0047AB", opacity: 0.78 },
+                          data: activeDep.points || [],
+                        },
+                      ],
+                    }}
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                {dependence.slice(0, 3).map((dep, idx) => (
+                  <EChart
+                    key={dep.feature}
+                    title={`SHAP Dependence · ${dep.display_name}`}
+                    subtitle={`Feature (X) vs SHAP (${sh.target_unit}) · Slope=${dep.slope_shap_per_unit}`}
+                    provenance={sh.provenance}
+                    height={250}
+                    option={{
+                      xAxis: { type: "value", name: dep.unit || dep.feature, nameLocation: "middle", nameGap: 24 },
+                      yAxis: { type: "value", name: `SHAP (${sh.target_unit})` },
+                      series: [
+                        {
+                          name: dep.display_name,
+                          type: "scatter",
+                          symbolSize: 6,
+                          itemStyle: { color: AEGIS_CHART_PALETTE[idx % AEGIS_CHART_PALETTE.length], opacity: 0.72 },
+                          data: dep.points || [],
+                        },
+                      ],
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Complete Parameter Relationships, Equations & Co-Variation Matrix */}
+          {paramRels.length > 0 && (
+            <div className="space-y-3">
+              <SectionHeader
+                title={`All Parameter Physical & Statistical Relationships (${paramRels.length} Model Inputs)`}
+                subtitle="Dynamically links Knowledge Graph causal equations, pairwise feature correlations, and SHAP attributions (never claims correlation = causation)"
+              />
+              <DataTable
+                data={paramRels}
+                pageSize={12}
+                exportName={`aegis_parameter_relationships_${datasetId}`}
+                columns={[
+                  { accessorKey: "display_name", header: "Parameter", cell: (c) => <span className="font-semibold">{String(c.getValue())}</span> },
+                  { accessorKey: "mean_abs_shap", header: "Mean |SHAP|", cell: (c) => `${fmtNum(Number(c.getValue()), 4)} ${sh.target_unit}` },
+                  { accessorKey: "response_direction", header: "SHAP Response" },
+                  { accessorKey: "top_partner_summary", header: "Strongest Partner Corr" },
+                  { accessorKey: "physical_edge_id", header: "KG Edge", cell: (c) => <Badge tone="info">{String(c.getValue())}</Badge> },
+                  { accessorKey: "mathematical_equation", header: "Physical Equation / Context Role", cell: (c) => <span className="font-mono text-[10px]">{String(c.getValue())}</span> },
+                  { accessorKey: "controllable", header: "Control", cell: (c) => <Badge tone={c.getValue() ? "ok" : "info"}>{c.getValue() ? "CTRL" : "CTX"}</Badge> },
+                  { accessorKey: "provenance", header: "Provenance", cell: (c) => <ProvenanceBadge provenance={String(c.getValue())} /> },
+                  { accessorKey: "explanation_narrative", header: "Engineering Relationship Narrative" },
+                ]}
+              />
             </div>
           )}
 

@@ -19,7 +19,8 @@ import pandas as pd
 import shap
 
 from engineering.analytics_engine import UNIT_MAP, _enrich_derived_columns, detect_persistent_anomalies
-from engineering.registry import get_threshold_policy
+from engineering.knowledge_graph import ENGINEERING_RELATIONSHIP_GRAPH
+from engineering.registry import VERSIONED_PARAMETER_REGISTRY, get_threshold_policy
 from storage.db import ModelRecord, _file_sha256, get_db
 
 NON_CAUSALITY_NOTICE = (
@@ -90,6 +91,53 @@ def _select_compatible_shap_model(dataset_id: str, requested_model_id: str | Non
     return None, f"No active .joblib model eligible for SHAP under dataset `{dataset_id}`."
 
 
+def _unwrap_estimator(bundle: Any) -> Any | None:
+    if not isinstance(bundle, dict):
+        return None
+    if bundle.get("model") is not None:
+        return bundle["model"]
+    if bundle.get("q50") is not None:
+        return bundle["q50"]
+    return None
+
+
+def _build_kg_feature_metadata() -> dict[str, dict[str, str]]:
+    """Dynamically index Engineering Knowledge Graph causal edges & Parameter Registry by variable."""
+    out: dict[str, dict[str, str]] = {}
+    pv_asset = ENGINEERING_RELATIONSHIP_GRAPH.get("assets", {}).get("PV_INVERTER", {})
+    for sub in pv_asset.get("subsystems", []):
+        for comp in sub.get("components", []):
+            for edge in comp.get("causal_edges", []):
+                vars_list = edge.get("input_variables", [])
+                for v in vars_list:
+                    out.setdefault(
+                        v,
+                        {
+                            "edge_id": str(edge.get("edge_id", "")),
+                            "relationship": str(edge.get("relationship", "")),
+                            "equation": str(edge.get("mathematical_relationship", "")),
+                            "source_reference": str(edge.get("source_reference", "")),
+                            "component": str(comp.get("component_name", "")),
+                        },
+                    )
+    # Enrich alias mapping from physical PV irradiance / weather -> array output
+    pv_noct = {
+        "edge_id": "PV-E0 (NOCT Baseline)",
+        "relationship": "Solar Irradiance & Ambient Air -> Cell Temperature -> Expected PV AC Power",
+        "equation": "P_exp = G * A_rack * eta_nom / 1000 * [1 + gamma * (T_a + (NOCT-20)/800 * G - 25)]",
+        "source_reference": "Duffie & Beckman NOCT / IEC 61724",
+        "component": "PV Array & Conversion Stage",
+    }
+    for v in ("irradiance_wm2", "irradiance_ghi_wm2", "rack_area_m2", "wind_speed_ms", "cloud_cover_pct", "relative_humidity_pct", "ac_power_kw", "power_ramp_kw"):
+        out.setdefault(v, pv_noct)
+    if "ambient_temp_c" not in out:
+        out["ambient_temp_c"] = pv_noct
+    # Attach parameter registry notes when present
+    reg_map = {str(r.get("name", "")): r for r in VERSIONED_PARAMETER_REGISTRY}
+    for k, meta in out.items():
+        if k in reg_map:
+            meta["registry_source"] = str(reg_map[k].get("source", ""))
+    return out
 def _classify_estimator(est: Any) -> tuple[str, Any, Any | None]:
     """Identify compatible SHAP explainer strictly from sklearn/boost estimator class."""
     steps = getattr(est, "steps", None)
@@ -167,10 +215,14 @@ def compute_shap_analysis(
         return {"supported": False, "model_id": rec["id"], "dataset_id": dataset_id, "reason": "Artifact SHA-256 verification failed; SHAP execution aborted.", "non_causality_notice": NON_CAUSALITY_NOTICE}
 
     bundle = joblib.load(art_path)
-    if not isinstance(bundle, dict) or "model" not in bundle:
+    est = _unwrap_estimator(bundle)
+    if est is None:
         return {"supported": False, "model_id": rec["id"], "dataset_id": dataset_id, "reason": "Unsupported serialized artifact payload format.", "non_causality_notice": NON_CAUSALITY_NOTICE}
 
-    est = bundle["model"]
+    if isinstance(bundle, dict) and bundle.get("model") is None and bundle.get("q50") is not None:
+        limitations = ["Quantile GB artifact unwrapped at median quantile head (`q50`)."]
+    else:
+        limitations = []
     # Hybrid residual models train HGB on `hyb_features`
     feats = list(bundle.get("hyb_features") or bundle.get("features") or [])
     if not feats:
@@ -228,12 +280,11 @@ def compute_shap_analysis(
     X_eval_t = pre_transformer.transform(X_eval.to_numpy(dtype=float)) if pre_transformer is not None else X_eval
     X_bg_t = pre_transformer.transform(X_bg.to_numpy(dtype=float)) if pre_transformer is not None else X_bg
 
-    limitations: list[str] = []
-    if missing_model_feats:
-        limitations.append(f"Features imputed from training median cleanly (not present in filtered slice): {', '.join(missing_model_feats)}.")
     if rec["id"].endswith("hybrid_residual"):
         limitations.append("Hybrid residual SHAP explains ML correction ΔP (kW) only; deterministic PV physics array baseline applies separately.")
 
+    if missing_model_feats:
+        limitations.append(f"Features imputed from training median cleanly (not present in filtered slice): {', '.join(missing_model_feats)}.")
     try:
         if explainer_family == "TreeExplainer":
             expl = shap.TreeExplainer(core_est)
@@ -248,9 +299,9 @@ def compute_shap_analysis(
             km = shap.kmeans(X_bg_t, min(12, len(X_bg_t)))
             pred_fn = core_est.decision_function if hasattr(core_est, "decision_function") and not hasattr(core_est, "predict_proba") else core_est.predict
             expl = shap.KernelExplainer(pred_fn, km)
-            sv = expl.shap_values(X_eval_t[:min(35, len(X_eval_t))], nsamples=80)
+            sv = expl.shap_values(X_eval_t.iloc[:min(35, len(X_eval_t))] if hasattr(X_eval_t, "iloc") else X_eval_t[:min(35, len(X_eval_t))], nsamples=80, silent=True)
             X_eval = X_eval.iloc[:min(35, len(X_eval))]
-            X_eval_t = X_eval_t[:len(X_eval)]
+            X_eval_t = X_eval_t.iloc[:len(X_eval)] if hasattr(X_eval_t, "iloc") else X_eval_t[:len(X_eval)]
             meta_eval = meta_eval.iloc[:len(X_eval)]
             exp_val = expl.expected_value
     except Exception as exc:
@@ -346,16 +397,112 @@ def compute_shap_analysis(
         })
         running += s_val
 
-    # Dependence pairs for top 3 features
+    # Dependence pairs across ALL model features (enables full parameter relationship exploration)
     dependence = []
-    for f in [r["feature"] for r in global_rows[:3]]:
+    for f in [r["feature"] for r in global_rows]:
         j = feats.index(f)
         disp, unit, _ = UNIT_MAP.get(f, (f, OPERATIONAL_BOUNDS.get(f, {}).get("unit", ""), ""))
+        xv = X_eval[f].to_numpy(dtype=float)
+        yv = sv_arr[:, j]
+        slope_fx = float(np.polyfit(xv, yv, 1)[0]) if len(xv) >= 5 and np.std(xv) > 1e-9 else 0.0
         dependence.append({
             "feature": f,
             "display_name": disp,
             "unit": unit,
-            "points": [[round(float(X_eval.iloc[k][f]), 3), round(float(sv_arr[k, j]), 4)] for k in range(len(X_eval))],
+            "slope_shap_per_unit": round(slope_fx, 5),
+            "feature_min": round(float(np.min(xv)), 3),
+            "feature_max": round(float(np.max(xv)), 3),
+            "points": [[round(float(xv[k]), 3), round(float(yv[k]), 4)] for k in range(len(X_eval))],
+        })
+
+    # Dynamic Parameter Relationships Matrix (Physical Knowledge Graph + Pairwise Corr + Empirical SHAP)
+    kg_meta = _build_kg_feature_metadata()
+    corr_df = X_eval.corr() if len(feats) >= 2 else pd.DataFrame()
+    parameter_relationships: list[dict[str, Any]] = []
+    for g_row in global_rows:
+        f = g_row["feature"]
+        partners = []
+        if f in corr_df:
+            for pf in feats:
+                if pf == f or pf not in corr_df:
+                    continue
+                rv = float(corr_df.loc[f, pf])
+                if not math.isnan(rv) and abs(rv) >= 0.25:
+                    partners.append({
+                        "partner": pf,
+                        "partner_label": UNIT_MAP.get(pf, (pf,))[0],
+                        "corr": round(rv, 3),
+                        "confounding_risk": abs(rv) >= 0.72,
+                    })
+            partners.sort(key=lambda x: -abs(x["corr"]))
+        kg = kg_meta.get(f, {})
+        dir_txt = (
+            "positive monotonic response" if g_row["feature_shap_corr"] > 0.35
+            else "inverse/negative response" if g_row["feature_shap_corr"] < -0.35
+            else "non-linear / regime-dependent response"
+        )
+        top_p_txt = (
+            f"Co-varies with {partners[0]['partner_label']} (r={partners[0]['corr']})"
+            if partners else "Low linear coupling with other inputs"
+        )
+        eq_txt = kg.get("equation") or "Included as statistical operating context feature in model tree/linear ensemble"
+        parameter_relationships.append({
+            "feature": f,
+            "display_name": g_row["display_name"],
+            "unit": g_row["unit"],
+            "mean_abs_shap": g_row["mean_abs_shap"],
+            "feature_shap_corr": g_row["feature_shap_corr"],
+            "response_direction": dir_txt,
+            "controllable": g_row["controllable"],
+            "provenance": g_row["provenance"],
+            "correlated_partners": partners[:3],
+            "top_partner_summary": top_p_txt,
+            "physical_edge_id": kg.get("edge_id") or "STATISTICAL_CONTEXT",
+            "physical_relationship": kg.get("relationship") or "Empirical operating context relationship",
+            "mathematical_equation": eq_txt,
+            "source_reference": kg.get("source_reference") or "Model Registry & Empirical Correlation",
+            "explanation_narrative": (
+                f"{g_row['display_name']} contributes Mean |SHAP|={g_row['mean_abs_shap']} {target_unit} ({dir_txt}, corr={g_row['feature_shap_corr']}). {top_p_txt}."
+            ),
+        })
+
+    # Dynamic Real Operating Demonstrations (allows interactive switching between milestone rows)
+    demo_specs: list[tuple[str, str, int]] = []
+    if np.any(np.isfinite(obs_arr)):
+        resid_all = np.abs(np.where(np.isfinite(obs_arr), preds - obs_arr, 0.0))
+        demo_specs.append(("peak_residual", "Peak Residual Deviation", int(np.argmax(resid_all))))
+    demo_specs.append(("peak_output", "Peak Model Output", int(np.argmax(preds))))
+    if "irradiance_wm2" in X_eval and X_eval["irradiance_wm2"].notna().any():
+        demo_specs.append(("low_irradiance", "Cloud / Low Irradiance", int(np.argmin(X_eval["irradiance_wm2"].to_numpy()))))
+    th_col = "junction_temp_c" if "junction_temp_c" in meta_eval and meta_eval["junction_temp_c"].notna().any() else ("ambient_temp_c" if "ambient_temp_c" in X_eval else None)
+    if th_col:
+        vals_th = pd.to_numeric((meta_eval if th_col == "junction_temp_c" else X_eval)[th_col], errors="coerce").fillna(-999).to_numpy()
+        demo_specs.append(("peak_thermal", "Peak Thermal Stress", int(np.argmax(vals_th))))
+    med_pred = float(np.median(preds))
+    demo_specs.append(("median_nominal", "Median Nominal State", int(np.argmin(np.abs(preds - med_pred)))))
+
+    seen_idx: set[int] = set()
+    demonstrations: list[dict[str, Any]] = []
+    for d_id, d_label, d_idx in demo_specs:
+        if d_idx in seen_idx:
+            continue
+        seen_idx.add(d_idx)
+        row_sv = sv_arr[d_idx]
+        pos_j = int(np.argmax(row_sv))
+        neg_j = int(np.argmin(row_sv))
+        obs_v = _sf(obs_arr[d_idx], 3) if np.isfinite(obs_arr[d_idx]) else None
+        pred_v = round(float(preds[d_idx]), 3)
+        demonstrations.append({
+            "id": d_id,
+            "label": d_label,
+            "sample_index": d_idx,
+            "inverter_id": str(meta_eval.iloc[d_idx].get("inverter_id", asset_id or "Fleet")) if "inverter_id" in meta_eval else (asset_id or "Fleet"),
+            "timestamp": str(meta_eval.iloc[d_idx].get("timestamp", ""))[:19] if "timestamp" in meta_eval else None,
+            "predicted_value": pred_v,
+            "observed_value": obs_v,
+            "residual": round(pred_v - obs_v, 3) if obs_v is not None else None,
+            "top_positive_driver": f"{UNIT_MAP.get(feats[pos_j], (feats[pos_j],))[0]} ({row_sv[pos_j]:+.3f})",
+            "top_negative_driver": f"{UNIT_MAP.get(feats[neg_j], (feats[neg_j],))[0]} ({row_sv[neg_j]:+.3f})",
         })
 
     # Inverter-wise SHAP mean |SHAP| matrix (Heatmap #7: Feature-Impact Heatmap)
@@ -412,6 +559,8 @@ def compute_shap_analysis(
         "beeswarm_points": beeswarm,
         "local_waterfall": waterfall_steps,
         "dependence": dependence,
+        "parameter_relationships": parameter_relationships,
+        "demonstrations": demonstrations,
         "feature_impact_heatmap": {
             "rows": inv_heatmap_rows,
             "cols": [UNIT_MAP.get(f, (f,))[0] for f in top_hm_feats],
@@ -429,6 +578,7 @@ def compute_anomaly_to_parameter_investigation(
     dataset_id: str = "zenodo_17775544",
     asset_id: str | None = None,
     model_id: str | None = None,
+    sample_index: int | None = None,
     dq_events_count: int = 0,
 ) -> dict[str, Any]:
     """Section 8.B & 8.D: Bridge anomaly detection -> SHAP feature contributions -> physical checks -> bounded counterfactuals."""
@@ -438,7 +588,7 @@ def compute_anomaly_to_parameter_investigation(
     events = anom_bundle.get("events", [])
     top_event = next((e for e in events if e.get("requires_investigation")), events[0] if events else None)
 
-    shap_out = compute_shap_analysis(sub, dataset_id=dataset_id, model_id=model_id, asset_id=asset_id)
+    shap_out = compute_shap_analysis(sub, dataset_id=dataset_id, model_id=model_id, asset_id=asset_id, sample_index=sample_index)
     if not shap_out.get("supported"):
         return {
             "supported": False,
@@ -454,7 +604,7 @@ def compute_anomaly_to_parameter_investigation(
     # Build constrained counterfactual checks around local sample (using single-feature perturbations within approved bounds)
     rec, _ = _select_compatible_shap_model(dataset_id, requested_model_id=shap_out["model_id"])
     bundle = joblib.load(Path(rec["artifact_path"]))
-    est = bundle["model"]
+    est = _unwrap_estimator(bundle)
     feats = list(bundle.get("hyb_features") or bundle.get("features") or [])
     loc = shap_out["local_sample"]
     wf = shap_out["local_waterfall"]

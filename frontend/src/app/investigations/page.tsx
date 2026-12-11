@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Edge, Node } from "@xyflow/react";
 import { useForm } from "react-hook-form";
@@ -141,24 +142,25 @@ export default function InvestigationsPage() {
   const detail = detailQ.data;
   const agentEvents: any[] = detail?.agent_events || [];
 
-  // Interactive 11-node React Flow LangGraph Topology mapped cleanly to real AgentEvent records
+  // Interactive 12-node React Flow LangGraph Topology mapped cleanly to real AgentEvent records (incl. Agent 5b SHAP)
   const { rfNodes, rfEdges } = useMemo(() => {
     const workflow = [
       { id: "req", label: "1. Request & Asset Scope", match: "Supervisor" },
-      { id: "a0_plan", label: "2. Agent 0: Supervisor Plan", match: "Supervisor (LangGraph)" },
+      { id: "a0_plan", label: "2. Agent 0: Supervisor Plan", match: "Supervisor" },
       { id: "a1", label: "3. Agent 1: Data Intelligence", match: "Data Intelligence" },
       { id: "a2", label: "4. Agent 2: Sensor Reliability", match: "Sensor Reliability" },
       { id: "a3", label: "5. Agent 3: Operating Context", match: "Operating Context" },
       { id: "a4", label: "6. Agent 4: Engineering & AEGMO", match: "Engineering Investigation" },
       { id: "a5", label: "7. Agent 5: Evidence Gate", match: "Evidence Verification" },
       { id: "retry", label: "8. Retry / Escalate Gate", match: "Retry" },
-      { id: "a6", label: "9. Agent 6: Health Assessment", match: "Health Assessment" },
-      { id: "rep", label: "10. Report Synthesis", match: "Supervisor (LangGraph)" },
-      { id: "human", label: "11. Human Approval Gate", match: "Approval" },
+      { id: "a5b", label: "9. Agent 5b: SHAP & Params", match: "SHAP Explanation" },
+      { id: "a6", label: "10. Agent 6a: Health & RUL", match: "Health" },
+      { id: "rep", label: "11. Agent 6b: Report Synthesis", match: "Report" },
+      { id: "human", label: "12. Human Approval Gate", match: "Approval" },
     ];
     const nodes: Node[] = workflow.map((w, idx) => {
       const ev = agentEvents.find((e) => e.agent_name?.includes(w.match));
-      const color = w.id === "a5" ? "#0047AB" : ev ? "#22C55E" : "#475569";
+      const color = w.id === "a5" || w.id === "a5b" ? "#0047AB" : ev ? "#22C55E" : "#475569";
       return {
         id: w.id,
         position: { x: (idx % 4) * 240, y: Math.floor(idx / 4) * 115 },
@@ -173,16 +175,27 @@ export default function InvestigationsPage() {
       { id: "e4", source: "a2", target: "a3", animated: true },
       { id: "e5", source: "a3", target: "a4", animated: true },
       { id: "e6", source: "a4", target: "a5", animated: true },
-      { id: "e7", source: "a5", target: "retry", label: "INSUFFICIENT_EVIDENCE", style: { stroke: "#F59E0B" } },
-      { id: "e8", source: "a5", target: "a6", label: "Gate Checked", style: { stroke: "#22C55E" } },
-      { id: "e9", source: "retry", target: "a6" },
-      { id: "e10", source: "a6", target: "rep" },
-      { id: "e11", source: "rep", target: "human", style: { stroke: "#0047AB" } },
+      { id: "e7", source: "a5", target: "retry", label: "RETRY_GATE", style: { stroke: "#F59E0B" } },
+      { id: "e8", source: "a5", target: "a5b", label: "Gate Checked", style: { stroke: "#22C55E" } },
+      { id: "e9", source: "retry", target: "a5b" },
+      { id: "e10", source: "a5b", target: "a6", label: "SHAP Explained", style: { stroke: "#0047AB" } },
+      { id: "e11", source: "a6", target: "rep" },
+      { id: "e12", source: "rep", target: "human", style: { stroke: "#0047AB" } },
     ];
     return { rfNodes: nodes, rfEdges: edges };
   }, [agentEvents]);
 
-  const a6Event = agentEvents.find((e) => e.agent_id === "Agent 6");
+  const a5bEvent = agentEvents.find((e) => e.agent_id === "Agent 5b");
+  const a5bOut = useMemo(() => {
+    if (!a5bEvent?.outputs_json) return null;
+    try {
+      return JSON.parse(a5bEvent.outputs_json);
+    } catch {
+      return null;
+    }
+  }, [a5bEvent]);
+
+  const a6Event = agentEvents.find((e) => e.agent_id === "Agent 6b" || e.agent_id === "Agent 6");
   const engBrief = useMemo(() => {
     if (!a6Event?.outputs_json) return null;
     try {
@@ -322,20 +335,43 @@ export default function InvestigationsPage() {
       {engBrief && (
         <div className="aegis-card space-y-2 p-4 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#6D8196]/35 pb-2">
-            <span className="font-display text-sm font-bold text-[#82C8E5]">Engineering Investigation Summary (Derating, Thermal & Efficiency Impact)</span>
+            <span className="font-display text-sm font-bold text-[#82C8E5]">Engineering Investigation Summary (Derating, Thermal, SHAP &amp; Efficiency Impact)</span>
             <Badge tone={evidenceTone(engBrief.evidence_status)}>{engBrief.evidence_status}</Badge>
           </div>
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3">
             <div><strong className="text-slate-300">1. Problem Detected:</strong> <span className="text-slate-200">{engBrief.problem_detected}</span></div>
-            <div><strong className="text-slate-300">2. Inverter & Window:</strong> <span className="text-slate-200">{engBrief.inverter_and_window}</span></div>
-            <div><strong className="text-slate-300">3. Operating Context:</strong> <span className="text-slate-200">{engBrief.operating_conditions}</span></div>
-            <div><strong className="text-slate-300">4. Derating Assessment:</strong> <span className="text-slate-200">{engBrief.derating_assessment}</span></div>
-            <div><strong className="text-slate-300">5. Estimated Power Impact:</strong> <span className="text-slate-200">{engBrief.estimated_power_impact}</span></div>
-            <div><strong className="text-slate-300">6. Efficiency Impact:</strong> <span className="text-slate-200">{engBrief.efficiency_impact}</span></div>
-            <div><strong className="text-slate-300">7. IGBT Thermal Assessment:</strong> <span className="text-slate-200">{engBrief.igbt_thermal_assessment}</span></div>
-            <div><strong className="text-slate-300">8. Model Disagreement:</strong> <span className="text-slate-200">{engBrief.model_disagreement}</span></div>
-            <div><strong className="text-slate-300">9. Recommended Action:</strong> <span className="text-[#82C8E5]">{engBrief.recommended_action}</span></div>
+            <div><strong className="text-slate-300">2. RUL Gate Status:</strong> <span className="text-slate-200">{engBrief.rul_assessment?.status || "N/A"}</span></div>
+            <div><strong className="text-slate-300">3. Capability Status:</strong> <span className="text-slate-200">{engBrief.capability_derating?.binding_constraint || "No active curtailment"}</span></div>
+            <div><strong className="text-slate-300">4. Actual vs Expected AC:</strong> <span className="text-slate-200">{engBrief.relevant_parameter_values?.actual_ac_kw ?? "—"} / {engBrief.relevant_parameter_values?.expected_ac_kw ?? "—"} kW</span></div>
+            <div><strong className="text-slate-300">5. Efficiency Status:</strong> <span className="text-slate-200">{String(engBrief.relevant_parameter_values?.mean_efficiency_pct ?? "UNAVAILABLE")}</span></div>
+            <div><strong className="text-slate-300">6. SHAP Top Contributors:</strong> <span className="text-slate-200">{(engBrief.shap_explainability?.top_contributors || []).slice(0, 2).map((c: any) => `${c.display_name} (${c.mean_abs_shap})`).join(", ") || "See SHAP Workspace"}</span></div>
+            <div className="md:col-span-2 lg:col-span-3"><strong className="text-slate-300">7. Recommended Action:</strong> <span className="text-[#82C8E5]">{engBrief.recommended_action}</span></div>
           </div>
+        </div>
+      )}
+
+      {/* Agent 5b SHAP Explanation & Parameter Attribution Card */}
+      {a5bOut && (
+        <div className="aegis-card space-y-2 p-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-display text-sm font-bold text-[#82C8E5]">
+              Agent 5b · SHAP Feature Attribution &amp; Parameter Relationship Gate ({a5bOut.explainer_family || "SHAP"})
+            </span>
+            <div className="flex items-center gap-2">
+              <Badge tone={a5bOut.shap_supported ? "ok" : "warn"}>{a5bOut.shap_supported ? "SHAP COMPUTED" : "BLOCKED / ISOLATED"}</Badge>
+              <Link href="/shap-explainability" className="rounded bg-[#0047AB] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#00398A]">
+                Open Full SHAP Explorer →
+              </Link>
+            </div>
+          </div>
+          {a5bOut.shap_supported ? (
+            <div className="flex flex-wrap gap-2 text-[11px] text-slate-300">
+              <span><strong>Top Drivers:</strong> {(a5bOut.top_contributors || []).join(" · ")}</span>
+              <span>| <strong>Constrained Counterfactuals:</strong> {a5bOut.counterfactual_count} tested</span>
+            </div>
+          ) : (
+            <p className="text-[#6D8196] dark:text-[#9EB0C2]">{a5bOut.reason}</p>
+          )}
         </div>
       )}
 
