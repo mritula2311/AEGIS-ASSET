@@ -8,9 +8,10 @@ import { useAegisGlobal } from "@/lib/store";
 import { fmtNum } from "@/lib/utils";
 import { AEGIS_CHART_PALETTE, EChart } from "@/components/charts/EChart";
 import { SlopeEfficiencyAndDriverGrid } from "@/components/charts/SlopeAndDriverCharts";
+import { AllEightHeatmapsGrid } from "@/components/charts/AllEightHeatmapsGrid";
+import { FleetIntelligenceSection } from "@/components/panels/FleetIntelligenceSection";
 import {
   BoxplotChart,
-  HeatmapChart,
   StatisticalBandChart,
   StatMetaStrip,
 } from "@/components/charts/AnalyticsHelpers";
@@ -32,6 +33,7 @@ export default function ExecutiveOverviewPage() {
     datasetId,
     assetCategory,
     assetId,
+    setAssetId,
     siteFilter,
     provenanceFilter,
     dateStart,
@@ -90,6 +92,15 @@ export default function ExecutiveOverviewPage() {
     queryFn: () =>
       apiFetch(
         `/api/v1/analytics/performance?dataset_id=${encodeURIComponent(datasetId)}${assetId && assetId !== "All Assets" ? `&asset_id=${encodeURIComponent(assetId)}` : ""}${dateQs}`
+      ),
+    enabled: assetCategory === "ALL" || assetCategory === "PV_INVERTER",
+  });
+
+  const fleetQ = useQuery({
+    queryKey: ["ov-fleet-intel", datasetId, assetCategory, dateStart, dateEnd, resolution],
+    queryFn: () =>
+      apiFetch(
+        `/api/v1/v4/fleet-intelligence?dataset_id=${encodeURIComponent(datasetId)}&asset_category=${encodeURIComponent(assetCategory === "ALL" ? "PV_INVERTER" : assetCategory)}${dateQs}&resolution=${resolution}`
       ),
     enabled: assetCategory === "ALL" || assetCategory === "PV_INVERTER",
   });
@@ -245,7 +256,17 @@ export default function ExecutiveOverviewPage() {
         />
       )}
 
-      {/* 8 Standardized Section 5 KPI Cards (Never Invented; Explicit Unavailable States) */}
+      {/* Fleet-Wide Inverter Intelligence Dashboard (All Registered Inverters: KPIs, 23-Col Comparison Table & Fleet Charts) */}
+      {activeCat === "PV_INVERTER" && fleetQ.data && (
+        <FleetIntelligenceSection
+          fleetData={fleetQ.data}
+          resolution={resolution}
+          onResolutionChange={setResolution}
+          onSelectAsset={(id) => setAssetId(id)}
+        />
+      )}
+
+      {/* 8 Standardized Section 5 Scoped Asset KPI Cards */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         {kpis.map((item) => (
           <ProvenanceKpiCard
@@ -1023,41 +1044,12 @@ export default function ExecutiveOverviewPage() {
             )}
 
             {ovExtTab === "heatmaps" && (
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <HeatmapChart
-                  title={`Inverter × Time Heatmap (${hm.metric} [${hm.metric_unit || ""}], ${resolution})`}
-                  rows={hm.inverter_time?.rows || []}
-                  cols={hm.inverter_time?.cols || []}
-                  cells={hm.inverter_time?.cells || []}
-                  provenance={pvFcQ.data?.historical_provenance || "MEASURED"}
-                />
-                <HeatmapChart
-                  title={`Parameter Correlation Matrix (${String(hm.correlation?.method || corrMethod).toUpperCase()})`}
-                  rows={hm.correlation?.variables || []}
-                  cols={hm.correlation?.variables || []}
-                  cells={hm.correlation?.cells || []}
-                  minVal={-1}
-                  maxVal={1}
-                  diverging
-                  provenance="DERIVED"
-                />
-                <HeatmapChart
-                  title={`Date × Hour-of-Day Heatmap (${hm.metric} [${hm.metric_unit || ""}])`}
-                  rows={hm.date_hour?.rows || []}
-                  cols={hm.date_hour?.cols || []}
-                  cells={hm.date_hour?.cells || []}
-                  provenance={pvFcQ.data?.historical_provenance || "MEASURED"}
-                />
-                <HeatmapChart
-                  title="Inverter × Provisional Severity Indicator Matrix (0–100)"
-                  rows={hm.severity_matrix?.rows || []}
-                  cols={hm.severity_matrix?.cols || []}
-                  cells={hm.severity_matrix?.cells || []}
-                  minVal={0}
-                  maxVal={100}
-                  provenance="DERIVED"
-                />
-              </div>
+              <AllEightHeatmapsGrid
+                hm={hm}
+                resolution={resolution}
+                corrMethod={corrMethod}
+                baseProv={pvFcQ.data?.historical_provenance || "MEASURED"}
+              />
             )}
 
             {ovExtTab === "anomalies_residuals" && (

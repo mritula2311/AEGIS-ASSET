@@ -251,3 +251,62 @@ def test_sorted_slope_over_avg_efficiency_and_four_driver_effects() -> None:
     assert pub_drv["ambient_temp_c"]["supported"] is True
     assert pub_drv["reactive_power_kvar"]["supported"] is False
     assert pub_drv["junction_temp_c"]["supported"] is False
+
+
+def test_all_eight_heatmaps_and_no_missing_zero_fill() -> None:
+    df_syn = _make_synthetic_frame(n_hours=24 * 7, include_thermal_dc=True)
+    df_syn["rack_area_m2"] = 320.0
+    hub_syn = compute_analytics_hub_bundle(df_syn, dataset_id="synthetic_pv_benchmark", cfg={"rack_area_m2": 320.0}, resolution="daily", is_synthetic=True)
+    hm = hub_syn["heatmaps"]
+    for key in [
+        "inv_hour_derating",
+        "inv_weekday_efficiency",
+        "inv_hour_temp",
+        "inv_anomaly_occurrence",
+        "inv_persistent_anomaly",
+        "correlation",
+        "missing_data_dq",
+        "inverter_time",
+        "date_hour",
+        "severity_matrix",
+    ]:
+        assert key in hm
+    assert hm["inv_hour_derating"]["supported"] is True
+    assert hm["inv_weekday_efficiency"]["supported"] is True
+    assert hm["inv_hour_temp"]["signal"] == "junction_temp_c"
+
+    # Without DC power, efficiency heatmap must be honestly UNAVAILABLE (no silent substitution)
+    df_pub = _make_synthetic_frame(n_hours=24 * 7, include_thermal_dc=False)
+    df_pub["rack_area_m2"] = 320.0
+    hub_pub = compute_analytics_hub_bundle(df_pub, dataset_id="zenodo_17775544", cfg={"rack_area_m2": 320.0}, resolution="daily", is_synthetic=False)
+    assert hub_pub["heatmaps"]["inv_weekday_efficiency"]["supported"] is False
+    assert hub_pub["heatmaps"]["inv_weekday_efficiency"]["provenance"] == "UNAVAILABLE"
+
+
+def test_shap_explainability_counterfactuals_and_langgraph_agent5b() -> None:
+    from fastapi.testclient import TestClient
+    from agents.orchestrator import InvestigationOrchestrator, WORKFLOW_STATES
+    from backend.app.main import app
+    from engineering.shap_engine import NON_CAUSALITY_NOTICE
+
+    assert "SHAP_EXPLANATION_AND_DIAGNOSTICS" in WORKFLOW_STATES
+    orch = InvestigationOrchestrator()
+    mermaid = orch.get_langgraph_mermaid()
+    assert "agent_5b_shap_investigation" in mermaid
+
+    client = TestClient(app)
+    fi = client.get("/api/v1/v4/fleet-intelligence?dataset_id=zenodo_17775544").json()
+    assert len(fi["fleet_kpis"]) == 15
+    assert len(fi["comparison_table"]) >= 3
+    row0 = fi["comparison_table"][0]
+    assert row0["field_provenance"]["conversion_efficiency_pct"] == "UNAVAILABLE"
+    assert row0["field_provenance"]["igbt_temp_c"] == "UNAVAILABLE"
+
+    sh = client.get("/api/v1/v4/shap-explainability?dataset_id=zenodo_17775544").json()
+    assert sh["supported"] is True
+    assert sh["non_causality_notice"] == NON_CAUSALITY_NOTICE
+    assert sh["shap"]["explainer_family"] in ("TreeExplainer", "LinearExplainer", "KernelExplainer")
+    assert len(sh["shap"]["global_importance"]) >= 3
+    assert len(sh["shap"]["local_waterfall"]) >= 3
+    assert len(sh["counterfactuals"]) >= 1
+    assert all("within_engineering_bounds" in cf for cf in sh["counterfactuals"])

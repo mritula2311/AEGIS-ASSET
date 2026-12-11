@@ -37,6 +37,7 @@ from langgraph.graph import END, START, StateGraph
 from asset_modules.registry import get_asset_module
 from config import APP_DIR, DEFAULT_SAFETY_LIMITS, EVIDENCE_STATUSES, MANIFESTS_DATA_DIR
 from engineering.cpdu import evaluate_cpdu_evidence_gate
+from engineering.shap_engine import compute_anomaly_to_parameter_investigation
 from engineering.derating import (
     analyze_inverter_derating,
     compute_efficiency_analysis,
@@ -68,6 +69,7 @@ WORKFLOW_STATES: tuple[str, ...] = (
     "AGEING_AND_RUL_EVALUATION",
     "CPDU_EVIDENCE_GATE",
     "EVIDENCE_VERIFICATION",
+    "SHAP_EXPLANATION_AND_DIAGNOSTICS",
     "SUPERVISOR_RETRY_ESCALATE",
     "HEALTH_ASSESSMENT",
     "REPORT_AND_HUMAN_REVIEW",
@@ -177,6 +179,7 @@ class InvestigationState(TypedDict):
     a4_app: dict[str, Any]
     a4_out: dict[str, Any]
     a5_evidence: dict[str, Any]
+    a5b_shap: dict[str, Any]
     a6_health: dict[str, Any]
     agent_events: list[dict[str, Any]]
     tool_executions: list[dict[str, Any]]
@@ -860,6 +863,56 @@ class InvestigationOrchestrator:
                 return "retry_escalate"
             return "health_rul_assess"
 
+        def agent_5b_shap_investigation(state: InvestigationState) -> dict[str, Any]:
+            t0 = time.perf_counter()
+            ctx = self._get_ctx(state["investigation_id"])
+            df = ctx["df_asset"]
+            wf = "SHAP_EXPLANATION_AND_DIAGNOSTICS"
+            if state["asset_type"] != "PV_INVERTER" or df is None or len(df) < 25:
+                shap_out: dict[str, Any] = {
+                    "supported": False,
+                    "dataset_id": state["dataset_id"],
+                    "asset_id": state["asset_id"],
+                    "reason": f"Asset isolation: SHAP PV artifact attribution skipped cleanly for `{state['asset_type']}`.",
+                    "counterfactuals": [],
+                    "investigation_priorities": [],
+                }
+            else:
+                shap_out = compute_anomaly_to_parameter_investigation(
+                    df.tail(2500),
+                    dataset_id=state["dataset_id"],
+                    asset_id=state["asset_id"],
+                )
+            rt = (time.perf_counter() - t0) * 1000.0
+            top_feats = [
+                f"{r['display_name']} ({r['mean_abs_shap']})"
+                for r in (shap_out.get("shap", {}).get("global_importance", [])[:3] if shap_out.get("supported") else [])
+            ]
+            step_idx, events = self._emit_step(
+                state,
+                "Agent 5b",
+                "SHAP Explanation & Parameter Investigation Agent",
+                "COMPLETED" if shap_out.get("supported") else "BLOCKED",
+                ["compute_shap_analysis", "rank_anomaly_contributors", "generate_constrained_counterfactuals"],
+                {"asset_id": state["asset_id"], "dataset_id": state["dataset_id"], "asset_type": state["asset_type"]},
+                {
+                    "shap_supported": bool(shap_out.get("supported")),
+                    "explainer_family": shap_out.get("shap", {}).get("explainer_family"),
+                    "top_contributors": top_feats,
+                    "counterfactual_count": len(shap_out.get("counterfactuals", [])),
+                    "reason": shap_out.get("reason"),
+                },
+                rt,
+                wf,
+            )
+            return {
+                "a5b_shap": shap_out,
+                "step_counter": step_idx,
+                "agent_events": events,
+                "workflow_state": wf,
+                "workflow_state_trace": self._advance_trace(state, wf),
+            }
+
         def agent_6a_health_rul(state: InvestigationState) -> dict[str, Any]:
             t0 = time.perf_counter()
             a4, ev, eol_el = state["a4_out"], state["a5_evidence"], state["a4_app"]["eol_eligibility"]
@@ -921,6 +974,15 @@ class InvestigationOrchestrator:
             der_sum = eng.get("derating_summary", {})
             if der_sum:
                 findings.append(f"[DERIVED / MODEL_ESTIMATE] Derating status `{der_sum.get('operating_status')}`: {der_sum.get('event_count', 0)} event(s).")
+            shap_inv = state.get("a5b_shap", {})
+            if shap_inv.get("supported"):
+                top_sh = shap_inv.get("shap", {}).get("global_importance", [])[:3]
+                if top_sh:
+                    findings.append(
+                        f"[PREDICTED / SHAP_EXPLANATION] {shap_inv['shap'].get('explainer_family')} ({shap_inv['shap'].get('model_id')}) top contributors: "
+                        + ", ".join(f"{r['display_name']}={r['mean_abs_shap']}" for r in top_sh)
+                        + " (statistical attribution only, NOT causal proof)."
+                    )
 
             limitations = ["Decision-support only: no direct PLC/SCADA control or autonomous maintenance execution permitted."]
             if not ev["provenance_verified"]:
@@ -954,6 +1016,14 @@ class InvestigationOrchestrator:
                 "supporting_model_outputs": a4.get("applicable_models", []),
                 "evidence_status": ev["evidence_status"],
                 "missing_information": [bm["model"] + ": " + bm["reason"] for bm in a4.get("blocked_models", [])],
+                "shap_explainability": {
+                    "supported": bool(shap_inv.get("supported")),
+                    "model_id": shap_inv.get("shap", {}).get("model_id"),
+                    "explainer_family": shap_inv.get("shap", {}).get("explainer_family"),
+                    "top_contributors": shap_inv.get("shap", {}).get("global_importance", [])[:5],
+                    "counterfactual_count": len(shap_inv.get("counterfactuals", [])),
+                    "non_causality_notice": shap_inv.get("non_causality_notice"),
+                },
                 "recommended_action": recs[0],
                 "human_decision_status": "PENDING_HUMAN_REVIEW (Advisory only; no autonomous OT actuation)",
             }
@@ -1001,6 +1071,7 @@ class InvestigationOrchestrator:
         builder.add_node("agent_4c_model_selection", agent_4c_model_selection)
         builder.add_node("agent_5_evidence_gate", agent_5_evidence_gate)
         builder.add_node("supervisor_retry_gate", supervisor_retry_gate)
+        builder.add_node("agent_5b_shap_investigation", agent_5b_shap_investigation)
         builder.add_node("agent_6a_health_rul", agent_6a_health_rul)
         builder.add_node("agent_6_reporting", agent_6_reporting)
         builder.add_node("supervisor_close", supervisor_close)
@@ -1016,9 +1087,10 @@ class InvestigationOrchestrator:
         builder.add_conditional_edges(
             "agent_5_evidence_gate",
             _route_after_evidence,
-            {"retry_escalate": "supervisor_retry_gate", "health_rul_assess": "agent_6a_health_rul"},
+            {"retry_escalate": "supervisor_retry_gate", "health_rul_assess": "agent_5b_shap_investigation"},
         )
-        builder.add_edge("supervisor_retry_gate", "agent_6a_health_rul")
+        builder.add_edge("supervisor_retry_gate", "agent_5b_shap_investigation")
+        builder.add_edge("agent_5b_shap_investigation", "agent_6a_health_rul")
         builder.add_edge("agent_6a_health_rul", "agent_6_reporting")
         builder.add_edge("agent_6_reporting", "supervisor_close")
         builder.add_edge("supervisor_close", END)
@@ -1065,7 +1137,7 @@ class InvestigationOrchestrator:
             "workflow_state": "DATA_DISCOVERY", "workflow_state_trace": [],
             "cpdu_cfg": {"window": cpdu_window, "z": cpdu_z, "pmin": cpdu_pmin, "qmin": cpdu_qmin},
             "plan": [], "a1_out": {}, "a2_out": {}, "a3_out": {}, "a4_app": {},
-            "a4_out": {}, "a5_evidence": {}, "a6_health": {},
+            "a4_out": {}, "a5_evidence": {}, "a5b_shap": {}, "a6_health": {},
             "agent_events": [], "tool_executions": [], "model_executions": [], "errors": [], "status": "RUNNING",
         }
 
@@ -1106,6 +1178,6 @@ class InvestigationOrchestrator:
             "investigation_id": inv_id, "investigation": investigation_row,
             "agent_events": final_state["agent_events"], "tool_executions": final_state["tool_executions"],
             "model_executions": final_state["model_executions"], "evidence_record": ev,
-            "health_assessment": ha, "a4_details": a4, "workflow_state_trace": final_state["workflow_state_trace"],
+            "health_assessment": ha, "a4_details": a4, "shap_investigation": final_state.get("a5b_shap", {}), "workflow_state_trace": final_state["workflow_state_trace"],
             "langgraph_mermaid": self.get_langgraph_mermaid(),
         }

@@ -1108,3 +1108,39 @@ def v4_analytics_hub(
     )
 
 
+@router.get("/v4/fleet-intelligence", tags=["AEGIS v4 UI"])
+def v4_fleet_intelligence(
+    dataset_id: str = Query("zenodo_17775544"),
+    asset_category: str = Query("PV_INVERTER"),
+    date_start: str | None = None,
+    date_end: str | None = None,
+    resolution: str = Query("daily"),
+):
+    return _strip_paths(
+        v4svc.get_v4_fleet_intelligence(
+            dataset_id=dataset_id,
+            asset_category=asset_category,
+            date_start=date_start,
+            date_end=date_end,
+            resolution=resolution,
+        )
+    )
+
+
+@router.get("/v4/shap-explainability", tags=["AEGIS v4 UI"])
+def v4_shap_explainability(
+    dataset_id: str = Query("zenodo_17775544"),
+    model_id: str | None = None,
+    asset_id: str | None = None,
+    sample_index: int | None = None,
+):
+    return _strip_paths(
+        v4svc.get_v4_shap_explainability(
+            dataset_id=dataset_id,
+            model_id=model_id,
+            asset_id=asset_id,
+            sample_index=sample_index,
+        )
+    )
+
+

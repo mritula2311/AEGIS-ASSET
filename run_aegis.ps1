@@ -34,3 +34,4 @@ Read-Host | Out-Null
 
 Stop-Process -Id $frontend.Id -ErrorAction SilentlyContinue
 Stop-Process -Id $backend.Id -ErrorAction SilentlyContinue
+

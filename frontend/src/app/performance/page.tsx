@@ -8,11 +8,11 @@ import { AEGIS_CHART_PALETTE, EChart } from "@/components/charts/EChart";
 import { SlopeEfficiencyAndDriverGrid } from "@/components/charts/SlopeAndDriverCharts";
 import {
   BoxplotChart,
-  HeatmapChart,
   ScatterRegressionChart,
   StatisticalBandChart,
   StatMetaStrip,
 } from "@/components/charts/AnalyticsHelpers";
+import { AllEightHeatmapsGrid } from "@/components/charts/AllEightHeatmapsGrid";
 import { DataTable } from "@/components/tables/DataTable";
 import { AlertBanner, Badge, ErrorPanel, KpiCard, LoadingPanel, ProvenanceBadge, SectionHeader } from "@/components/ui/primitives";
 import { evidenceTone, fmtNum, provenanceTone } from "@/lib/utils";
@@ -697,41 +697,7 @@ export default function PerformanceAnalyticsPage() {
             <LoadingPanel label="Generating 4 analytical heatmaps..." />
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <HeatmapChart
-                  title={`Inverter × Time Heatmap (${hm.metric} [${hm.metric_unit || ""}], ${resolution})`}
-                  rows={hm.inverter_time?.rows || []}
-                  cols={hm.inverter_time?.cols || []}
-                  cells={hm.inverter_time?.cells || []}
-                  provenance={v4Prov}
-                />
-                <HeatmapChart
-                  title={`Parameter Correlation Matrix (${String(hm.correlation?.method || corrMethod).toUpperCase()})`}
-                  rows={hm.correlation?.variables || []}
-                  cols={hm.correlation?.variables || []}
-                  cells={hm.correlation?.cells || []}
-                  minVal={-1}
-                  maxVal={1}
-                  diverging
-                  provenance="DERIVED"
-                />
-                <HeatmapChart
-                  title={`Date × Hour-of-Day Heatmap (${hm.metric} [${hm.metric_unit || ""}])`}
-                  rows={hm.date_hour?.rows || []}
-                  cols={hm.date_hour?.cols || []}
-                  cells={hm.date_hour?.cells || []}
-                  provenance={v4Prov}
-                />
-                <HeatmapChart
-                  title="Inverter × Provisional Severity Indicator Matrix (0–100 Scale)"
-                  rows={hm.severity_matrix?.rows || []}
-                  cols={hm.severity_matrix?.cols || []}
-                  cells={hm.severity_matrix?.cells || []}
-                  minVal={0}
-                  maxVal={100}
-                  provenance="DERIVED"
-                />
-              </div>
+              <AllEightHeatmapsGrid hm={hm} resolution={resolution} corrMethod={corrMethod} baseProv={v4Prov} />
 
               <SectionHeader title="Pairwise Correlation Evidence Table (Sample Counts Included)" />
               <DataTable

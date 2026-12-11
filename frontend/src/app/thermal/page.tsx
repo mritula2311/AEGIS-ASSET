@@ -321,7 +321,7 @@ export default function ThermalIntelligencePage() {
               </div>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
                 <ScatterRegressionChart title="Active Power vs IGBT Junction Temp (Tj)" scatter={thScat.ac_vs_tj} provenance={thProv} />
-                <ScatterRegressionChart title="Active Power vs Temp Rise ΔT_IGBT (Tj - Tair)" scatter={thScat.ac_vs_delta_t_igbt} provenance={thProv} />
+                <ScatterRegressionChart title="AC Active Power (kW) vs Thermal Rise ΔT_j-a = (Tj - Ta) (°C)" scatter={thScat.ac_vs_delta_t_igbt} provenance={thProv} />
                 <ScatterRegressionChart title="IGBT Junction Temp vs Ambient Temp" scatter={thScat.tj_vs_ambient} provenance={thProv} />
                 <ScatterRegressionChart title="Heatsink Temp vs IGBT Junction Temp" scatter={thScat.heatsink_vs_tj} provenance={thProv} />
                 <ScatterRegressionChart title="Thermal Headroom vs Active Power" scatter={thScat.headroom_vs_ac} provenance={thProv} />

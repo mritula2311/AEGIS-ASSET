@@ -35,6 +35,7 @@ import {
   ShieldCheck,
   Sliders,
   SlidersHorizontal,
+  Sparkles,
   Sun,
   TrendingDown,
   X,
@@ -47,43 +48,46 @@ import { Badge } from "@/components/ui/primitives";
 import { ImpactingParametersDrawer } from "@/components/panels/ImpactingParametersDrawer";
 
 export const NAV_ITEMS = [
-  // 1. Portfolio
-  { href: "/", label: "Executive Overview", icon: LayoutDashboard, section: "Portfolio" },
-  { href: "/fleet", label: "Asset Fleet", icon: MapPin, section: "Portfolio" },
-  { href: "/site-overview", label: "Site Overview", icon: Building2, section: "Portfolio" },
+  // 1. ASSET MANAGEMENT
+  { href: "/", label: "Executive Overview", icon: LayoutDashboard, section: "Asset Management" },
+  { href: "/fleet", label: "Asset Fleet", icon: MapPin, section: "Asset Management" },
+  { href: "/assets", label: "Asset Intelligence", icon: Cpu, section: "Asset Management" },
+  { href: "/site-overview", label: "Asset Comparison", icon: Building2, section: "Asset Management" },
+  { href: "/transformers", label: "Transformer Intelligence", icon: Zap, section: "Asset Management" },
+  { href: "/bess", label: "BESS Intelligence", icon: BatteryCharging, section: "Asset Management" },
 
-  // 2. Asset Intelligence
-  { href: "/assets", label: "Asset Health", icon: Cpu, section: "Asset Intelligence" },
-  { href: "/derating", label: "Derating & Performance", icon: TrendingDown, section: "Asset Intelligence" },
-  { href: "/thermal", label: "Thermal Intelligence", icon: Flame, section: "Asset Intelligence" },
-  { href: "/reliability", label: "Ageing & Remaining Useful Life", icon: ShieldCheck, section: "Asset Intelligence" },
-  { href: "/transformers", label: "Transformer Intelligence", icon: Zap, section: "Asset Intelligence" },
-  { href: "/bess", label: "BESS Intelligence", icon: BatteryCharging, section: "Asset Intelligence" },
+  // 2. PERFORMANCE & ENGINEERING
+  { href: "/derating", label: "Derating Analysis", icon: TrendingDown, section: "Performance & Engineering" },
+  { href: "/thermal", label: "Thermal / IGBT Intelligence", icon: Flame, section: "Performance & Engineering" },
+  { href: "/efficiency", label: "Efficiency Analysis", icon: Activity, section: "Performance & Engineering" },
+  { href: "/performance", label: "Electrical Performance", icon: BarChart3, section: "Performance & Engineering" },
+  { href: "/parameters", label: "Parameter Monitoring", icon: Sliders, section: "Performance & Engineering" },
 
-  // 3. Diagnostics
-  { href: "/parameters", label: "Parameter Monitoring", icon: Activity, section: "Diagnostics" },
-  { href: "/sensor-reliability", label: "Sensor Reliability", icon: ShieldAlert, section: "Diagnostics" },
-  { href: "/fault-analysis", label: "Fault & Anomaly Analysis", icon: Compass, section: "Diagnostics" },
-  { href: "/data-quality", label: "Data Quality", icon: BarChart3, section: "Diagnostics" },
+  // 3. DIAGNOSTICS & RELIABILITY
+  { href: "/fault-analysis", label: "Anomaly Detection", icon: Compass, section: "Diagnostics & Reliability" },
+  { href: "/shap-explainability", label: "SHAP Explainability", icon: Sparkles, section: "Diagnostics & Reliability" },
+  { href: "/investigations", label: "AI Investigation Centre", icon: Bot, section: "Diagnostics & Reliability" },
+  { href: "/aegmo", label: "AEGMO Evidence Engine", icon: Network, section: "Diagnostics & Reliability" },
+  { href: "/alerts", label: "Engineering Alerts", icon: AlertTriangle, section: "Diagnostics & Reliability" },
+  { href: "/reliability", label: "Reliability & Lifetime", icon: ShieldCheck, section: "Diagnostics & Reliability" },
+  { href: "/inspection", label: "Risk-Based Inspection", icon: ShieldAlert, section: "Diagnostics & Reliability" },
+  { href: "/data-quality", label: "Data Quality", icon: BarChart3, section: "Diagnostics & Reliability" },
+  { href: "/sensor-reliability", label: "Sensor Reliability", icon: Activity, section: "Diagnostics & Reliability" },
 
-  // 4. AI Investigation
-  { href: "/investigations", label: "Investigation Centre", icon: Bot, section: "AI Investigation" },
-  { href: "/agents", label: "Agent Workflow", icon: GitBranch, section: "AI Investigation" },
-  { href: "/aegmo", label: "Evidence Verification", icon: Network, section: "AI Investigation" },
-  { href: "/investigation-history", label: "Investigation History", icon: History, section: "AI Investigation" },
+  // 4. MODEL & DATA MANAGEMENT
+  { href: "/engineering-library", label: "Engineering Model Library", icon: Library, section: "Model & Data Management" },
+  { href: "/model-lab", label: "ML & DL Laboratory", icon: FlaskConical, section: "Model & Data Management" },
+  { href: "/model-applicability", label: "Model Applicability", icon: CheckCircle2, section: "Model & Data Management" },
+  { href: "/engineering-parameters", label: "Engineering Parameters", icon: SlidersHorizontal, section: "Model & Data Management" },
+  { href: "/model-registry", label: "Model Registry", icon: FolderGit2, section: "Model & Data Management" },
+  { href: "/dataset-registry", label: "Dataset Registry", icon: Database, section: "Model & Data Management" },
+  { href: "/agents", label: "Agent Management", icon: GitBranch, section: "Model & Data Management" },
+  { href: "/investigation-history", label: "Investigation History", icon: History, section: "Model & Data Management" },
 
-  // 5. Engineering
-  { href: "/engineering-library", label: "Engineering Model Library", icon: Library, section: "Engineering" },
-  { href: "/model-lab", label: "Model Comparison", icon: FlaskConical, section: "Engineering" },
-  { href: "/model-applicability", label: "Model Applicability", icon: CheckCircle2, section: "Engineering" },
-  { href: "/engineering-parameters", label: "Engineering Parameters", icon: SlidersHorizontal, section: "Engineering" },
-
-  // 6. Governance
-  { href: "/dataset-registry", label: "Dataset Registry", icon: Database, section: "Governance" },
-  { href: "/model-registry", label: "Model Registry", icon: FolderGit2, section: "Governance" },
+  // 5. GOVERNANCE
   { href: "/reports", label: "Reports & Exports", icon: FileBarChart2, section: "Governance" },
-  { href: "/governance", label: "Audit Trail", icon: AlertTriangle, section: "Governance" },
-  { href: "/settings", label: "User & System Settings", icon: Settings, section: "Governance" },
+  { href: "/governance", label: "Governance & Audit", icon: ShieldCheck, section: "Governance" },
+  { href: "/settings", label: "System Settings", icon: Settings, section: "Governance" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {

@@ -1,4 +1,12 @@
-export type V4Provenance = "MEASURED" | "DERIVED" | "PREDICTED" | "SIMULATED" | "UNKNOWN";
+export type V4Provenance =
+  | "MEASURED"
+  | "DERIVED"
+  | "PREDICTED"
+  | "SIMULATED"
+  | "PUBLISHED_REFERENCE"
+  | "UNAVAILABLE"
+  | "INSUFFICIENT_EVIDENCE"
+  | "UNKNOWN";
 
 export const PROVENANCE_META: Record<
   V4Provenance,
@@ -47,6 +55,33 @@ export const PROVENANCE_META: Record<
     chartColor: "#B45309",
     lineType: "dotted",
   },
+  PUBLISHED_REFERENCE: {
+    label: "PUBLISHED_REFERENCE",
+    shortDesc: "Physical constant or curve documented in peer-reviewed literature / standards.",
+    badgeClass:
+      "border-sky-600/45 bg-sky-500/15 text-sky-900 dark:border-sky-400/50 dark:bg-sky-500/20 dark:text-sky-200",
+    borderAccent: "border-l-sky-600 dark:border-l-sky-400",
+    chartColor: "#0284C7",
+    lineType: "dashed",
+  },
+  UNAVAILABLE: {
+    label: "UNAVAILABLE",
+    shortDesc: "Required input signal or physical parameter absent in active dataset.",
+    badgeClass:
+      "border-[#6D8196]/55 bg-[#6D8196]/15 text-slate-700 dark:border-[#6D8196]/60 dark:bg-[#6D8196]/25 dark:text-slate-300",
+    borderAccent: "border-l-[#6D8196]",
+    chartColor: "#6D8196",
+    lineType: "dotted",
+  },
+  INSUFFICIENT_EVIDENCE: {
+    label: "INSUFFICIENT_EVIDENCE",
+    shortDesc: "Available telemetry or fatigue evidence cannot substantiate conclusion.",
+    badgeClass:
+      "border-rose-600/45 bg-rose-500/15 text-rose-800 dark:border-rose-400/50 dark:bg-rose-500/20 dark:text-rose-200",
+    borderAccent: "border-l-rose-600 dark:border-l-rose-400",
+    chartColor: "#B91C1C",
+    lineType: "dotted",
+  },
   UNKNOWN: {
     label: "UNKNOWN",
     shortDesc: "Required input, parameter, or EOL evidence unavailable / withheld.",
@@ -60,6 +95,9 @@ export const PROVENANCE_META: Record<
 
 export function normalizeProvenance(raw?: string | null): V4Provenance {
   const s = (raw || "").toUpperCase();
+  if (s.includes("PUBLISHED") || s.includes("LITERATURE") || s.includes("IEC")) return "PUBLISHED_REFERENCE";
+  if (s.includes("INSUFFICIENT")) return "INSUFFICIENT_EVIDENCE";
+  if (s.includes("UNAVAILABLE") || s.includes("ABSENT") || s.includes("WITHHELD")) return "UNAVAILABLE";
   if (s.includes("SYNTH") || s.includes("SIMULAT") || s.includes("PROXY")) return "SIMULATED";
   if (s.includes("MEASURED")) return "MEASURED";
   if (s.includes("DERIVED")) return "DERIVED";

@@ -778,8 +778,305 @@ def get_analytics_hub(
         bundle["available_parameters"] = avail_params
         bundle["rankings"]["operating_condition_impact"] = op_impact
         bundle["rankings"]["parameter_impact"] = param_impact
+
+        # Wire Section 6 Heatmap #7 (SHAP Feature-Impact Heatmap across inverters)
+        try:
+            from engineering.shap_engine import compute_shap_analysis
+            sh_res = compute_shap_analysis(sub, dataset_id=dataset_id, asset_id=None if use_all else selected_inv)
+            if sh_res.get("supported") and sh_res.get("feature_impact_heatmap"):
+                bundle["heatmaps"]["feature_impact"] = {
+                    **sh_res["feature_impact_heatmap"],
+                    "supported": True,
+                    "model_id": sh_res.get("model_id"),
+                    "explainer_family": sh_res.get("explainer_family"),
+                    "provenance": sh_res.get("provenance"),
+                }
+            else:
+                bundle["heatmaps"]["feature_impact"] = {"supported": False, "rows": [], "cols": [], "cells": [], "reason": sh_res.get("reason")}
+        except Exception as exc:
+            bundle["heatmaps"]["feature_impact"] = {"supported": False, "rows": [], "cols": [], "cells": [], "reason": str(exc)}
+
         return bundle
 
     return BACKEND_CACHE.get_or_set(key, _build)
+
+
+def get_v4_shap_explainability(
+    dataset_id: str = "zenodo_17775544",
+    model_id: str | None = None,
+    asset_id: str | None = None,
+    sample_index: int | None = None,
+) -> dict[str, Any]:
+    """Cached endpoint backing Section 8 SHAP & Constrained Counterfactual Diagnostics."""
+    key = f"v4_shap::{dataset_id}::{model_id or 'AUTO'}::{asset_id or 'ALL'}::{sample_index if sample_index is not None else 'AUTO'}"
+
+    def _build() -> dict[str, Any]:
+        from engineering.shap_engine import compute_anomaly_to_parameter_investigation
+        from storage.db import DataQualityEvent
+
+        df_full, manifest = psvc.compute_enriched_dataset(dataset_id)
+        use_all = asset_id in (None, "", "All Assets", "ALL")
+        sub = psvc._filter_df(df_full, asset_id=None if use_all else asset_id)
+        # Keep recent window bounded so exact TreeSHAP / KernelSHAP stays interactive (<1s)
+        if len(sub) > 3000:
+            sub = sub.tail(3000)
+        db = get_db()
+        dq_rows = db.fetch_table(DataQualityEvent, limit=200)
+        dq_cnt = sum(1 for r in dq_rows if str(r.get("dataset_id", "")) == dataset_id)
+        out = compute_anomaly_to_parameter_investigation(
+            sub,
+            dataset_id=dataset_id,
+            asset_id=None if use_all else asset_id,
+            model_id=model_id,
+            dq_events_count=dq_cnt,
+        )
+        # Include list of eligible SHAP models for selector
+        m_rows = db.fetch_table(ModelRecord, limit=80, filters={"dataset_id": dataset_id})
+        out["available_models"] = [
+            {"id": m["id"], "algorithm": m.get("algorithm") or m["id"].split("__")[-1], "status": m.get("status")}
+            for m in sorted(m_rows, key=lambda x: x["id"])
+            if str(m.get("status", "")).upper() != "DEPRECATED" and str(m.get("artifact_path", "")).endswith(".joblib")
+        ]
+        return out
+
+    return BACKEND_CACHE.get_or_set(key, _build)
+
+
+def get_v4_fleet_intelligence(
+    dataset_id: str = "zenodo_17775544",
+    asset_category: str = "PV_INVERTER",
+    date_start: str | None = None,
+    date_end: str | None = None,
+    resolution: str = "daily",
+) -> dict[str, Any]:
+    """Section 3 Fleet-Wide Asset Intelligence: Fleet KPIs, 23-Column Comparison Table & 14 Comparison Charts."""
+    key = f"v4_fleet_intel::{dataset_id}::{asset_category}::{date_start or ''}::{date_end or ''}::{resolution}"
+
+    def _build() -> dict[str, Any]:
+        from engineering.analytics_engine import _enrich_derived_columns, compute_time_resolution_stats, detect_persistent_anomalies
+        from engineering.derating import analyze_inverter_derating, compute_efficiency_analysis, predict_derating_horizon
+        from engineering.registry import get_threshold_policy
+        from storage.db import DataQualityEvent
+
+        df_full, manifest = psvc.compute_enriched_dataset(dataset_id)
+        sub_all = psvc._filter_df(df_full, asset_id=None, date_start=date_start, date_end=date_end).copy()
+        is_synth = manifest.get("source_type") == "SYNTHETIC_PROXY"
+        policy = get_threshold_policy()
+        db = get_db()
+        reg_assets = [a for a in db.fetch_table(Asset, limit=50) if a.get("dataset_id") == dataset_id or (not is_synth and a.get("asset_type") == "PV_INVERTER")]
+        reg_ids = sorted(list({str(x) for x in (sub_all["inverter_id"].dropna().unique().tolist() if "inverter_id" in sub_all else [])}))
+        dq_rows = db.fetch_table(DataQualityEvent, limit=200)
+        dq_count = sum(1 for r in dq_rows if str(r.get("dataset_id", "")) == dataset_id)
+        inv_rows_db = db.fetch_table(Investigation, limit=80)
+        health_rows_db = db.fetch_table(HealthAssessment, limit=80)
+
+        hub = get_analytics_hub(
+            dataset_id=dataset_id,
+            asset_id="All Assets",
+            date_start=date_start,
+            date_end=date_end,
+            resolution=resolution,
+        )
+        sev_map = {r["inverter_id"]: r for r in hub.get("rankings", {}).get("severity_ranking", [])}
+        anom_all = hub.get("persistent_anomalies", {}).get("events", [])
+        shap_res = get_v4_shap_explainability(dataset_id=dataset_id)
+
+        comparison_rows: list[dict[str, Any]] = []
+        fleet_power_series_by_inv: dict[str, list[dict[str, Any]]] = {}
+        eff_vals: list[float] = []
+        pac_vals: list[float] = []
+        q_vals: list[float] = []
+        amb_vals: list[float] = []
+        tj_vals: list[float] = []
+        loss_total_kw = 0.0
+        severity_dist = {"Normal": 0, "Watch": 0, "Warning": 0, "Critical": 0, "Insufficient": 0}
+        cnt_reporting = 0
+        cnt_healthy = 0
+        cnt_warning = 0
+        cnt_critical = 0
+        cnt_derating = 0
+        cnt_persistent = 0
+        cnt_invest = 0
+        cnt_insuff = 0
+
+        for inv in reg_ids:
+            df_inv = _enrich_derived_columns(sub_all[sub_all["inverter_id"] == inv].copy())
+            cfg = esvc._asset_config_for(inv, df_inv)
+            der = analyze_inverter_derating(df_inv, asset_config=cfg, dataset_id=dataset_id, policy=policy)
+            eff = compute_efficiency_analysis(df_inv, derating_frame=der.get("frame"), dataset_id=dataset_id, policy=policy)
+            pred = predict_derating_horizon(der.get("frame") if der.get("frame") is not None else df_inv, dataset_id=dataset_id)
+            sv = sev_map.get(inv, {})
+            sev_score = sv.get("provisional_severity_score")
+            if sev_score is None:
+                sev_tier = "Insufficient"
+                cnt_insuff += 1
+            elif sev_score >= 60:
+                sev_tier = "Critical"
+                cnt_critical += 1
+            elif sev_score >= 30:
+                sev_tier = "Warning"
+                cnt_warning += 1
+            elif sev_score >= 15:
+                sev_tier = "Watch"
+                cnt_healthy += 1
+            else:
+                sev_tier = "Normal"
+                cnt_healthy += 1
+            severity_dist[sev_tier] = severity_dist.get(sev_tier, 0) + 1
+
+            reporting = len(df_inv) > 0 and ("ac_power_kw" in df_inv and df_inv["ac_power_kw"].notna().any())
+            if reporting:
+                cnt_reporting += 1
+
+            op_status = der.get("operating_status") or ("Normal" if reporting else "UNAVAILABLE")
+            is_derating = bool("Derating" in str(op_status) or (der.get("mean_daytime_derating_pct") or 0) >= 5.0)
+            if is_derating:
+                cnt_derating += 1
+
+            inv_anoms = [e for e in anom_all if str(e.get("asset_id")) == str(inv)]
+            persist_anoms = [e for e in inv_anoms if e.get("event_class") not in ("SINGLE_POINT_OUTLIER", "SHORT_DURATION_ANOMALY")]
+            if persist_anoms:
+                cnt_persistent += 1
+
+            inv_invs = [r for r in inv_rows_db if r.get("asset_id") == inv]
+            inv_ha = [r for r in health_rows_db if r.get("asset_id") == inv]
+            req_invest = bool(is_derating or persist_anoms or any(r.get("evidence_status") == "FURTHER_INVESTIGATION_REQUIRED" for r in inv_ha))
+            if req_invest:
+                cnt_invest += 1
+
+            p_act = round(float(df_inv["ac_power_kw"].dropna().mean()), 3) if "ac_power_kw" in df_inv and df_inv["ac_power_kw"].notna().any() else None
+            p_exp = round(float(der["frame"]["expected_ac_kw"].dropna().mean()), 3) if (der.get("supported") and der.get("frame") is not None and "expected_ac_kw" in der["frame"]) else None
+            q_mean = round(float(df_inv["reactive_power_kvar"].dropna().mean()), 3) if "reactive_power_kvar" in df_inv and df_inv["reactive_power_kvar"].notna().any() else None
+            s_mean = round(float(df_inv["apparent_power_kva"].dropna().mean()), 3) if "apparent_power_kva" in df_inv and df_inv["apparent_power_kva"].notna().any() else None
+            eff_mean = round(float(eff["average_efficiency_pct"]), 2) if eff.get("supported") and eff.get("average_efficiency_pct") is not None else None
+            der_pct = round(float(der["mean_daytime_derating_pct"]), 2) if der.get("supported") and der.get("mean_daytime_derating_pct") is not None else None
+            loss_kw = round(max(0.0, float(p_exp - p_act)), 3) if (p_exp is not None and p_act is not None) else None
+            amb_mean = round(float(df_inv["ambient_temp_c"].dropna().mean()), 2) if "ambient_temp_c" in df_inv and df_inv["ambient_temp_c"].notna().any() else None
+            tj_mean = round(float(df_inv["junction_temp_c"].dropna().mean()), 2) if "junction_temp_c" in df_inv and df_inv["junction_temp_c"].notna().any() else None
+            dt_mean = round(float(tj_mean - amb_mean), 2) if (tj_mean is not None and amb_mean is not None) else None
+
+            if p_act is not None:
+                pac_vals.append(p_act)
+            if q_mean is not None:
+                q_vals.append(q_mean)
+            if eff_mean is not None:
+                eff_vals.append(eff_mean)
+            if amb_mean is not None:
+                amb_vals.append(amb_mean)
+            if tj_mean is not None:
+                tj_vals.append(tj_mean)
+            if loss_kw is not None:
+                loss_total_kw += loss_kw
+
+            dq_cov = round(100.0 * float(df_inv["ac_power_kw"].notna().mean()), 1) if "ac_power_kw" in df_inv else 0.0
+            last_obs = str(pd.to_datetime(df_inv["timestamp"], utc=True, errors="coerce").max())[:19] if "timestamp" in df_inv and len(df_inv) else None
+            pred_status = f"MAE {pred['chronological_mae_pct']}% · 90% PI" if pred.get("supported") else "UNAVAILABLE"
+            latest_ha = inv_ha[0] if inv_ha else None
+            ageing_str = "Evaluated (Synthetic Cycle Benchmark)" if is_synth else "INSUFFICIENT_EVIDENCE (Thermal/Fatigue telemetry absent)"
+            rul_str = "SIMULATED (Bayerer-Miner Benchmark Only)" if is_synth else "INSUFFICIENT_EVIDENCE (Blocked: No Tj/Fatigue Curves)"
+            ev_conf = f"{sv.get('weight_coverage_pct', 0)}% weight cov ({sv.get('evidence_status', 'PROVISIONAL')})"
+
+            comparison_rows.append({
+                "asset_id": inv,
+                "asset_type": "PV_INVERTER",
+                "operating_status": op_status,
+                "severity_tier": sev_tier,
+                "severity_score": sev_score,
+                "actual_active_power_kw": p_act,
+                "expected_active_power_kw": p_exp,
+                "reactive_power_kvar": q_mean,
+                "apparent_power_kva": s_mean,
+                "conversion_efficiency_pct": eff_mean,
+                "derating_pct": der_pct,
+                "estimated_power_loss_kw": loss_kw,
+                "ambient_temp_c": amb_mean,
+                "igbt_temp_c": tj_mean,
+                "temp_rise_c": dt_mean,
+                "anomaly_count": len(inv_anoms),
+                "persistent_anomaly_count": len(persist_anoms),
+                "persistent_anomaly_status": "PERSISTENT_ACTIVE" if persist_anoms else "NONE_PERSISTENT",
+                "data_quality_status": f"{dq_cov}% Valid ({'MEASURED' if not is_synth else 'SIMULATED'})",
+                "data_quality_pct": dq_cov,
+                "model_prediction_status": pred_status,
+                "predicted_derating_pct": pred.get("predicted_derating_pct"),
+                "prediction_confidence_mae_pct": pred.get("chronological_mae_pct"),
+                "health_assessment": (latest_ha.get("risk_tier") if latest_ha else sev_tier),
+                "ageing_assessment": ageing_str,
+                "rul_assessment_status": rul_str,
+                "last_observation": last_obs,
+                "evidence_confidence": ev_conf,
+                "investigation_count": len(inv_invs),
+                "requires_investigation": req_invest,
+                "field_provenance": {
+                    "actual_active_power_kw": "SIMULATED" if is_synth else "MEASURED",
+                    "expected_active_power_kw": "SIMULATED" if is_synth else "DERIVED",
+                    "reactive_power_kvar": ("SIMULATED" if is_synth else "DERIVED") if q_mean is not None else "UNAVAILABLE",
+                    "apparent_power_kva": ("SIMULATED" if is_synth else "DERIVED") if s_mean is not None else "UNAVAILABLE",
+                    "conversion_efficiency_pct": ("SIMULATED" if is_synth else "DERIVED") if eff_mean is not None else "UNAVAILABLE",
+                    "derating_pct": "SIMULATED" if is_synth else "DERIVED",
+                    "ambient_temp_c": "SIMULATED" if is_synth else "MEASURED",
+                    "igbt_temp_c": "SIMULATED" if (is_synth and tj_mean is not None) else ("MEASURED" if tj_mean is not None else "UNAVAILABLE"),
+                    "rul_assessment_status": "SIMULATED" if is_synth else "INSUFFICIENT_EVIDENCE",
+                },
+            })
+
+            st_p = compute_time_resolution_stats(df_inv, "ac_power_kw", resolution=resolution)
+            fleet_power_series_by_inv[inv] = st_p.get("buckets", [])
+
+        # Previous equivalent half-window delta for active power
+        prev_delta_str = "N/A"
+        if "ac_power_kw" in sub_all and sub_all["ac_power_kw"].notna().sum() >= 40:
+            mid = len(sub_all) // 2
+            p1 = float(sub_all.iloc[:mid]["ac_power_kw"].mean())
+            p2 = float(sub_all.iloc[mid:]["ac_power_kw"].mean())
+            if abs(p1) > 1e-6:
+                prev_delta_str = f"{((p2 - p1) / abs(p1)) * 100.0:+.1f}% vs prior half-window"
+
+        ts_min = str(pd.to_datetime(sub_all["timestamp"], utc=True, errors="coerce").min())[:19] if "timestamp" in sub_all and len(sub_all) else None
+        ts_max = str(pd.to_datetime(sub_all["timestamp"], utc=True, errors="coerce").max())[:19] if "timestamp" in sub_all and len(sub_all) else None
+        win_label = f"{ts_min} → {ts_max} UTC" if ts_min else "Full Window"
+        m_prov = "SIMULATED" if is_synth else "MEASURED"
+        d_prov = "SIMULATED" if is_synth else "DERIVED"
+
+        fleet_kpis = [
+            {"key": "total_registered", "label": "Total Registered Inverters", "value": max(len(reg_ids), len(reg_assets)), "display": str(len(reg_ids)), "provenance": "MEASURED", "definition": "Count of active inverters discovered cleanly in dataset & registry", "window": win_label, "delta": "Fleet Scope"},
+            {"key": "reporting", "label": "Inverters Reporting", "value": cnt_reporting, "display": f"{cnt_reporting} / {len(reg_ids)}", "provenance": m_prov, "definition": "Inverters with valid active power observations in window", "window": win_label, "delta": f"{cnt_insuff} insufficient"},
+            {"key": "healthy", "label": "Healthy / Watch Inverters", "value": cnt_healthy, "display": str(cnt_healthy), "provenance": d_prov, "definition": "Provisional severity score < 30 across available indicators", "window": win_label, "delta": "Governed thresholds"},
+            {"key": "warning", "label": "Warning Inverters", "value": cnt_warning, "display": str(cnt_warning), "provenance": d_prov, "definition": "Provisional severity score in [30, 60)", "window": win_label, "delta": "Monitor"},
+            {"key": "critical", "label": "Critical Severity Inverters", "value": cnt_critical, "display": str(cnt_critical), "provenance": d_prov, "definition": "Provisional severity score >= 60", "window": win_label, "delta": "Escalation gate"},
+            {"key": "derating_active", "label": "Inverters Experiencing Derating", "value": cnt_derating, "display": str(cnt_derating), "provenance": d_prov, "definition": "Daytime mean derating >= 5% or derating flag active", "window": win_label, "delta": f"{cnt_invest} need investigation"},
+            {"key": "persistent_anom", "label": "Inverters w/ Persistent Anomalies", "value": cnt_persistent, "display": str(cnt_persistent), "provenance": d_prov, "definition": "Sustained runs (L>=4), CUSUM, EWMA, repeated, or degradation patterns", "window": win_label, "delta": f"{len(anom_all)} total events"},
+            {"key": "insufficient_data", "label": "Inverters w/ Insufficient Evidence", "value": cnt_insuff, "display": str(cnt_insuff), "provenance": "INSUFFICIENT_EVIDENCE", "definition": "Units missing telemetry coverage required for severity scoring", "window": win_label, "delta": f"{dq_count} DQ events"},
+            {"key": "avg_efficiency", "label": "Avg Fleet Conversion Efficiency", "value": round(float(np.mean(eff_vals)), 2) if eff_vals else None, "display": f"{np.mean(eff_vals):.2f}%" if eff_vals else "UNAVAILABLE", "provenance": (d_prov if eff_vals else "UNAVAILABLE"), "definition": "Mean η = P_AC / P_DC × 100 across valid DC+AC boundaries", "window": win_label, "delta": "Requires P_DC" if not eff_vals else "Valid DC+AC boundary"},
+            {"key": "avg_active_power", "label": "Avg Fleet Active Power", "value": round(float(np.mean(pac_vals)), 2) if pac_vals else None, "display": f"{np.mean(pac_vals):.2f} kW" if pac_vals else "UNAVAILABLE", "provenance": m_prov, "definition": "Mean observed active AC power across fleet units", "window": win_label, "delta": prev_delta_str},
+            {"key": "avg_reactive_power", "label": "Avg Fleet Reactive Power", "value": round(float(np.mean(q_vals)), 2) if q_vals else None, "display": f"{np.mean(q_vals):.2f} kVAR" if q_vals else "UNAVAILABLE", "provenance": (d_prov if q_vals else "UNAVAILABLE"), "definition": "Mean Q from PF/AC measurement boundary", "window": win_label, "delta": "Absent in SCADA" if not q_vals else "Valid PF boundary"},
+            {"key": "avg_ambient_temp", "label": "Avg Site Ambient Temp", "value": round(float(np.mean(amb_vals)), 2) if amb_vals else None, "display": f"{np.mean(amb_vals):.2f} °C" if amb_vals else "UNAVAILABLE", "provenance": m_prov, "definition": "Mean meteorological boundary air temperature", "window": win_label, "delta": "Weather aligned"},
+            {"key": "avg_igbt_tj", "label": "Avg IGBT Junction Temp", "value": round(float(np.mean(tj_vals)), 2) if tj_vals else None, "display": f"{np.mean(tj_vals):.2f} °C" if tj_vals else "UNAVAILABLE", "provenance": ("SIMULATED" if (is_synth and tj_vals) else ("MEASURED" if tj_vals else "UNAVAILABLE")), "definition": "Available strictly when Tj sensor or calibrated RC model runs", "window": win_label, "delta": "Omitted in public SCADA" if not tj_vals else "Backward-Euler RC"},
+            {"key": "fleet_power_loss", "label": "Fleet Derating Power Loss", "value": round(loss_total_kw, 2), "display": f"{loss_total_kw:.2f} kW", "provenance": d_prov, "definition": "Sum of positive expected - actual AC power shortfall across fleet", "window": win_label, "delta": "Daytime comparable"},
+            {"key": "fleet_rul", "label": "Fleet RUL Indicator", "value": None, "display": "SIMULATED BENCHMARK ONLY" if is_synth else "INSUFFICIENT_EVIDENCE", "provenance": "SIMULATED" if is_synth else "INSUFFICIENT_EVIDENCE", "definition": "Requires validated Tj trajectories + OEM Bayerer/capacitor fatigue curves", "window": win_label, "delta": "Zero fabricated field RUL"},
+        ]
+
+        return {
+            "dataset_id": dataset_id,
+            "asset_category": asset_category,
+            "resolution": resolution,
+            "window": win_label,
+            "last_update": ts_max,
+            "provenance": m_prov,
+            "fleet_kpis": fleet_kpis,
+            "comparison_table": comparison_rows,
+            "severity_distribution": [{"tier": k, "count": v} for k, v in severity_dist.items()],
+            "severity_methodology": hub.get("rankings", {}).get("severity_methodology"),
+            "fleet_power_series_by_inv": fleet_power_series_by_inv,
+            "shap_summary": {
+                "supported": shap_res.get("supported"),
+                "model_id": shap_res.get("shap", {}).get("model_id"),
+                "explainer_family": shap_res.get("shap", {}).get("explainer_family"),
+                "global_importance": shap_res.get("shap", {}).get("global_importance", [])[:8],
+            },
+        }
+
+    return BACKEND_CACHE.get_or_set(key, _build)
+
 
 

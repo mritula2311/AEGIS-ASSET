@@ -703,8 +703,12 @@ def compute_heatmaps(
     heatmap_metric: str = "ac_power_kw",
     corr_method: str = "pearson",
     severity_rows: list[dict[str, Any]] | None = None,
+    anomaly_events: list[dict[str, Any]] | None = None,
+    is_synthetic: bool = False,
+    cfg: dict[str, Any] | None = None,
+    dataset_id: str = "zenodo_17775544",
 ) -> dict[str, Any]:
-    """Generate all 4 Section 8 Heatmaps cleanly from verified signals."""
+    """Generate all 8 Section 6 Heatmaps + existing 4 heatmaps cleanly from verified signals (never silent zero fill)."""
     w = _enrich_derived_columns(df)
     w["timestamp"] = pd.to_datetime(w["timestamp"], utc=True, errors="coerce")
     w = w.dropna(subset=["timestamp"]).sort_values("timestamp")
@@ -785,9 +789,86 @@ def compute_heatmaps(
             if val is not None:
                 sev_cells.append([c_i, r_i, round(float(val), 3)])
 
+    # 8E (Section 6 #1). Inverter x Hour-of-Day Derating (%) Heatmap (missing/night cells kept absent)
+    inv_hr_der_cells: list[list[Any]] = []
+    der_hm_supported = False
+    if "derating_pct" not in w and {"ac_power_kw", "irradiance_wm2", "ambient_temp_c"}.issubset(w.columns):
+        policy = get_threshold_policy()
+        der_parts = []
+        for inv in invs:
+            sub_d = w[w["inverter_id"] == inv].copy() if "inverter_id" in w else w.copy()
+            der_res = analyze_inverter_derating(sub_d, asset_config=cfg or {}, dataset_id=dataset_id, policy=policy)
+            if der_res.get("supported") and der_res.get("frame") is not None:
+                der_parts.append(der_res["frame"])
+        if der_parts:
+            w = pd.concat(der_parts, ignore_index=True)
+            w["timestamp"] = pd.to_datetime(w["timestamp"], utc=True, errors="coerce")
+            w["hour_num"] = w["timestamp"].dt.hour
+    if "derating_pct" in w and w["derating_pct"].notna().any() and "inverter_id" in w:
+        der_hm_supported = True
+        d_sub = w.copy()
+        d_sub["derating_pos"] = pd.to_numeric(d_sub["derating_pct"], errors="coerce").clip(lower=0.0)
+        grp_der = d_sub.groupby(["inverter_id", "hour_num"], observed=True)["derating_pos"].mean()
+        for r_i, inv in enumerate(invs):
+            for c_i in range(24):
+                v = grp_der.get((inv, c_i), np.nan)
+                if pd.notna(v):
+                    inv_hr_der_cells.append([c_i, r_i, round(float(v), 2)])
+
+    # 8F (Section 6 #2). Inverter x Day-of-Week Efficiency (%) Heatmap (withheld unless dc_power_kw -> efficiency_pct exists)
+    weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    inv_dow_eff_cells: list[list[Any]] = []
+    eff_hm_supported = bool("efficiency_pct" in w and w["efficiency_pct"].notna().sum() >= 10)
+    if eff_hm_supported and "inverter_id" in w:
+        w_dow = w.copy()
+        w_dow["dow"] = w_dow["timestamp"].dt.dayofweek
+        grp_eff = w_dow.groupby(["inverter_id", "dow"], observed=True)["efficiency_pct"].mean()
+        for r_i, inv in enumerate(invs):
+            for c_i in range(7):
+                v = grp_eff.get((inv, c_i), np.nan)
+                if pd.notna(v):
+                    inv_dow_eff_cells.append([c_i, r_i, round(float(v), 2)])
+
+    # 8G (Section 6 #3). Inverter x Hour-of-Day Temperature Heatmap (prefer IGBT Tj if present, else measured Ambient Ta)
+    temp_col = "junction_temp_c" if ("junction_temp_c" in w and w["junction_temp_c"].notna().sum() >= 10) else ("ambient_temp_c" if "ambient_temp_c" in w and w["ambient_temp_c"].notna().any() else None)
+    inv_hr_temp_cells: list[list[Any]] = []
+    if temp_col and "inverter_id" in w:
+        grp_tmp = w.groupby(["inverter_id", "hour_num"], observed=True)[temp_col].mean()
+        for r_i, inv in enumerate(invs):
+            for c_i in range(24):
+                v = grp_tmp.get((inv, c_i), np.nan)
+                if pd.notna(v):
+                    inv_hr_temp_cells.append([c_i, r_i, round(float(v), 2)])
+
+    # 8H (Section 6 #4 & #5). Inverter x Anomaly Occurrence & Persistent Anomaly Heatmaps
+    evs = anomaly_events or []
+    all_classes = sorted(list({e["event_class"] for e in evs})) or ["PERSISTENT_ABNORMAL_CONDITION", "REPEATED_ANOMALY", "POSSIBLE_DEGRADATION_PATTERN"]
+    persist_classes = [c for c in all_classes if c not in ("SINGLE_POINT_OUTLIER", "SHORT_DURATION_ANOMALY")] or all_classes
+    inv_anom_cells: list[list[Any]] = []
+    inv_persist_cells: list[list[Any]] = []
+    for r_i, inv in enumerate(invs):
+        for c_i, cls_name in enumerate(all_classes):
+            cnt = sum(1 for e in evs if str(e.get("asset_id")) == str(inv) and e.get("event_class") == cls_name)
+            inv_anom_cells.append([c_i, r_i, int(cnt)])
+        for c_i, cls_name in enumerate(persist_classes):
+            cnt_p = sum(1 for e in evs if str(e.get("asset_id")) == str(inv) and e.get("event_class") == cls_name)
+            inv_persist_cells.append([c_i, r_i, int(cnt_p)])
+
+    # 8I (Section 6 #8). Inverter x Signal Missing-Data & Signal-Quality Deficit Heatmap (%)
+    dq_cols = [c for c in ["ac_power_kw", "irradiance_wm2", "ambient_temp_c", "dc_power_kw", "reactive_power_kvar", "junction_temp_c", "heatsink_temp_c", "wind_speed_ms"] if c in w.columns or c in ("dc_power_kw", "junction_temp_c", "heatsink_temp_c")]
+    dq_cells: list[list[Any]] = []
+    for r_i, inv in enumerate(invs):
+        sub_i = w[w["inverter_id"] == inv] if "inverter_id" in w else w
+        n_rows = max(len(sub_i), 1)
+        for c_i, sig in enumerate(dq_cols):
+            miss_pct = 100.0 if sig not in sub_i.columns else 100.0 * float(sub_i[sig].isna().sum()) / n_rows
+            dq_cells.append([c_i, r_i, round(miss_pct, 1)])
+
     return {
         "metric": metric,
         "metric_unit": UNIT_MAP.get(metric, (metric, "", ""))[1],
+        "timezone": "UTC",
+        "interpolation_policy": "NONE (Missing buckets remain explicitly absent; never zero-filled)",
         "inverter_time": {"rows": invs, "cols": t_cols, "cells": inv_time_cells, "fleet_series": fleet_series},
         "correlation": {
             "method": cm,
@@ -798,6 +879,48 @@ def compute_heatmaps(
         },
         "date_hour": {"rows": dates_sel, "cols": hours_sel, "cells": date_hour_cells},
         "severity_matrix": {"rows": [r["inverter_id"] for r in srows], "cols": sev_labels, "cells": sev_cells},
+        "inv_hour_derating": {
+            "supported": der_hm_supported,
+            "rows": invs,
+            "cols": hours_sel,
+            "cells": inv_hr_der_cells,
+            "provenance": "SIMULATED" if is_synthetic else "DERIVED",
+        },
+        "inv_weekday_efficiency": {
+            "supported": eff_hm_supported,
+            "rows": invs,
+            "cols": weekdays,
+            "cells": inv_dow_eff_cells,
+            "provenance": "SIMULATED" if (is_synthetic and eff_hm_supported) else ("DERIVED" if eff_hm_supported else "UNAVAILABLE"),
+            "reason": None if eff_hm_supported else "Conversion efficiency heatmap UNAVAILABLE: measured dc_power_kw absent.",
+        },
+        "inv_hour_temp": {
+            "supported": temp_col is not None,
+            "signal": temp_col,
+            "rows": invs,
+            "cols": hours_sel,
+            "cells": inv_hr_temp_cells,
+            "provenance": "SIMULATED" if (is_synthetic and temp_col == "junction_temp_c") else ("MEASURED" if temp_col else "UNAVAILABLE"),
+        },
+        "inv_anomaly_occurrence": {
+            "rows": invs,
+            "cols": all_classes,
+            "cells": inv_anom_cells,
+            "provenance": "SIMULATED" if is_synthetic else "DERIVED",
+        },
+        "inv_persistent_anomaly": {
+            "rows": invs,
+            "cols": persist_classes,
+            "cells": inv_persist_cells,
+            "provenance": "SIMULATED" if is_synthetic else "DERIVED",
+        },
+        "missing_data_dq": {
+            "rows": invs,
+            "cols": [UNIT_MAP.get(c, (c,))[0] for c in dq_cols],
+            "signal_keys": dq_cols,
+            "cells": dq_cells,
+            "provenance": "MEASURED" if not is_synthetic else "SIMULATED",
+        },
     }
 
 
@@ -1056,14 +1179,18 @@ def compute_analytics_hub_bundle(
     efficiency = compute_expanded_efficiency_analytics(w, resolution=resolution, is_synthetic=is_synthetic)
     stat_param = compute_time_resolution_stats(w, parameter, resolution=resolution)
     rankings = compute_horizontal_rankings(w, dataset_id=dataset_id, cfg=cfg, dq_events_count=dq_events_count, is_synthetic=is_synthetic)
+    anomalies = detect_persistent_anomalies(w, dataset_id=dataset_id, is_synthetic=is_synthetic)
     heatmaps = compute_heatmaps(
         w,
         resolution=resolution,
         heatmap_metric=heatmap_metric,
         corr_method=corr_method,
         severity_rows=rankings["severity_ranking"],
+        anomaly_events=anomalies.get("events", []),
+        is_synthetic=is_synthetic,
+        cfg=cfg,
+        dataset_id=dataset_id,
     )
-    anomalies = detect_persistent_anomalies(w, dataset_id=dataset_id, is_synthetic=is_synthetic)
 
     # All parameter distributions cleanly for quick tabular summary
     summary_table = [
